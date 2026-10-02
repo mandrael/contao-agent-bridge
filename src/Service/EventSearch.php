@@ -40,7 +40,7 @@ class EventSearch
         $first = new \DateTimeImmutable($from ?? 'today');
         $last = null === $to ? $first->modify('+1 year') : new \DateTimeImmutable($to);
 
-        if ($last < $first || $first->diff($last)->days > 3660) {
+        if ($last < $first || $last > $first->modify('+10 years')) {
             throw new AgentException('invalid_input', 'Option --to must be on or after --from and at most ten years later.');
         }
 
@@ -70,7 +70,7 @@ class EventSearch
         if ($publishedOnly) {
             // Wie im Frontend: veröffentlicht und im Anzeigezeitraum.
             $sql .= " AND e.published = 1 AND (e.start = '' OR e.start <= :now) AND (e.stop = '' OR e.stop > :now)";
-            $params['now'] = time();
+            $params['now'] = time() - time() % 60; // Date::floorToMinute() wie CalendarEventsModel
         }
 
         $events = [];

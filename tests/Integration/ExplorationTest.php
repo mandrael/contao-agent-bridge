@@ -157,8 +157,10 @@ class ExplorationTest extends IntegrationTestCase
             [$exit, $json] = $this->console(['contao:agent:version:restore', 'tl_member', (string) $member, (string) $version, '--operator=it-admin']);
         } finally {
             $this->sql("UPDATE tl_member SET password = LEFT(password, CHAR_LENGTH(password) - 5) WHERE id = $member AND password LIKE '%#acli'");
-            $this->console(['contao:agent:record:update', 'tl_member', (string) $member, '--operator=it-admin'], ['city' => $city]);
+            [$cleanup] = $this->console(['contao:agent:record:update', 'tl_member', (string) $member, '--operator=it-admin'], ['city' => $city]);
         }
+
+        $this->assertSame(0, $cleanup, 'city could not be reset');
 
         // Keine Ausgabe der Antwort in der Fehlermeldung: sie könnte genau den Hash enthalten.
         $this->assertSame(0, $exit);

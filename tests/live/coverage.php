@@ -62,6 +62,11 @@ function row(string $table, string $type, string $operation, string $role, strin
 {
     global $version;
 
+    // Jede Verweigerung braucht einen Rechtebeleg (beim Anlegen schon in lifecycle() geprüft); der Admin darf alles.
+    if ('verweigert' === $status && !str_starts_with($evidence, 'Admin speichert') && ('it-editor' !== $role || !deniedProven($table, $evidence))) {
+        [$status, $evidence] = ['fehler', 'Verweigerung ohne Rechtebeleg: '.$evidence];
+    }
+
     echo implode("\t", [$table, $type, $operation, $version, $role, $status, str_replace(["\t", "\n"], ' ', mb_substr($evidence, 0, 300))]), "\n";
 }
 
@@ -77,34 +82,33 @@ function status(int $exit, array $json): array
     };
 }
 
+// Tabellen, die ein fehlgeschlagener Schritt nicht ändern darf: alle Tabellen der Matrix, Artikel und Inhalte (auch als
+// Nebenwirkung, z. B. Auto-Artikel einer Seite), Versionen und Undo-Daten.
+const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_version', 'tl_undo'];
+
 /**
- * Zustand eines Datensatzes (ganze Zeile und Zahl der Versionen) als Prüfsumme: bei Exit 2/3/4 darf er sich nicht ändern.
+ * Prüfsumme über den ganzen Inhalt dieser Tabellen (CHECKSUM TABLE liest jede Zeile).
  */
-function state(string $table, int $id): string
+function scope(): string
 {
-    return md5(serialize([sql("SELECT * FROM $table WHERE id = $id"), sql("SELECT COUNT(*) FROM tl_version WHERE fromTable = '$table' AND pid = $id")]));
+    return md5(serialize(sql('CHECKSUM TABLE '.implode(', ', WATCHED))));
 }
 
-/**
- * Prüfsumme über alles, was ein fehlgeschlagener Schritt nicht ändern darf: der Datensatz samt Versionen, seine
- * Geschwister (gleiche pid), die höchste ID sowie Versionen der Tabelle und Undo-Daten insgesamt.
- */
-function scope(string $table, int $id, array $columns): string
-{
-    $siblings = in_array('pid', $columns, true) ? sql("SELECT * FROM $table WHERE pid = (SELECT pid FROM (SELECT pid FROM $table WHERE id = $id) x) ORDER BY id") : [];
-
-    return md5(serialize([state($table, $id), $siblings, sql("SELECT MAX(id) FROM $table"), sql("SELECT COUNT(*) FROM tl_version WHERE fromTable = '$table'"), sql('SELECT COUNT(*) FROM tl_undo')]));
-}
+// SQL-NULL in fullRow(): mysql -B gibt NULL und den Text „NULL“ gleich aus (5.7: tl_content.title enthält „NULL“).
+const SQL_NULL = "\u{2400}NULL";
 
 /**
- * @return array<string, string> ganze Zeile als Text (mysql -B), NULL als 'NULL'
+ * @return array<string, string> ganze Zeile als Text (mysql -B), SQL-NULL als SQL_NULL
  */
 function fullRow(string $table, int $id, array $columns): array
 {
-    return array_combine($columns, sql("SELECT * FROM $table WHERE id = $id")[0]);
+    // Als Bytes, sonst scheitert IFNULL an Spalten mit ascii_bin (Illegal mix of collations).
+    $select = implode(', ', array_map(static fn (string $column): string => "IF(`$column` IS NULL, '".SQL_NULL."', CAST(`$column` AS BINARY))", $columns));
+
+    return array_combine($columns, sql("SELECT $select FROM $table WHERE id = $id")[0]);
 }
 
-const EMPTY_VALUES = ['', 'NULL', 'a:0:{}'];
+const EMPTY_VALUES = ['', SQL_NULL, 'a:0:{}'];
 
 /**
  * Spalten, die sich inhaltlich geändert haben: ohne tstamp; leer → leer in anderer Schreibweise nur bei Mehrfachfeldern
@@ -117,7 +121,7 @@ function realChanges(array $from, array $to, array $dca): array
 }
 
 /**
- * Fehlgeschlagener Schritt: Status wie status(), aber fehler, wenn sich der Datensatz trotzdem verändert hat.
+ * Fehlgeschlagener Schritt: Status wie status(), aber fehler, wenn sich trotzdem etwas verändert hat (scope()).
  */
 function failed(int $exit, array $json, string $before, string $after): array
 {
@@ -194,7 +198,7 @@ function canon(mixed $value): mixed
  */
 function rawEqual(string $a, string $b, array $config): bool
 {
-    if ($a === $b || (in_array($a, ['', 'NULL'], true) && in_array($b, ['', 'NULL'], true))) {
+    if ($a === $b || (in_array($a, ['', SQL_NULL], true) && in_array($b, ['', SQL_NULL], true))) {
         return true;
     }
 
@@ -214,9 +218,9 @@ function rawEqual(string $a, string $b, array $config): bool
  */
 function virtualValue(array $row, string $target, string $field): mixed
 {
-    $raw = $row[$target] ?? 'NULL';
+    $raw = $row[$target] ?? SQL_NULL;
 
-    if (in_array($raw, ['', 'NULL'], true)) {
+    if (in_array($raw, ['', SQL_NULL], true)) {
         return null;
     }
 
@@ -236,20 +240,31 @@ function virtualEqual(mixed $a, mixed $b): bool
 }
 
 /**
- * Rohwert eines Felds leer im Sinn der Pflichtprüfung: leer, NULL, a:0:{}, '0'; Bildgröße ohne Breite und Höhe
- * (ImageSize.php:87); virtuelle Felder über ihre JSON-Spalte.
+ * Pflichtfeld ohne Wert im Original, unabhängig vom Schreibweg des Bundles: Bildgröße nach der Regel von
+ * ImageSize::validator() (5.3/5.7 :85-87, proportional/box ohne Breite und Höhe, Zuschnitt ohne Breite oder Höhe,
+ * vordefinierte Größe nie), sonst eval.mandatory und leer wie Widget::validator() (trim() ergibt '', 5.3 :814; '0' ist
+ * ein Wert) bzw. leere Liste; virtuelle Felder über ihre JSON-Spalte.
  */
-function blankField(array $row, string $field, array $config): bool
+function missingRequired(array $row, string $field, array $config): bool
 {
-    if (isset($config['targetColumn'])) {
-        return in_array(virtualValue($row, $config['targetColumn'], $field), [null, '', false, []], true);
+    if ('imageSize' === ($config['inputType'] ?? null) && is_array($size = @unserialize($row[$field] ?? '', ['allowed_classes' => false]))) {
+        $mode = (string) ($size[2] ?? '');
+        $crop = ['crop', 'left_top', 'center_top', 'right_top', 'left_center', 'center_center', 'right_center', 'left_bottom', 'center_bottom', 'right_bottom'];
+
+        return match (true) {
+            in_array($mode, ['proportional', 'box'], true) => !($size[0] ?? '') && !($size[1] ?? ''),
+            in_array($mode, $crop, true) => !($size[0] ?? '') || !($size[1] ?? ''),
+            default => false,
+        };
     }
 
-    $raw = $row[$field] ?? 'NULL';
-    $value = str_starts_with($raw, 'a:') ? @unserialize($raw, ['allowed_classes' => false]) : null;
+    if (!($config['eval']['mandatory'] ?? false)) {
+        return false;
+    }
 
-    return in_array($raw, [...EMPTY_VALUES, '0'], true)
-        || ('imageSize' === ($config['inputType'] ?? null) && is_array($value) && '' === (string) ($value[0] ?? '') && '' === (string) ($value[1] ?? ''));
+    $value = isset($config['targetColumn']) ? virtualValue($row, $config['targetColumn'], $field) : ($row[$field] ?? SQL_NULL);
+
+    return in_array($value, [null, false, [], SQL_NULL, 'a:0:{}'], true) || (is_string($value) && '' === trim($value));
 }
 
 /**
@@ -267,20 +282,93 @@ function excludable(array $config): bool
  */
 function editorFields(): array
 {
-    static $allowed = null;
+    // Contao 5 speichert Feldrechte nur an Gruppen (tl_user.inherit=extend erweitert um Module, nicht um alexf).
+    return editorGroupValues('alexf');
+}
 
-    if (null === $allowed) {
-        // Contao 5 speichert Feldrechte nur an Gruppen (tl_user.inherit=extend erweitert um Module, nicht um alexf).
-        $allowed = [];
+/**
+ * Vereinigung einer Rechte-Spalte (alexf, imageSizes, forms …) über die Gruppen des Redakteurs h.lewis.
+ *
+ * @return list<string>
+ */
+function editorGroupValues(string $column): array
+{
+    static $cache = [];
+
+    if (!isset($cache[$column])) {
         $groups = sql("SELECT `groups` FROM tl_user WHERE username = 'h.lewis'")[0][0] ?? '';
         $ids = implode(',', array_map('intval', @unserialize($groups, ['allowed_classes' => false]) ?: [0]));
+        $cache[$column] = [];
 
-        foreach (sql("SELECT alexf FROM tl_user_group WHERE id IN ($ids)") as [$alexf]) {
-            $allowed = [...$allowed, ...(@unserialize($alexf, ['allowed_classes' => false]) ?: [])];
+        foreach (sql("SELECT `$column` FROM tl_user_group WHERE id IN ($ids)") as [$values]) {
+            $cache[$column] = [...$cache[$column], ...array_map('strval', @unserialize($values, ['allowed_classes' => false]) ?: [])];
         }
     }
 
-    return $allowed;
+    return $cache[$column];
+}
+
+/**
+ * Ist der Wert eines Optionsfelds für den Redakteur gesperrt? Belegt über die Rechte seiner Gruppen, wie Contao die
+ * Optionen filtert: Bildgrößen (imageSizes, auch Modi wie proportional) und Formulare (forms). Null: kein Rechtefeld.
+ */
+function editorDenies(string $field, mixed $value, array $config): bool|null
+{
+    [$column, $option] = match (true) {
+        'imageSize' === ($config['inputType'] ?? null) && is_array($value) => ['imageSizes', (string) ($value[2] ?? '')],
+        'form' === $field && is_scalar($value) => ['forms', (string) $value],
+        default => [null, null],
+    };
+
+    return null === $column ? null : !in_array($option, editorGroupValues($column), true);
+}
+
+/**
+ * Verweigerung (Exit 3) mit Beleg aus den Rechten des Redakteurs, wie Contaos Voter prüfen: ausgeschlossene Felder ohne
+ * alexf, Elementtyp außerhalb von elements, Modul außerhalb von modules (Benutzer und Gruppen, inherit=extend).
+ */
+function deniedProven(string $table, string $message): bool
+{
+    global $version;
+
+    if (preg_match('/may not edit these fields: (.+?)\.?$/', $message, $m)) {
+        $dca = json_decode((string) @file_get_contents(__DIR__."/../../docs/inventar/$version/dca/$table.json"), true)['fields'] ?? [];
+
+        return [] === array_filter(array_map('trim', explode(',', $m[1])), static fn (string $field): bool => !excludable($dca[$field] ?? []) || in_array("$table::$field", editorFields(), true));
+    }
+
+    if (preg_match('/may not edit tl_content\.id=(\d+)/', $message, $m)) {
+        $type = sql('SELECT type FROM tl_content WHERE id = '.(int) $m[1])[0][0] ?? '';
+
+        return '' !== $type && !in_array($type, editorGroupValues('elements'), true);
+    }
+
+    if (preg_match('/may not access module "([^"]+)"/', $message, $m)) {
+        $own = @unserialize(sql("SELECT modules FROM tl_user WHERE username = 'h.lewis'")[0][0] ?? '', ['allowed_classes' => false]) ?: [];
+
+        return !in_array($m[1], [...editorGroupValues('modules'), ...$own], true);
+    }
+
+    return false;
+}
+
+/**
+ * Felder hinter Schaltern (Subpaletten), deren Schalter in $selectors stehen.
+ *
+ * @return list<string>
+ */
+function fieldsBehind(array $dcaTable, array $selectors): array
+{
+    $fields = [];
+
+    foreach ($dcaTable['subpalettes'] ?? [] as $key => $sub) {
+        if (in_array(explode('_', (string) $key, 2)[0], $selectors, true)) {
+            preg_match_all('/\w+/', (string) $sub, $m);
+            array_push($fields, ...$m[0]);
+        }
+    }
+
+    return $fields;
 }
 
 /**
@@ -364,32 +452,35 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     $mailsBefore = 'tl_member' === $table ? mails() : null;
     $maxBefore = sql("SELECT MAX(id) FROM $table")[0][0];
-    $scopeBefore = scope($table, $id, $columns);
+    $scopeBefore = scope();
     [$exit, $json] = console(['contao:agent:record:create', $table, ...$position, $operator], $payload);
     [$status, $evidence] = status($exit, $json);
     $errors = $json['fields'] ?? [];
 
-    $scopeAfter = 0 === $exit ? $scopeBefore : scope($table, $id, $columns);
+    $scopeAfter = 0 === $exit ? $scopeBefore : scope();
 
     // Ungültiges Demo-Beispiel: Contao lehnt schon das Original mit seinen eigenen Werten ab (der Demo-Import umging die
     // Validierung). Belegt nur, wenn (1) der Probelauf am Original als Admin mit validation scheitert, (2) mit genau
     // denselben Feldern und Meldungen wie die Kopie, (3) jedes dieser Felder in der Datenbank leer ist (Pflichtfeld
-    // ohne Wert, unabhängig vom Schreibweg des Bundles) und (4) der Probelauf nichts verändert hat.
+    // ohne Wert: roh leer und laut DCA bzw. Bildgrößen-Regel Pflicht, unabhängig vom Schreibweg des Bundles) und (4) der
+    // Probelauf nichts verändert hat.
     $incomplete = false;
     $probeChanged = false;
 
     if (2 === $exit && 'validation' === ($json['code'] ?? null) && [] !== $errors && $scopeAfter === $scopeBefore) {
         if ('it-admin' === $role) {
             [$probeExit, $probe] = console(['contao:agent:record:update', $table, (string) $id, '--dry-run', '--operator=it-admin'], $original);
-            $probeChanged = scope($table, $id, $columns) !== $scopeBefore;
+            $probeChanged = scope() !== $scopeBefore;
             $probeFields = $probe['fields'] ?? [];
             $sorted = $errors;
             ksort($probeFields);
             ksort($sorted);
             $incomplete = !$probeChanged && 2 === $probeExit && 'validation' === ($probe['code'] ?? null) && $probeFields === $sorted
-                && [] === array_filter(array_keys($errors), static fn (string $field): bool => !blankField($rawOriginal, $field, $dca[$field] ?? []));
+                && [] === array_filter(array_keys($errors), static fn (string $field): bool => !missingRequired($rawOriginal, $field, $dca[$field] ?? []));
         } else {
-            $incomplete = 'grenze' === ($adminCreate[$key]['status'] ?? null) && [] === array_diff(array_keys($errors), $adminCreate[$key]['errors']);
+            // Wie beim Admin belegt: dieselben Felder, jedes Pflichtfeld leer im Original, keine Optionsmeldung.
+            $incomplete = 'grenze' === ($adminCreate[$key]['status'] ?? null) && [] === array_diff(array_keys($errors), $adminCreate[$key]['errors'])
+                && [] === array_filter($errors, static fn ($message, $field): bool => !missingRequired($rawOriginal, $field, $dca[$field] ?? []) || (bool) preg_match('/Invalid option value/i', (string) $message), ARRAY_FILTER_USE_BOTH);
         }
     }
 
@@ -412,8 +503,14 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         $missing = array_values(array_diff(array_keys($admin), array_keys($payload)));
         $required = array_values(array_filter($missing, static fn (string $field): bool => !excludable($dca[$field] ?? []) || in_array("$table::$field", editorFields(), true)));
         $code = $json['code'] ?? null;
-        $explained = ('validation' === $code && [] !== $errors && [] === array_filter($errors, static fn ($message): bool => !preg_match('/Invalid option value/i', (string) $message)))
-            || ('not_in_palette' === $code && [] !== $missing);
+        // Jedes beanstandete Feld braucht seinen eigenen Rechtebeleg: eine Option, die seine Gruppen nicht erlauben, oder
+        // ein Feld hinter einem Schalter, für den ihm das Feldrecht fehlt.
+        $explained = [] !== $errors && match ($code) {
+            'validation' => [] === array_filter($errors, static fn ($message, $field): bool => !preg_match('/Invalid option value/i', (string) $message)
+                || true !== editorDenies($field, $payload[$field] ?? null, $dca[$field] ?? []), ARRAY_FILTER_USE_BOTH),
+            'not_in_palette' => [] === array_diff(array_keys($errors), fieldsBehind($dcaTable, $missing)),
+            default => false,
+        };
         [$status, $evidence] = [] === $differs && [] === $extra && [] === $required && $explained
             ? ['verweigert', 'Admin speichert dieselben Werte'.([] === $missing ? '' : ', Redakteur ohne Feldrecht: '.implode(', ', $missing)).'; '.$evidence]
             : ['fehler', 'Redakteur ohne Rechte-Erklärung'.([] === [...$differs, ...$extra, ...$required] ? '' : ', abweichend: '.implode(', ', [...$differs, ...$extra, ...$required])).'; '.$evidence];
@@ -490,10 +587,10 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     // Sichtbarkeit: Ausblenden und Einblenden ändern zusammen genau das Umschaltfeld, mit den richtigen Werten
     // (toggle: an = sichtbar, reverseToggle: an = verborgen). Leer → leer bei Mehrfachfeldern zählt nicht (realChanges).
     $toggles = array_keys(array_filter($dca, static fn ($config): bool => ($config['toggle'] ?? false) || ($config['reverseToggle'] ?? false)));
-    $before = state($table, $copy);
+    $before = scope();
     $rowBefore = fullRow($table, $copy, $columns);
     [$exit, $json] = console(['contao:agent:record:visibility', $table, (string) $copy, '--hide', $operator]);
-    $hiddenState = state($table, $copy);
+    $hiddenState = scope();
     $rowHidden = fullRow($table, $copy, $columns);
 
     if (2 === $exit && str_contains($json['error'] ?? '', 'toggle') && [] === $toggles && $before === $hiddenState) {
@@ -505,7 +602,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         $rowAfter = fullRow($table, $copy, $columns);
 
         if (0 !== $exit2) {
-            row($table, $type, 'sichtbarkeit', $role, ...failed($exit2, $json2, $hiddenState, state($table, $copy)));
+            row($table, $type, 'sichtbarkeit', $role, ...failed($exit2, $json2, $hiddenState, scope()));
         } else {
             $toggled = array_values(array_unique([...realChanges($rowBefore, $rowHidden, $dca), ...realChanges($rowHidden, $rowAfter, $dca)]));
             $normalized = array_diff(array_unique([...$json['changed'] ?? [], ...$json2['changed'] ?? []]), $toggled);
@@ -518,9 +615,9 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     }
 
     if (in_array('sorting', $columns, true)) {
-        $before = state($table, $copy);
+        $before = scope();
         [$exit, $json] = console(['contao:agent:record:move', $table, (string) $copy, '--before='.$id, $operator]);
-        [$status, $evidence] = failed($exit, $json, $before, 0 === $exit ? $before : state($table, $copy));
+        [$status, $evidence] = failed($exit, $json, $before, 0 === $exit ? $before : scope());
 
         if ('ok' === $status) {
             [[$sortCopy, $sortSample]] = sql("SELECT (SELECT sorting FROM $table WHERE id = $copy), (SELECT sorting FROM $table WHERE id = $id)");
@@ -532,9 +629,9 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         row($table, $type, 'verschieben', $role, '-', in_array('pid', $columns, true) ? 'nicht manuell sortiert' : 'keine Elterntabelle');
     }
 
-    $before = state($table, $copy);
+    $before = scope();
     [$exit, $json] = console(['contao:agent:record:delete', $table, (string) $copy, $operator]);
-    [$status, $evidence] = failed($exit, $json, $before, 0 === $exit ? $before : state($table, $copy));
+    [$status, $evidence] = failed($exit, $json, $before, 0 === $exit ? $before : scope());
     $gone = 0 === (int) sql("SELECT COUNT(*) FROM $table WHERE id = $copy")[0][0];
 
     if ('ok' === $status && !$gone) {
@@ -544,6 +641,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     row($table, $type, 'loeschen', $role, $status, $evidence);
 
     if ('ok' === $status) {
+        $before = scope();
         [$exit, $json] = console(['contao:agent:undo', (string) $json['undo_id'], $operator]);
         [$status, $evidence] = status($exit, $json);
         $restored = 1 === (int) sql("SELECT COUNT(*) FROM $table WHERE id = $copy")[0][0];
@@ -552,6 +650,8 @@ function lifecycle(string $table, string $type, int $id, string $role): void
             [$status, $evidence] = $restored ? ['ok', 'Original-ID '.$copy] : ['fehler', 'Exit 0, Zeile nicht wiederhergestellt'];
         } elseif ($restored) {
             [$status, $evidence] = ['fehler', 'Zeile trotz Exit '.$exit.' wiederhergestellt'];
+        } elseif (scope() !== $before) {
+            [$status, $evidence] = ['fehler', 'Daten trotz Exit '.$exit.' verändert'];
         }
 
         row($table, $type, 'undo', $role, $status, $evidence);

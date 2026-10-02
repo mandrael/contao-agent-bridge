@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mandrael\ContaoAgentCliBundle\Service;
 
+use Contao\CoreBundle\Fragment\FragmentCompositor;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Mandrael\ContaoAgentCliBundle\AgentException;
@@ -14,15 +15,21 @@ use Mandrael\ContaoAgentCliBundle\AgentException;
  * - Artikel immer: CSS-ID oder „article-<id>“ (ModuleArticle::compile()). Stehen mehrere sichtbare Artikel in einer
  *   Spalte (Controller::getArticle, multiMode) und zeigt einer nur den Teaser, gilt teaserCssID; seine Inhalte stehen
  *   dann nur auf der Artikelseite ({{article_url::<id>}}).
- * - Inhaltselemente nur mit eigener CSS-ID, auch verschachtelte; HTML-Elemente rendern keinen Wrapper und keine ID.
+ * - Inhaltselemente nur mit CSS-ID, auch verschachtelte; HTML- und Schluss-Elemente (Akkordeon, Slider) rendern keinen
+ *   Wrapper und keine ID. Alias- und Modul-Elemente ohne eigene CSS-ID übernehmen die des Ziels (ContentAlias.php:43,
+ *   ContentModule.php:37). Nicht abgebildet: Kinder eines Alias auf ein Akkordeon (gerendert unter dem Alias).
+ *   Kinder rendert Contao nur unter Typen mit verschachtelten Fragmenten (Akkordeon, Elementgruppe, Slider) und nur in
+ *   deren erlaubten Typen (FragmentCompositor, Controller::getContentElement()).
  * - Leere CSS-ID und „0“ zählen wie in Contao (empty()) als nicht gesetzt.
  */
 class PageAnchors
 {
-    private const NO_WRAPPER = ['html', 'unfiltered_html'];
+    private const NO_WRAPPER = ['html', 'unfiltered_html', 'accordionStop', 'sliderStop'];
 
-    public function __construct(private readonly Connection $connection)
-    {
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly FragmentCompositor $compositor,
+    ) {
     }
 
     /**
@@ -40,7 +47,8 @@ class PageAnchors
 
         $page = (int) $pages[0]['id'];
         $pageLink = '{{link_url::'.$page.'}}';
-        $now = time();
+        // Wie Contaos Veröffentlichungsabfragen: auf die Minute abgerundet (Date::floorToMinute()).
+        $now = time() - time() % 60;
         $anchors = [];
         $articles = $this->connection->fetchAllAssociative('SELECT id, title, inColumn, cssID, teaserCssID, showTeaser, published, start, stop FROM tl_article WHERE pid = ? ORDER BY sorting', [$page]);
         $visibleInColumn = array_count_values(array_map(static fn (array $a): string => (string) $a['inColumn'], array_filter($articles, static fn (array $a): bool => self::visible($a, $now))));
@@ -55,7 +63,7 @@ class PageAnchors
             $id = (int) $article['id'];
 
             $anchors[] = [
-                'anchor' => ($teaser ? self::cssId($article['teaserCssID']) : self::cssId($article['cssID'])) ?? 'article-'.$id,
+                'anchor' => ($teaser ? self::teaserCssId($article['teaserCssID']) : self::cssId($article['cssID'])) ?? 'article-'.$id,
                 'kind' => 'article',
                 'id' => $id,
                 'title' => $article['title'],
@@ -69,27 +77,42 @@ class PageAnchors
             $contentVisible[$id] = $visible;
         }
 
-        // Verschachtelte Elemente (z. B. Akkordeon, Slider) Ebene für Ebene; leerer ptable sind Altdaten unter Artikeln.
-        $parents = array_keys($contentLink);
-        $ptables = ['tl_article', ''];
+        // Verschachtelte Elemente Ebene für Ebene; leerer ptable sind Altdaten unter Artikeln. Je Elternteil: Link,
+        // Sichtbarkeit und erlaubte Kindtypen ([] = alle).
         $link = $contentLink;
         $parentVisible = $contentVisible;
+        $allowed = [];
+        $ptables = ['tl_article', ''];
 
-        while ([] !== $parents) {
+        while ([] !== $link) {
             $rows = $this->connection->fetchAllAssociative(
-                'SELECT id, pid, type, invisible, start, stop, headline, cssID FROM tl_content WHERE ptable IN (?) AND pid IN (?) ORDER BY pid, sorting',
-                [$ptables, $parents],
+                'SELECT id, pid, tstamp, type, invisible, start, stop, headline, cssID, cteAlias, module FROM tl_content WHERE ptable IN (?) AND pid IN (?) ORDER BY pid, sorting',
+                [$ptables, array_keys($link)],
                 [ArrayParameterType::STRING, ArrayParameterType::INTEGER],
             );
             $nextLink = [];
             $nextVisible = [];
+            $nextAllowed = [];
 
             foreach ($rows as $row) {
                 $id = (int) $row['id'];
-                $nextLink[$id] = $link[(int) $row['pid']];
-                $nextVisible[$id] = $parentVisible[(int) $row['pid']] && !$row['invisible'] && self::inPeriod($row, $now);
+                $pid = (int) $row['pid'];
 
-                if (\in_array($row['type'], self::NO_WRAPPER, true) || null === ($anchor = self::cssId($row['cssID']))) {
+                if ([] !== ($allowed[$pid] ?? []) && !\in_array($row['type'], $allowed[$pid], true)) {
+                    continue;
+                }
+
+                // Ungespeicherte Elemente (tstamp 0) rendert Contao nicht (ContentModel::findPublishedByPidAndTable(), #2708).
+                $visible = $parentVisible[$pid] && !$row['invisible'] && 0 !== (int) $row['tstamp'] && self::inPeriod($row, $now);
+                $identifier = 'contao.content_element.'.$row['type'];
+
+                if ($this->compositor->supportsNesting($identifier)) {
+                    $nextLink[$id] = $link[$pid];
+                    $nextVisible[$id] = $visible;
+                    $nextAllowed[$id] = $this->compositor->getAllowedTypes($identifier);
+                }
+
+                if (null === ($anchor = $this->renderedCssId($row))) {
                     continue;
                 }
 
@@ -100,15 +123,15 @@ class PageAnchors
                     'id' => $id,
                     'type' => $row['type'],
                     'headline' => \is_array($headline) ? ($headline['value'] ?? '') : (string) $row['headline'],
-                    'visible' => $nextVisible[$id],
-                    'link' => $nextLink[$id],
+                    'visible' => $visible,
+                    'link' => $link[$pid],
                 ];
             }
 
-            $parents = array_keys($nextLink);
-            $ptables = ['tl_content'];
             $link = $nextLink;
             $parentVisible = $nextVisible;
+            $allowed = $nextAllowed;
+            $ptables = ['tl_content'];
         }
 
         foreach ($anchors as &$anchor) {
@@ -128,12 +151,45 @@ class PageAnchors
     }
 
     /**
+     * CSS-ID, die Contao für ein Inhaltselement rendert, oder null.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function renderedCssId(array $row): string|null
+    {
+        if (\in_array($row['type'], self::NO_WRAPPER, true)) {
+            return null;
+        }
+
+        $target = match ($row['type']) {
+            'alias' => $this->connection->fetchAssociative('SELECT type, cssID FROM tl_content WHERE id = ?', [(int) $row['cteAlias']]),
+            'module' => $this->connection->fetchAssociative("SELECT '' AS type, cssID FROM tl_module WHERE id = ?", [(int) $row['module']]),
+            default => null,
+        };
+
+        // Ohne Ziel rendert Contao nichts; ein Alias auf ein Element ohne Wrapper rendert keine ID.
+        if (false === $target || (null !== $target && \in_array($target['type'], self::NO_WRAPPER, true))) {
+            return null;
+        }
+
+        return self::cssId($row['cssID']) ?? (null === $target ? null : self::cssId($target['cssID']));
+    }
+
+    private static function teaserCssId(string|null $value): string|null
+    {
+        // ModuleArticle::compile(): die Teaser-ID gilt nur aus einem Paar [ID, Klasse], sonst article-<id>.
+        $css = @unserialize((string) $value, ['allowed_classes' => false]);
+
+        return \is_array($css) && 2 === \count($css) ? self::cssId($value) : null;
+    }
+
+    /**
      * Wie StringUtil::deserialize($value, true)[0] mit empty(): serialisiertes Array oder Altdaten als Text.
      */
     private static function cssId(string|null $value): string|null
     {
         $css = @unserialize((string) $value, ['allowed_classes' => false]);
-        $id = trim((string) (\is_array($css) ? ($css[0] ?? '') : (false === $css && !str_starts_with((string) $value, 'a:') ? $value : '')));
+        $id = (string) (\is_array($css) ? ($css[0] ?? '') : (false === $css && !str_starts_with((string) $value, 'a:') ? $value : ''));
 
         return '' === $id || '0' === $id ? null : $id;
     }

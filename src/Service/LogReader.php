@@ -10,18 +10,31 @@ use Doctrine\DBAL\Connection;
 /**
  * Systemprotokoll (tl_log) für Agenten: neueste zuerst, Zeiten in Contaos Zeitzone. Text, URL und Benutzername werden
  * HTML- und URL-dekodiert und dann geschwärzt (Tokens, Signaturen, Schlüssel, Zugangsdaten, E-Mail- und IP-Adressen);
- * die Browserkennung erscheint nur als Operator-Etikett dieses Bundles. record:list verweigert tl_log. Nur lesend.
+ * die Browserkennung erscheint nur als konfiguriertes Operator-Etikett dieses Bundles. record:list verweigert tl_log.
+ * Nur lesend.
  */
 class LogReader
 {
     private const AGENT_PREFIX = 'contao-agent-cli/';
 
-    // Parameter- und Schlüsselnamen mit geheimen Werten (Teilwort genügt, z. B. api_key, client_secret, PHPSESSID).
-    private const SECRET_NAME = '[\w.-]*(?:token|secret|key|hash|sig|auth|bearer|jwt|sess|csrf|code|pass|pw|nonce|ticket|state|otp|credential)[\w.-]*|rt';
+    // Parameter- und Schlüsselnamen mit geheimen Werten (Teilwort genügt, z. B. api_key, client_secret, PHPSESSID, connect.sid).
+    private const SECRET_NAME = '[\w.-]*(?:token|secret|key|hash|sig|auth|bearer|jwt|sess|sid|csrf|xsrf|code|pass|pw|nonce|ticket|state|otp|credential)[\w.-]*|rt';
 
+    // Wert nach einem geheimen Namen: in Anführungszeichen (auch mit \" darin), als JSON-Liste oder -Objekt (eine Ebene)
+    // oder bis zum nächsten Trennzeichen.
+    private const SECRET_VALUE = '"(?:[^"\\\\]|\\\\.)*"?|\'(?:[^\'\\\\]|\\\\.)*\'?|\[[^\]]*\]?|\{[^}]*\}?|[^&#;\s,"\'<>(){}\[\]]*';
+
+    // Namen, bei denen auch „name: wert“ ohne Anführungszeichen geschwärzt wird; bei allen anderen träfe das Prosa
+    // („Session: abgelaufen“).
+    private const STRICT_NAME = '[\w.-]*(?:token|secret|password|passwd|api[_-]?key|jwt|credential)[\w.-]*';
+
+    /**
+     * @param array<string, string> $operators Operator-Etikett => Backend-Benutzer (contao_agent_cli.operators)
+     */
     public function __construct(
         private readonly Connection $connection,
         private readonly ContaoFramework $framework,
+        private readonly array $operators,
     ) {
     }
 
@@ -65,7 +78,7 @@ class LogReader
             $params,
         );
 
-        $entries = array_map(static function (array $row): array {
+        $entries = array_map(function (array $row): array {
             $operator = str_starts_with((string) $row['browser'], self::AGENT_PREFIX) ? substr((string) $row['browser'], \strlen(self::AGENT_PREFIX)) : null;
 
             return [
@@ -73,12 +86,13 @@ class LogReader
                 'time' => date('c', (int) $row['tstamp']),
                 'source' => $row['source'],
                 'action' => $row['action'],
-                'username' => self::redact(self::decode((string) $row['username'])),
-                // Nur Etiketten wie in der Operator-Zuordnung; eine fremde Browserkennung mit gleichem Präfix nicht.
-                'operator' => null !== $operator && preg_match('/^[\w.-]{1,64}$/', $operator) ? $operator : null,
-                'text' => self::redact(self::decode((string) $row['text'])),
+                'username' => self::clean((string) $row['username']),
+                // Nur konfigurierte Etiketten; eine fremde Browserkennung mit gleichem Präfix (oder ein entferntes
+                // Etikett) erscheint nicht.
+                'operator' => null !== $operator && \array_key_exists($operator, $this->operators) ? $operator : null,
+                'text' => self::clean((string) $row['text']),
                 'func' => $row['func'],
-                'uri' => self::redact(self::decode((string) $row['uri'])),
+                'uri' => self::clean((string) $row['uri']),
                 'page' => (int) $row['page'],
             ];
         }, \array_slice($rows, 0, $limit));
@@ -88,17 +102,24 @@ class LogReader
 
     /**
      * Contao speichert Text und URL HTML-kodiert (&quot;, &amp;), URLs zusätzlich prozentkodiert, Weiterleitungsziele
-     * auch doppelt (redirect=%2Freset%3Ftoken%3D…). Bis zu dreimal dekodieren, damit die Schwärzung alles sieht.
+     * auch doppelt (redirect=%2Freset%3Ftoken%3D…). Bis zu dreimal dekodieren, damit die Schwärzung alles sieht, und vor
+     * jeder Stufe schwärzen: Dekodierte Zeichen (%2F, %40) in Zugangsdaten verschöben sonst die Grenzen der Muster.
      */
-    public static function decode(string $text): string
+    public static function clean(string $text): string
     {
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
-        for ($i = 0; $i < 3 && ($decoded = rawurldecode($text)) !== $text; ++$i) {
+        for ($i = 0; $i < 3; ++$i) {
+            $text = self::redact($text);
+
+            if (($decoded = rawurldecode($text)) === $text) {
+                return $text;
+            }
+
             $text = $decoded;
         }
 
-        return $text;
+        return self::redact($text);
     }
 
     /**
@@ -107,10 +128,28 @@ class LogReader
      */
     public static function redact(string $text): string
     {
-        $text = (string) preg_replace('/([?&;#](?:'.self::SECRET_NAME.')=)[^&#\s"\'<>]*/i', '$1***', $text);
-        $text = (string) preg_replace('/(["\']?\b(?:'.self::SECRET_NAME.')["\']?\s*(?:=>|:)\s*["\'])[^"\']*/i', '$1***', $text);
+        // Kopfzeilen mit Zugangsdaten ganz, Bearer-Tokens auch frei im Text.
+        $text = (string) preg_replace('/\b((?:proxy-)?authorization|(?:set-)?cookie)(\s*:\s*)[^\r\n]*/i', '$1$2***', $text);
+        $text = (string) preg_replace('/\b(Bearer)\s+[^\s"\'<>,;]+/i', '$1 ***', $text);
+
+        // Geheime Namen mit Wert, am Wortanfang: name=wert (auch ohne ?/& davor), "name": wert bzw. 'name' => wert und
+        // name: "wert". Anführungszeichen bleiben stehen, damit JSON und PHP-Arrays lesbar bleiben.
+        $mask = static fn (array $m): string => $m['keep'].match ($m['value'][0] ?? '') { '"' => '"***"', '\'' => "'***'", '[' => '[***]', '{' => '{***}', default => '***' };
+        $quoted = '"(?:[^"\\\\]|\\\\.)*"?|\'(?:[^\'\\\\]|\\\\.)*\'?';
+
+        foreach ([
+            '/(?<keep>(?<![\w.-])(?:'.self::SECRET_NAME.')\s*=(?!>)\s*)(?<value>'.self::SECRET_VALUE.')/i',
+            '/(?<keep>(?<![\w.-])(?<q>["\'])(?:'.self::SECRET_NAME.')\k<q>\s*(?:=>|:)\s*)(?<value>'.self::SECRET_VALUE.')/i',
+            '/(?<keep>(?<![\w.-])(?:'.self::SECRET_NAME.')\s*(?:=>|:)\s*)(?<value>'.$quoted.')/i',
+            '/(?<keep>(?<![\w.-])(?:'.self::STRICT_NAME.')\s*:\s*)(?<value>'.self::SECRET_VALUE.')/i',
+            // Token in Meldungstext: Token "abc" …
+            '/(?<keep>\btoken\s+)(?<value>'.$quoted.')/i',
+        ] as $pattern) {
+            $text = (string) preg_replace_callback($pattern, $mask, $text);
+        }
+
         $text = (string) preg_replace('~([a-z][a-z0-9+.-]*://)[^/\s@]+@~i', '$1***@', $text);
-        $text = (string) preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '[E-Mail]', $text);
+        $text = (string) preg_replace('/[A-Z0-9._%+-]+@(?:localhost\b|[A-Z0-9.-]+\.[A-Z]{2,})/i', '[E-Mail]', $text);
         $text = (string) preg_replace('/\b(?:\d{1,3}\.){3}\d{1,3}\b/', '[IP]', $text);
 
         // IPv6 voll, mit „::“ verkürzt oder führend verkürzt (::1); Uhrzeiten (10:30:00) und PHP-Methoden

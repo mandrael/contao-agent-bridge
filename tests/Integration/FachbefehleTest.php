@@ -96,6 +96,35 @@ class FachbefehleTest extends IntegrationTestCase
         $this->assertSame([$element, 'text', 'Anker 2'], [$mine[1]['id'], $mine[1]['type'], $mine[1]['headline']]);
         $this->assertSame(['{{link_url::'.$page.'}}#'.$anchor], $json['duplicates']);
 
+        // Kinder rendert Contao nur unter Typen mit verschachtelten Fragmenten: unter der Elementgruppe ja, unter einem
+        // Text-Element nie (Altdaten, per SQL angelegt).
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], ['type' => 'element_group']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->created[] = ['tl_content', $group = $json['id']];
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--into='.$group, '--ptable=tl_content', '--operator=it-admin'], ['type' => 'text', 'text' => '<p>x</p>', 'cssID' => [$anchor.'-kind', '']]);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->created[] = ['tl_content', $json['id']];
+        $css = serialize([$anchor.'-waise', '']);
+        $this->sql("INSERT INTO tl_content (pid, ptable, sorting, tstamp, type, cssID) VALUES ($element, 'tl_content', 128, UNIX_TIMESTAMP(), 'text', '$css')");
+
+        try {
+            [$exit, $json] = $this->console(['contao:agent:page:anchors', (string) $page]);
+            $this->assertSame(0, $exit, json_encode($json));
+            $names = array_column($json['anchors'], 'anchor');
+            $this->assertContains($anchor.'-kind', $names);
+            $this->assertNotContains($anchor.'-waise', $names);
+
+            // Alias ohne eigene CSS-ID übernimmt die des Ziels (ContentAlias.php:43).
+            [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], ['type' => 'alias', 'cteAlias' => (int) $element]);
+            $this->assertSame(0, $exit, json_encode($json));
+            $this->created[] = ['tl_content', $alias = $json['id']];
+            [, $json] = $this->console(['contao:agent:page:anchors', (string) $page]);
+            $mine = array_values(array_filter($json['anchors'], static fn (array $a): bool => $alias === $a['id']));
+            $this->assertSame([$anchor, 'alias'], [$mine[0]['anchor'] ?? null, $mine[0]['type'] ?? null]);
+        } finally {
+            $this->sql("DELETE FROM tl_content WHERE ptable = 'tl_content' AND pid = $element");
+        }
+
         // Protokoll: Eintrag des Operators, Token in der URL geschwärzt, Text dekodiert.
         [$exit, $json] = $this->console(['contao:agent:log:list', '--operator=it-admin', '--search=tl_content.id='.$element, '--limit=5']);
         $this->assertSame(0, $exit, json_encode($json));

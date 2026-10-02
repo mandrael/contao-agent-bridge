@@ -25,7 +25,7 @@ class LogReaderTest extends TestCase
      */
     public function testDecodeThenRedact(): void
     {
-        $clean = static fn (string $raw): string => LogReader::redact(LogReader::decode($raw));
+        $clean = LogReader::clean(...);
 
         $this->assertSame('/x?token=***&id=1', $clean('/x?%74oken=abc&id=1'));
         $this->assertSame('/login?redirect=/reset?token=***&x=1', $clean('/login?redirect=%252Freset%253Ftoken%253Dgeheim%2526x%253D1'));
@@ -35,5 +35,34 @@ class LogReaderTest extends TestCase
         $this->assertSame('{"token":"***","name":"Kurs"} und \'secret\' => \'***\'', $clean('{&quot;token&quot;:&quot;abc&quot;,&quot;name&quot;:&quot;Kurs&quot;} und \'secret\' => \'xyz\''));
         $this->assertSame('Mitglied [E-Mail] angelegt', $clean('Mitglied a.b%40example.org angelegt'));
         $this->assertSame('Datei "key.txt" hochgeladen, 100 % fertig', $clean('Datei &quot;key.txt&quot; hochgeladen, 100 % fertig'));
+
+        // Kodierte Sonderzeichen in URL-Zugangsdaten verschieben nach dem Dekodieren die Grenzen (/ und @).
+        $this->assertSame('https://***@host/x', $clean('https://user:p%2Fss@host/x'));
+        $this->assertSame('https://***@host/x', $clean('https://user%40corp:pw@host/x'));
+        $this->assertSame('ftp://***@ftp.example.com/pub', $clean('ftp://admin:s3cr3t%2Fx@ftp.example.com/pub'));
+
+        // Sitzungs- und CSRF-Parameter, auch ohne ?/& davor.
+        $this->assertSame('?sid=***&SID=***&connect.sid=***&xsrf=***', $clean('?sid=A1&SID=B2&connect.sid=C3&xsrf=D4'));
+        $this->assertSame('token=***&user=x, start=5', $clean('token=abc123&user=x, start=5'));
+
+        // Kopfzeilen und Bearer-Tokens.
+        $this->assertSame('Cookie: ***', $clean('Cookie: PHPSESSID=abc123; path=/'));
+        $this->assertSame("Authorization: ***\nnächste Zeile", $clean("Authorization: Bearer abc.def\nnächste Zeile"));
+        $this->assertSame('mit Bearer *** gesendet', $clean('mit Bearer abc.def-ghi gesendet'));
+
+        // Kodierte Trennzeichen im Wert, Werte ohne Anführungszeichen, maskierte Anführungszeichen, PHP-Arrays.
+        $this->assertSame('/x?password=***', $clean('/x?password=%22synthetic-secret%22'));
+        $this->assertSame('/x?token=***', $clean('/x?token=first%26second%23third'));
+        $this->assertSame('password=*** und mehr', $clean('password=synthetic-secret und mehr'));
+        $this->assertSame('{"token":***,"name":"Kurs"}', $clean('{"token":123456,"name":"Kurs"}'));
+        $this->assertSame('{"password":"***"}', $clean('{"password":"first\\"second"}'));
+        $this->assertSame("array('key' => '***', token => '***')", $clean("array('key' => 'k1', token => 't2')"));
+
+        // Listen und Objekte als Wert, „name: wert“ ohne Anführungszeichen, Token in Meldungstext, Adressen ohne TLD.
+        $this->assertSame('{"passwords":[***],"token":{***}}', $clean('{"passwords":["abc"],"token":{"a":"b"}}'));
+        $this->assertSame('token: *** und Session: abgelaufen', $clean('token: abc und Session: abgelaufen'));
+        $this->assertSame('Token "***" already used', $clean('Token "abcd1234" already used'));
+        $this->assertSame('Login [E-Mail] fehlgeschlagen', $clean('Login admin@localhost fehlgeschlagen'));
+        $this->assertSame('User "editor" has logged in', $clean('User &quot;editor&quot; has logged in'));
     }
 }

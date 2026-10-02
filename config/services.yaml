@@ -30,3 +30,11 @@ services:
     Mandrael\ContaoAgentCliBundle\Service\RecordWriter:
         arguments:
             $logger: '@monolog.logger.contao.general'
+
+    Mandrael\ContaoAgentCliBundle\Service\PageAnchors:
+        arguments:
+            $compositor: '@contao.fragment.compositor'
+
+    Mandrael\ContaoAgentCliBundle\Service\LogReader:
+        arguments:
+            $operators: '%contao_agent_cli.operators%'
