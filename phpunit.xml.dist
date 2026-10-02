@@ -9,7 +9,7 @@
             <directory>tests</directory>
             <exclude>tests/Integration</exclude>
         </testsuite>
-        <!-- Gegen eine laufende DDEV-Instanz: ACLI_DDEV=<Instanzordner> vendor/bin/phpunit --testsuite integration -->
+        <!-- Gegen eine laufende DDEV-Instanz, Aufruf siehe docs/plan.md (Gate G). -->
         <testsuite name="integration">
             <directory>tests/Integration</directory>
         </testsuite>

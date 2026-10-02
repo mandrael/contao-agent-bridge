@@ -42,5 +42,12 @@
     },
     "extra": {
         "contao-manager-plugin": "Mandrael\\ContaoAgentCliBundle\\ContaoManager\\Plugin"
+    },
+    "scripts": {
+        "gate": [
+            "@composer validate --strict",
+            "phpunit",
+            "phpstan analyse --no-progress --memory-limit=1G"
+        ]
     }
 }
