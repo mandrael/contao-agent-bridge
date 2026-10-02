@@ -8,8 +8,10 @@ use Contao\Controller;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\DC_Table;
 use Contao\StringUtil;
+use Contao\Validator;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Types\BinaryType;
 use Mandrael\ContaoAgentBridgeBundle\AgentException;
 
 /**
@@ -65,7 +67,10 @@ class RecordReader
         $this->load($table);
 
         // Die Schlüssel sind kleingeschrieben (singlesrc); maßgeblich ist der echte Spaltenname (singleSRC).
-        $columns = array_values(array_map(static fn (Column $column): string => $column->getName(), $this->connection->createSchemaManager()->listTableColumns($table)));
+        $schemaColumns = $this->connection->createSchemaManager()->listTableColumns($table);
+        $columns = array_values(array_map(static fn (Column $column): string => $column->getName(), $schemaColumns));
+        // UUID-Spalten (binary(16), z. B. singleSRC): UUID-Text im Filter in Binär umwandeln, sonst trifft er nie.
+        $uuidColumns = array_values(array_map(static fn (Column $column): string => $column->getName(), array_filter($schemaColumns, static fn (Column $column): bool => $column->getType() instanceof BinaryType && 16 === $column->getLength())));
         $fields ??= array_values(array_filter(array_intersect(self::LIST_FIELDS, $columns), fn (string $field): bool => !$this->isHidden($table, $field)));
         $requested = array_values(array_unique([...array_keys($where), ...$fields]));
         $unknown = array_values(array_diff($requested, $columns));
@@ -84,11 +89,20 @@ class RecordReader
         $quote = $this->connection->quoteIdentifier(...);
         $order = array_values(array_intersect(['pid', 'sorting', 'id'], $columns));
 
+        $conditions = [];
+        $params = [];
+
+        foreach ($where as $column => $value) {
+            $isUuid = \in_array($column, $uuidColumns, true) && Validator::isStringUuid(strtolower($value));
+            $conditions[] = $quote($column).($isUuid ? ' = UNHEX(?)' : ' = ?');
+            $params[] = $isUuid ? str_replace('-', '', strtolower($value)) : $value;
+        }
+
         $rows = $this->connection->fetchAllAssociative(
             'SELECT '.implode(', ', array_map($quote, $fields)).' FROM '.$quote($table)
-            .([] === $where ? '' : ' WHERE '.implode(' AND ', array_map(static fn (string $column): string => $quote($column).' = ?', array_keys($where))))
+            .([] === $conditions ? '' : ' WHERE '.implode(' AND ', $conditions))
             .' ORDER BY '.implode(', ', array_map($quote, $order)).' LIMIT '.($limit + 1),
-            array_values($where),
+            $params,
         );
 
         return [

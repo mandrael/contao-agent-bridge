@@ -144,6 +144,21 @@ abstract class AbstractAgentCommand extends Command
     }
 
     /**
+     * Lesebefehle für Dateien: ohne Operator wie bisher ohne Benutzerkontext, mit Operator gelten dessen Rechte.
+     */
+    protected function addOptionalOperator(): static
+    {
+        return $this->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Operator label; without it files are read without user rights');
+    }
+
+    protected function optionalOperator(InputInterface $input): string|null
+    {
+        $operator = $input->getOption('operator');
+
+        return null === $operator ? null : $this->operator($input);
+    }
+
+    /**
      * Werte kommen als JSON-Objekt über stdin (HTML und Mehrzeiliges ohne Shell-Quoting).
      *
      * @return array<string, mixed>

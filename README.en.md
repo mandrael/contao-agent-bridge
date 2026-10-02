@@ -49,6 +49,9 @@ without explicit instruction.
 | `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only) |
 | `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` only the editable fields of the active palette (read only) |
 | `agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
+| `agent:file:list <folder> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Folder contents below `files/` or search through all subfolders, with UUID, size and modification time (read only) |
+| `agent:file:get <path\|uuid> [--operator=<label>]` | File or folder with UUID, size, dimensions, hash, metadata per language, public yes/no, URL and fingerprint (read only) |
+| `agent:file:usages <path\|uuid> [--operator=<label>]` | Where the file is used: directly, through descendants and indirectly through folders; free-text matches separately as `hints` (read only) |
 | `agent:event:search [--calendar=<ids>] [--place=<text>] [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] [--published] [--with-content]` | Events by calendar, place (location or address) and period, recurring events resolved like on the website (read only) |
 | `agent:page:anchors <id\|alias>` | Anchors of a page (articles, content elements with CSS ID) with a ready link `{{link_url::<id>}}#<anchor>`, duplicate IDs reported (read only) |
 | `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=YYYY-MM-DD] [--search=] [--limit=50]` | System log, newest first, tokens in URLs and e-mail and IP addresses redacted (read only) |
@@ -63,6 +66,11 @@ read; every write response returns the fingerprint. Each write command runs in o
 Read commands and write responses never output passwords, fields the backend hides (e.g. the 2FA secret) or internal
 columns without an input field (tokens, log URLs); `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` and
 `tl_preview_link` (preview links) are not available to agents. Coverage and limits: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md) (German).
+
+Files: paths are relative to the project and lie exactly below `files/` (no `..`, no symlink, no `filesX/`); without
+`--operator` the command reads without a user context, with an operator the backend user's `files` module and filemounts
+apply. File fields (`singleSRC`, `multiSRC` …) accept a UUID or a path `files/…` in `record:create` and `record:update`;
+an unknown file gives exit 2 naming the field. `record:list --where=singleSRC=<uuid>` filters on UUID columns.
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).

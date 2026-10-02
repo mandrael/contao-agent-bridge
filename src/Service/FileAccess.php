@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mandrael\ContaoAgentBridgeBundle\Service;
+
+use Contao\BackendUser;
+use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\CoreBundle\Security\ContaoCorePermissions;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext;
+use Symfony\Bundle\SecurityBundle\Security;
+
+/**
+ * Rechte der Lesebefehle für Dateien. Ohne Operator wie bisher ohne Benutzerkontext; mit Operator gelten die Rechte
+ * seines Backend-Benutzers: Admin alles, sonst Modul „files“ und Filemounts samt Unterordnern (nach der Pfadprüfung,
+ * denn USER_CAN_ACCESS_PATH vergleicht nur Text-Präfixe).
+ */
+class FileAccess
+{
+    private bool $entered = false;
+
+    private bool $admin = false;
+
+    public function __construct(
+        private readonly ContaoFramework $framework,
+        private readonly BackendContext $backend,
+        private readonly Security $security,
+    ) {
+    }
+
+    public function enter(string|null $operator): void
+    {
+        $this->framework->initialize();
+
+        if (null === $operator) {
+            return;
+        }
+
+        $this->backend->enter($operator, ['do' => 'files', 'table' => 'tl_files']);
+        $this->entered = true;
+        $user = $this->security->getUser();
+        $this->admin = $user instanceof BackendUser && $user->isAdmin;
+
+        if (!$this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, 'files')) {
+            throw new AgentException('denied', 'The backend user may not access module "files".');
+        }
+    }
+
+    /**
+     * @param string $path bereits durch FilePath geprüft
+     */
+    public function assertPath(string $path): void
+    {
+        if (!$this->entered || $this->admin) {
+            return;
+        }
+
+        // Zusätzlich zum Voter (vergleicht ohne Beachtung der Groß-/Kleinschreibung): Pfad ist ein Mount oder liegt darunter.
+        $user = $this->security->getUser();
+        $mounts = $user instanceof BackendUser ? (array) $user->filemounts : [];
+        $inside = array_filter($mounts, static fn ($mount): bool => \is_string($mount) && ($path === $mount || str_starts_with($path, $mount.'/')));
+
+        if ([] === $inside || !$this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_PATH, $path)) {
+            throw new AgentException('denied', \sprintf('The backend user has no filemount for "%s".', $path));
+        }
+    }
+
+    /**
+     * Details nur aus Tabellen, deren Backend-Modul der Benutzer öffnen darf (Admin und ohne Operator: alle). Module mit
+     * disablePermissionChecks (login, favorites …) stehen jedem offen und zählen nicht; Benutzer und Gruppen nie.
+     * $ptable: bei Tabellen mit dynamischer Elterntabelle die oberste Elterntabelle der Zeile ('' = unbekannt).
+     */
+    public function canSeeTable(string $table, string|null $ptable = null): bool
+    {
+        if (!$this->entered || $this->admin) {
+            return true;
+        }
+
+        if (\in_array($table, RecordReader::BLOCKED_TABLES, true)) {
+            return false;
+        }
+
+        foreach ($GLOBALS['BE_MOD'] ?? [] as $modules) {
+            foreach ($modules as $name => $module) {
+                $tables = $module['tables'] ?? [];
+
+                if (!($module['disablePermissionChecks'] ?? false) && \in_array($table, $tables, true) && (null === $ptable || $ptable === $table || \in_array($ptable, $tables, true)) && $this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, $name)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+}

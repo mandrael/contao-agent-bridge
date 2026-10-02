@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mandrael\ContaoAgentBridgeBundle\Service;
+
+use Contao\Controller;
+use Contao\DC_Table;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Types\BinaryType;
+use Doctrine\DBAL\Types\StringType;
+use Doctrine\DBAL\Types\TextType;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Wo wird eine Datei verwendet? Contao hat dafür keine Anzeige. Verwendung = Verweis auf die UUID des Pfads, aller
+ * Nachfahren (Ordner) und aller Vorfahren (Galerien und Downloads verweisen oft auf einen Ordner: „indirekt“).
+ * Quellen: alle fileTree-Felder der DCA aller DC_Table-Tabellen, rsce_data (UUID-Text); Freitext getrennt als Hinweise.
+ */
+class FileUsages
+{
+    private const MAX_DESCENDANTS = 1000;
+
+    // Treffer je Abfrage; mehr meldet die Antwort als truncated.
+    private const LIMIT = 1000;
+
+    // Das Protokoll nennt Pfade ständig und wäre nur Rauschen.
+    private const NO_HINTS = ['tl_log'];
+
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly FileReader $files,
+        private readonly FilePath $paths,
+        private readonly FileAccess $access,
+        private readonly RecordReader $reader,
+        #[Autowire(service: 'contao.resource_finder')]
+        private readonly object $resourceFinder,
+    ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function usages(string $ref, string|null $operator): array
+    {
+        $this->access->enter($operator);
+        $row = $this->files->find($ref);
+        $targets = $this->targets($row);
+        $usages = [];
+        $hints = [];
+        $counts = [];
+        $truncated = false;
+
+        $binary = array_column($targets, 'raw', 'key');
+        $uuids = array_column($targets, 'uuid', 'key');
+
+        // Freitext-Suchwerte: Pfad (deckt Nachfahren ab) und UUID-Text von Datei und Nachfahren, nicht der Vorfahren.
+        $text = ['p:'.$row['path'] => $row['path']];
+
+        foreach ($targets as $target) {
+            if ('direct' === $target['via']) {
+                $text['u:'.$target['key']] = $target['uuid'];
+            }
+        }
+
+        foreach ($this->tables() as $table => $columns) {
+            // Tabellen mit dynamischer Elterntabelle (tl_content): Detail je Zeile nach dem Modul der obersten Elterntabelle.
+            $dynamic = (bool) ($GLOBALS['TL_DCA'][$table]['config']['dynamicPtable'] ?? false);
+            $tableDetail = !$dynamic && $this->access->canSeeTable($table);
+            $detail = fn (int $id): bool => $dynamic ? $this->rowVisible($table, $id) : $tableDetail;
+            $found = [];
+
+            foreach ($GLOBALS['TL_DCA'][$table]['fields'] ?? [] as $field => $config) {
+                $virtual = $config['targetColumn'] ?? null;
+                $column = $columns[$virtual ?? $field] ?? null;
+                $type = $column?->getType();
+                $inputType = $config['inputType'] ?? null;
+
+                if (null === $column) {
+                    continue;
+                }
+
+                if ('fileTree' === $inputType && null !== $virtual) {
+                    // Virtuelles Feld (5.7): UUID-Text im JSON der Zielspalte, dem Feld zugeordnet.
+                    $verify = static fn (string $value, string $needle): bool => \in_array($needle, (array) ((json_decode($value, true) ?: [])[$field] ?? []), true);
+                    array_push($found, ...$this->locate($table, $virtual, $uuids, false, $truncated, 50, $field, $verify));
+                } elseif ('fileTree' === $inputType && false === ($config['eval']['binary'] ?? null)) {
+                    // eval.binary=false (5.7): UUID als Text gespeichert.
+                    $equal = !($config['eval']['multiple'] ?? false) && $type instanceof StringType;
+                    array_push($found, ...$this->locate($table, $field, $uuids, $equal, $truncated, $equal ? 500 : 50));
+                } elseif ('fileTree' === $inputType) {
+                    $single = $type instanceof BinaryType && 16 === $column->getLength();
+                    array_push($found, ...$this->locate($table, $field, $binary, $single, $truncated, $single ? 500 : 50));
+                } elseif (null === $virtual && ($dynamic || $tableDetail) && !\in_array($table, self::NO_HINTS, true) && \in_array($inputType, ['text', 'textarea'], true) && ($type instanceof StringType || $type instanceof TextType) && !$this->reader->isHidden($table, $field)) {
+                    foreach ($this->locate($table, $field, $text, false, $truncated, 50) as [$id, $key]) {
+                        if ($detail($id)) {
+                            $hints[] = ['table' => $table, 'id' => $id, 'field' => $field, 'match' => 'p' === $key[0] ? 'path' : 'uuid', 'file' => 'p' === $key[0] ? $row['path'] : $targets[substr($key, 2)]['path']];
+                        }
+                    }
+                }
+            }
+
+            if (isset($columns['rsce_data'])) {
+                array_push($found, ...$this->locate($table, 'rsce_data', $uuids, false, $truncated, 50));
+            }
+
+            foreach ($found as [$id, $key, $field]) {
+                $usage = ['table' => $table, 'id' => $id, 'field' => $field, 'via' => $targets[$key]['via'], 'file' => $targets[$key]['path']];
+
+                if ($detail($id)) {
+                    $usages[] = $usage;
+                } else {
+                    $counts[$table] = ($counts[$table] ?? 0) + 1;
+                }
+            }
+        }
+
+        usort($usages, static fn (array $a, array $b): int => [$a['via'], $a['table'], $a['id'], $a['field']] <=> [$b['via'], $b['table'], $b['id'], $b['field']]);
+
+        return [
+            'path' => $row['path'],
+            'uuid' => $targets[bin2hex($row['uuid'])]['uuid'],
+            'type' => $row['type'],
+            'usages' => $usages,
+            // Tabellen und Zeilen, deren Modul der Backend-Benutzer nicht öffnen darf (tl_user immer): nur die Anzahl.
+            'counts' => (object) $counts,
+            'hints' => $hints,
+            'truncated' => $truncated,
+        ];
+    }
+
+    /**
+     * Die Datei selbst und ihre Nachfahren (direkt) sowie ihre Vorfahren (indirekt), je mit Binär-UUID.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, array{key: string, raw: string, uuid: string, path: string, via: string}>
+     */
+    private function targets(array $row): array
+    {
+        $rows = [['via' => 'direct'] + $row];
+
+        if ('folder' === $row['type']) {
+            $children = $this->connection->fetchAllAssociative('SELECT uuid, path FROM tl_files WHERE path LIKE ? LIMIT '.(self::MAX_DESCENDANTS + 1), [addcslashes($row['path'], '%_\\').'/%']);
+
+            if (\count($children) > self::MAX_DESCENDANTS) {
+                throw new AgentException('invalid_input', \sprintf('Folder "%s" holds more than %d entries; ask for its subfolders separately.', $row['path'], self::MAX_DESCENDANTS));
+            }
+
+            array_push($rows, ...array_map(static fn (array $child): array => ['via' => 'direct'] + $child, $children));
+        }
+
+        // Vorfahren: jeder Elternpfad unterhalb von files/ (files/ selbst hat keinen Eintrag).
+        for ($path = \dirname($row['path']); str_starts_with($path, $this->paths->uploadPath().'/'); $path = \dirname($path)) {
+            $parent = $this->connection->fetchAssociative('SELECT uuid, path FROM tl_files WHERE path = ?', [$path]);
+
+            if (false !== $parent) {
+                $rows[] = ['via' => 'indirect'] + $parent;
+            }
+        }
+
+        $targets = [];
+
+        foreach ($rows as $target) {
+            $key = bin2hex($target['uuid']);
+            $targets[$key] = ['key' => $key, 'raw' => $target['uuid'], 'uuid' => $this->uuidText($key), 'path' => $target['path'], 'via' => $target['via']];
+        }
+
+        return $targets;
+    }
+
+    /**
+     * Zeilen, in deren Spalte einer der Suchwerte vorkommt: einzelne Binär-UUIDs per Gleichheit, Listen und Text per LOCATE.
+     *
+     * @param array<string, string> $needles Schlüssel => Suchwert (Bytes)
+     *
+     * @param \Closure(string, string): bool|null $verify prüft den Treffer genauer (virtuelle Felder: JSON-Schlüssel)
+     *
+     * @return list<array{int, string, string}> Datensatz-ID, Schlüssel des Suchwerts, Feld
+     */
+    private function locate(string $table, string $column, array $needles, bool $equal, bool &$truncated, int $chunk, string|null $field = null, \Closure|null $verify = null): array
+    {
+        $quote = $this->connection->quoteIdentifier(...);
+        $found = [];
+
+        foreach (array_chunk($needles, $chunk, true) as $part) {
+            $match = $equal
+                ? $quote($column).' IN ('.implode(', ', array_fill(0, \count($part), 'UNHEX(?)')).')'
+                : implode(' OR ', array_fill(0, \count($part), 'LOCATE(UNHEX(?), '.$quote($column).') > 0'));
+
+            $rows = $this->connection->fetchAllAssociative('SELECT id, '.$quote($column).' AS value FROM '.$quote($table).' WHERE '.$match.' LIMIT '.self::LIMIT, array_map(bin2hex(...), array_values($part)));
+            $truncated = $truncated || self::LIMIT === \count($rows);
+
+            foreach ($rows as $row) {
+                foreach ($part as $key => $needle) {
+                    if ($verify ? $verify((string) $row['value'], $needle) : str_contains((string) $row['value'], $needle)) {
+                        $found[] = [(int) $row['id'], (string) $key, $field ?? $column];
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    private function rowVisible(string $table, int $id): bool
+    {
+        $row = $this->connection->fetchAssociative('SELECT ptable, pid FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id]);
+        // Ohne Elterntabelle gilt bei tl_content der Artikel (Standard), sonst keine Freigabe.
+        $ptable = false === $row ? '' : (string) ($row['ptable'] ?: ('tl_content' === $table ? 'tl_article' : ''));
+
+        return $this->access->canSeeTable($table, '' === $ptable ? '' : (string) $this->reader->rootPtable($table, $ptable, (int) $row['pid']));
+    }
+
+    /**
+     * DC_Table-Tabellen mit Spalten, wie der Installer sie kennt: alle DCA-Dateien erster Ebene aller Bundles.
+     *
+     * @return array<string, array<string, Column>> Tabelle => Spalten nach echtem Namen
+     */
+    private function tables(): array
+    {
+        $names = [];
+
+        foreach ($this->resourceFinder->findIn('dca')->depth(0)->files()->name('*.php') as $file) {
+            $names[] = $file->getBasename('.php');
+        }
+
+        $names = array_unique($names);
+        sort($names);
+        $schema = $this->connection->createSchemaManager();
+        $tables = [];
+
+        foreach ($names as $table) {
+            Controller::loadDataContainer($table);
+
+            if (DC_Table::class !== ($GLOBALS['TL_DCA'][$table]['config']['dataContainer'] ?? null) || !$schema->tablesExist([$table])) {
+                continue;
+            }
+
+            foreach ($schema->listTableColumns($table) as $column) {
+                $tables[$table][$column->getName()] = $column;
+            }
+
+            if (!isset($tables[$table]['id'])) {
+                unset($tables[$table]);
+            }
+        }
+
+        return $tables;
+    }
+
+    private function uuidText(string $hex): string
+    {
+        return strtolower(substr($hex, 0, 8).'-'.substr($hex, 8, 4).'-'.substr($hex, 12, 4).'-'.substr($hex, 16, 4).'-'.substr($hex, 20));
+    }
+}

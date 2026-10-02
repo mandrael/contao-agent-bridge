@@ -7,6 +7,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- M8a Dateien lesen: `agent:file:list`, `agent:file:get` und `agent:file:usages` (direkte und indirekte Verwendung über
+  alle `fileTree`-Felder und `rsce_data`, Freitext-Treffer getrennt) mit zentraler Pfadprüfung (`files/` mit Schrägstrich-
+  Grenze, kein `..`, kein Symlink); optional `--operator` (Modul `files`, Filemounts). `record:create/update` nehmen für
+  Datei-Felder UUID oder Pfad `files/…` und lehnen unbekannte Dateien mit Feldnamen ab; `record:list --where` filtert
+  UUID-Spalten (`binary(16)`). Die Auflösung der Datei-Verweise läuft vor Contaos Palettenprüfung: eine unbekannte Datei
+  in einem Feld außerhalb der Palette meldet `invalid_input` statt `not_in_palette` (beides Exit 2).
 - Bundle-Gerüst für Contao 5.3 und 5.7 (MIT-Lizenz, CI mit PHPUnit und PHPStan).
 - `agent:content:list --page=<id|alias> [--excerpt=200]`: Inhaltselemente einer Seite je Artikel
   mit Textauszug als JSON, nur lesend.

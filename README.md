@@ -49,6 +49,9 @@ ohne ausdrücklichen Auftrag.
 | `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Paletten einer Tabelle bzw. Felder einer Palette mit JSON-Format, Pflicht, Optionen und Subpaletten (nur lesend) |
 | `agent:record:get <table> <id> [--palette --operator=<label>]` | Datensatz mit Fingerabdruck im Format, das create/update annehmen; `--palette` nur die bearbeitbaren Felder der aktiven Palette (nur lesend) |
 | `agent:record:list <table> [--where=feld=wert]… [--fields=a,b] [--limit=100]` | Datensätze mit Gleichheitsfiltern (nur lesend) |
+| `agent:file:list <ordner> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Ordnerinhalt unter `files/` oder Suche in allen Unterordnern, mit UUID, Größe und Änderungszeit (nur lesend) |
+| `agent:file:get <pfad\|uuid> [--operator=<label>]` | Datei oder Ordner mit UUID, Größe, Maßen, Hash, Metadaten je Sprache, öffentlich ja/nein, URL und Fingerabdruck (nur lesend) |
+| `agent:file:usages <pfad\|uuid> [--operator=<label>]` | Wo die Datei verwendet wird: direkt, über Nachfahren und indirekt über Ordner; Freitext-Treffer getrennt als `hints` (nur lesend) |
 | `agent:event:search [--calendar=<ids>] [--place=<text>] [--from=JJJJ-MM-TT] [--to=JJJJ-MM-TT] [--published] [--with-content]` | Veranstaltungen nach Kalender, Ort (Ort oder Adresse) und Zeitraum, wiederkehrende Termine aufgelöst wie im Frontend (nur lesend) |
 | `agent:page:anchors <id\|alias>` | Sprungmarken einer Seite (Artikel, Inhaltselemente mit CSS-ID) mit fertigem Link `{{link_url::<id>}}#<anker>`, doppelte IDs gemeldet (nur lesend) |
 | `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=JJJJ-MM-TT] [--search=] [--limit=50]` | Systemprotokoll, neueste zuerst, Tokens in URLs sowie E-Mail- und IP-Adressen geschwärzt (nur lesend) |
@@ -63,6 +66,11 @@ Lesen geändert wurde; den Fingerabdruck liefert jede Schreibantwort. Schreibbef
 Lesebefehle und Schreibantworten geben nie Passwörter, vom Backend verborgene Felder (z. B. 2FA-Geheimnis) oder interne
 Spalten ohne Eingabefeld (Tokens, Protokoll-URLs) aus; `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` und
 `tl_preview_link` (Vorschau-Links) sind für Agenten gesperrt. Abdeckung und Grenzen: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md).
+
+Dateien: Pfade sind relativ zum Projekt und liegen genau unter `files/` (kein `..`, kein Symlink, kein `filesX/`); ohne
+`--operator` liest der Befehl ohne Benutzerkontext, mit Operator gelten Modul `files` und Filemounts des Backend-Benutzers.
+Datei-Felder (`singleSRC`, `multiSRC` …) nehmen in `record:create` und `record:update` UUID oder Pfad `files/…`; eine
+unbekannte Datei liefert Exit 2 mit dem Feldnamen. `record:list --where=singleSRC=<uuid>` filtert auf UUID-Spalten.
 
 Antwort immer JSON in einer Zeile: `{"status":"ok",...}` oder `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit-Codes: 0 ok, 1 intern, 2 Eingabe oder Validierung, 3 verweigert, 4 Konflikt (wiederholen).

@@ -81,12 +81,14 @@ class RecordUpdateTest extends IntegrationTestCase
         $this->warmCache(self::PAGE);
         $before = $this->state();
         $valid = ['cssID' => ['', $this->marker]];
+        // Eine vorhandene Datei: unbekannte Dateien lehnt die Bridge schon vorher mit invalid_input ab (FilesReadTest).
+        $file = 'files/contaodemo/media/demo-images/contao-on-blue.jpg';
         $cases = [
             ['it-norights', $valid, 3, 'denied'],
             ['nobody', $valid, 3, 'denied'],
-            ['it-admin', ['singleSRC' => 'files/x.jpg'], 2, 'not_in_palette'],
+            ['it-admin', ['singleSRC' => $file], 2, 'not_in_palette'],
             // Gültiges Feld plus Feld außerhalb der Palette: submit() darf gar nicht erst laufen.
-            ['it-admin', $valid + ['singleSRC' => 'files/x.jpg'], 2, 'not_in_palette'],
+            ['it-admin', $valid + ['singleSRC' => $file], 2, 'not_in_palette'],
             ['it-admin', $valid + ['start' => 'no date'], 2, 'validation'],
             ['it-admin', ['nosuchfield' => 1], 2, 'unknown_field'],
             ['it-admin', ['tstamp' => 1], 3, 'denied'],

@@ -48,6 +48,7 @@ class RecordWriter
         private readonly Connection $connection,
         private readonly LoggerInterface $logger,
         private readonly RecordReader $reader,
+        private readonly FileReader $files,
     ) {
     }
 
@@ -605,6 +606,11 @@ class RecordWriter
             // Datumsfelder: Zeitstempel in das konfigurierte Eingabeformat umwandeln, Zeichenketten unverändert lassen.
             if (\is_int($value) && \in_array($rgxp, ['date', 'time', 'datim'], true)) {
                 $value = Date::parse(Config::get($rgxp.'Format'), $value);
+            }
+
+            // Dateiauswahl: UUID oder Pfad files/…; unbekannte Dateien lehnt die Bridge ab, bevor Contao speichert.
+            if ('fileTree' === ($config['inputType'] ?? null)) {
+                $value = $this->files->fileTreeValue((string) $field, $value, (bool) ($config['eval']['multiple'] ?? false));
             }
 
             if (\is_array($value) && \in_array($config['inputType'] ?? null, self::LIST_AS_STRING_WIDGETS, true)) {
