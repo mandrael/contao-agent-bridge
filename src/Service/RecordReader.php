@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mandrael\ContaoAgentCliBundle\Service;
+
+use Contao\Controller;
+use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\DC_Table;
+use Contao\StringUtil;
+use Doctrine\DBAL\Connection;
+use Mandrael\ContaoAgentCliBundle\AgentException;
+
+/**
+ * Liest Datensätze im selben Format, das record:create und record:update annehmen: serialisierte Arrays als Arrays,
+ * Datumsfelder als Zeitstempel, einfache Checkboxen als bool, binäre UUIDs als Text, virtuelle Felder (5.7) aufgelöst.
+ */
+class RecordReader
+{
+    public const BLOCKED_TABLES = ['tl_user', 'tl_user_group'];
+
+    // Lesend zusätzlich gesperrt: Kopien ganzer Datensätze (auch gesperrter Tabellen mit Passwort-Hashes) und Tokens.
+    private const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related'];
+
+    // Widgets, die ihren Wert als serialisiertes Array speichern.
+    private const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard', 'rowWizard'];
+
+    // ponytail: feste Übersicht statt DCA-Labelkonfiguration; --fields wählt beliebige Spalten.
+    private const LIST_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'type', 'title', 'name', 'headline', 'alias', 'invisible', 'published', 'tstamp'];
+
+    public function __construct(
+        private readonly ContaoFramework $framework,
+        private readonly Connection $connection,
+    ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function get(string $table, int $id): array
+    {
+        $this->load($table);
+
+        $row = $this->connection->fetchAssociative('SELECT * FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id]);
+
+        if (false === $row) {
+            throw new AgentException('not_found', \sprintf('Record %s.id=%d does not exist.', $table, $id));
+        }
+
+        return ['table' => $table, 'id' => $id, 'fingerprint' => self::fingerprint($row), 'record' => (object) $this->decodeRow($table, $row)];
+    }
+
+    /**
+     * @param array<string, string> $where Gleichheitsfilter Spalte => Wert
+     * @param list<string>|null     $fields
+     *
+     * @return array<string, mixed>
+     */
+    public function list(string $table, array $where, array|null $fields, int $limit): array
+    {
+        $this->load($table);
+
+        $columns = array_keys($this->connection->createSchemaManager()->listTableColumns($table));
+        $fields ??= array_values(array_filter(array_intersect(self::LIST_FIELDS, $columns), fn (string $field): bool => !$this->isHidden($table, $field)));
+        $requested = array_values(array_unique([...array_keys($where), ...$fields]));
+        $unknown = array_values(array_diff($requested, $columns));
+
+        if ([] !== $unknown) {
+            throw new AgentException('unknown_field', \sprintf('Unknown columns of %s: %s', $table, implode(', ', $unknown)), array_fill_keys($unknown, 'unknown'));
+        }
+
+        // Auch als Filter nicht: sonst ließen sich verborgene Werte erraten.
+        $hidden = array_values(array_filter($requested, fn (string $field): bool => $this->isHidden($table, $field)));
+
+        if ([] !== $hidden) {
+            throw new AgentException('denied', \sprintf('Columns of %s not available to agents: %s', $table, implode(', ', $hidden)), array_fill_keys($hidden, 'hidden'));
+        }
+
+        $quote = $this->connection->quoteIdentifier(...);
+        $order = array_values(array_intersect(['pid', 'sorting', 'id'], $columns));
+
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT '.implode(', ', array_map($quote, $fields)).' FROM '.$quote($table)
+            .([] === $where ? '' : ' WHERE '.implode(' AND ', array_map(static fn (string $column): string => $quote($column).' = ?', array_keys($where))))
+            .' ORDER BY '.implode(', ', array_map($quote, $order)).' LIMIT '.($limit + 1),
+            array_values($where),
+        );
+
+        return [
+            'table' => $table,
+            'count' => min(\count($rows), $limit),
+            'more' => \count($rows) > $limit,
+            'rows' => array_map(fn (array $row): object => (object) $this->decodeRow($table, $row), \array_slice($rows, 0, $limit)),
+        ];
+    }
+
+    /**
+     * Gesperrt (Backend-Benutzer), unbekannt oder nicht vorhanden: vor jedem weiteren Zugriff ablehnen.
+     */
+    public function assertTable(string $table): void
+    {
+        if (\in_array($table, self::BLOCKED_TABLES, true)) {
+            throw new AgentException('denied', \sprintf('Table "%s" is not available to agents.', $table));
+        }
+
+        if (!preg_match('/^tl_[a-z0-9_]+$/', $table) || !$this->connection->createSchemaManager()->tablesExist([$table])) {
+            throw new AgentException('not_found', \sprintf('Table "%s" does not exist.', $table));
+        }
+    }
+
+    /**
+     * Verschachtelte Elemente (ptable = eigene Tabelle): Das Backend-Modul richtet sich nach der obersten Elterntabelle,
+     * z. B. News statt Artikel.
+     */
+    public function rootPtable(string $table, string|null $ptable, int $parentId): string|null
+    {
+        for ($depth = 0; $ptable === $table && $depth < 32; ++$depth) {
+            $parent = $this->connection->fetchAssociative('SELECT pid, ptable FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$parentId]);
+
+            if (false === $parent) {
+                break;
+            }
+
+            [$ptable, $parentId] = [(string) $parent['ptable'], (int) $parent['pid']];
+        }
+
+        return $ptable;
+    }
+
+    /**
+     * Nie ausgeben: Passwörter, Felder, die das Backend selbst verbirgt (2FA-Geheimnis, Backup-Codes, Sitzung), und
+     * Spalten ohne DCA-Definition.
+     */
+    public function isHidden(string $table, string $field): bool
+    {
+        $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? null;
+
+        return !\is_array($config) || 'password' === ($config['inputType'] ?? null) || ($config['eval']['doNotShow'] ?? false) || ($config['eval']['hideInput'] ?? false);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    public static function fingerprint(array $row): string
+    {
+        return sha1(serialize($row));
+    }
+
+    /**
+     * Virtuelle Felder (Contao 5.7, targetColumn) aus ihrer JSON-Spalte holen; die Spalte selbst entfällt.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    public function expandVirtual(string $table, array $row): array
+    {
+        $targets = [];
+
+        foreach ($GLOBALS['TL_DCA'][$table]['fields'] ?? [] as $field => $config) {
+            $target = $config['targetColumn'] ?? null;
+
+            if (\is_string($target) && \array_key_exists($target, $row)) {
+                $json = json_decode((string) $row[$target], true);
+                $row[$field] = \is_array($json) ? ($json[$field] ?? null) : null;
+                $targets[$target] = true;
+            }
+        }
+
+        return array_diff_key($row, $targets);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    public function decodeRow(string $table, array $row): array
+    {
+        $decoded = [];
+
+        foreach ($this->expandVirtual($table, $row) as $field => $value) {
+            if (!$this->isHidden($table, (string) $field)) {
+                $decoded[$field] = $this->decodeField($table, (string) $field, $value);
+            }
+        }
+
+        return $decoded;
+    }
+
+    /**
+     * Gespeicherten Wert für JSON lesbar machen. Serialisierte Arrays nur bei Feldern, die laut DCA Arrays speichern
+     * (ein Textfeld mit serialisiertem Inhalt bleibt Text).
+     */
+    public function decodeField(string $table, string $field, mixed $value): mixed
+    {
+        $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [];
+        $eval = $config['eval'] ?? [];
+        $inputType = $config['inputType'] ?? null;
+        $multiple = (bool) ($eval['multiple'] ?? false);
+
+        // Einfache Checkbox: die Datenbank liefert 0/1 oder ''/'1'.
+        if ('checkbox' === $inputType && !$multiple && !isset($config['options']) && !isset($config['options_callback']) && !isset($config['foreignKey']) && (\is_int($value) || \is_string($value))) {
+            return \in_array($value, [1, '1'], true);
+        }
+
+        if (!\is_string($value)) {
+            return $value;
+        }
+
+        if (\in_array($eval['rgxp'] ?? null, ['date', 'time', 'datim'], true) && ctype_digit($value)) {
+            return (int) $value;
+        }
+
+        // Binäre UUIDs (Dateiauswahl) als Text; 16 Null-Bytes bedeuten „keine Datei“.
+        if ('fileTree' === $inputType && !$multiple) {
+            return self::uuid($value);
+        }
+
+        if (($multiple || \in_array($inputType, self::ARRAY_WIDGETS, true)) && str_starts_with($value, 'a:')) {
+            $array = @unserialize($value, ['allowed_classes' => false]);
+
+            if (\is_array($array)) {
+                return 'fileTree' === $inputType ? array_map(self::uuid(...), $array) : $array;
+            }
+        }
+
+        if (!mb_check_encoding($value, 'UTF-8')) {
+            return 16 === \strlen($value) ? self::uuid($value) : base64_encode($value);
+        }
+
+        return $value;
+    }
+
+    private static function uuid(mixed $value): mixed
+    {
+        if (!\is_string($value) || 16 !== \strlen($value)) {
+            return $value;
+        }
+
+        return str_repeat("\0", 16) === $value ? '' : StringUtil::binToUuid($value);
+    }
+
+    private function load(string $table): void
+    {
+        $this->assertTable($table);
+
+        if (\in_array($table, self::UNREADABLE_TABLES, true)) {
+            throw new AgentException('denied', \sprintf('Table "%s" holds copies of other records or tokens and is not readable by agents.', $table));
+        }
+
+        $this->framework->initialize();
+        Controller::loadDataContainer($table);
+
+        if (DC_Table::class !== ($GLOBALS['TL_DCA'][$table]['config']['dataContainer'] ?? null)) {
+            throw new AgentException('invalid_input', \sprintf('Table "%s" is not edited with DC_Table.', $table));
+        }
+    }
+}

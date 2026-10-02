@@ -119,6 +119,25 @@ class BackendContext
     }
 
     /**
+     * Backend-Modul (do) zur Tabelle; bei Inhaltselementen entscheidet die Elterntabelle (article, news, calendar …).
+     * BE_MOD ist erst nach der Initialisierung des Frameworks bekannt.
+     */
+    public function moduleFor(string $table, string|null $ptable): string
+    {
+        foreach ($GLOBALS['BE_MOD'] ?? [] as $modules) {
+            foreach ($modules as $name => $module) {
+                $tables = $module['tables'] ?? [];
+
+                if (\in_array($table, $tables, true) && (!$ptable || $ptable === $table || \in_array($ptable, $tables, true))) {
+                    return (string) $name;
+                }
+            }
+        }
+
+        throw new AgentException('invalid_input', \sprintf('No backend module edits table "%s"%s.', $table, $ptable ? ' with parent table "'.$ptable.'"' : ''));
+    }
+
+    /**
      * Folgeaktion im selben Backend-Kontext (z. B. edit nach create): Query und QUERY_STRING umstellen, aus dem
      * Contao u. a. die Bearbeitungs-URL der Version bildet. null entfernt einen Parameter.
      *

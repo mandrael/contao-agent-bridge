@@ -36,19 +36,18 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  */
 class RecordWriter
 {
-    private const BLOCKED_TABLES = ['tl_user', 'tl_user_group'];
-
     // Struktur ändert sich nur über create/move, nie über update.
     private const BLOCKED_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 
-    // Widgets, die ihren Wert als serialisiertes Array speichern.
-    private const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard'];
+    // Baum- und Auswahl-Widgets erwarten mehrere Werte kommagetrennt, nicht als Array.
+    private const LIST_AS_STRING_WIDGETS = ['fileTree', 'pageTree', 'picker'];
 
     public function __construct(
         private readonly ContaoFramework $framework,
         private readonly BackendContext $backend,
         private readonly Connection $connection,
         private readonly LoggerInterface $logger,
+        private readonly RecordReader $reader,
     ) {
     }
 
@@ -103,7 +102,7 @@ class RecordWriter
     public function create(string $table, array $values, array $position, string|null $ptable, string $operator, bool $dryRun = false): array
     {
         $this->backend->assertOperator($operator);
-        $this->assertTable($table);
+        $this->reader->assertTable($table);
         [$mode, $pid, $ptable, $parentId] = $this->resolvePosition($table, $position, $ptable);
 
         return $this->inBackend($operator, $table, $ptable, $parentId, ['act' => 'create', 'mode' => $mode, 'pid' => $pid], function (Request $request) use ($table, $values, $dryRun, $operator, $ptable): array {
@@ -119,7 +118,8 @@ class RecordWriter
             // Die neue ID merkt sich das Backend in der Session (new_records), wie für den Rücksprung im Formular.
             $bag = $request->getSession()->getBag('contao_backend');
             $newRecords = $bag instanceof AttributeBagInterface ? (array) $bag->get('new_records') : [];
-            $id = (int) end($newRecords[$table]);
+            $ids = (array) ($newRecords[$table] ?? []);
+            $id = (int) end($ids);
 
             if ($id < 1) {
                 throw new AgentException('denied', 'The record was not created (table closed or creation refused).');
@@ -167,7 +167,7 @@ class RecordWriter
             $dc->invalidateCacheTags();
 
             $after = $this->fetchRow($table, $id);
-            $changed = $this->changedFields($before, $after);
+            $changed = $this->changedFields($table, $before, $after);
             $this->log($operator, 'moved', $table, $id, $changed);
 
             return $this->result($table, $id, $changed, $after, $before, false);
@@ -274,7 +274,7 @@ class RecordWriter
             }
 
             $after = $this->fetchRow($table, $id);
-            $changed = $this->changedFields($before, $after);
+            $changed = $this->changedFields($table, $before, $after);
             $this->log($operator, 'restored version '.$version.' of', $table, $id, $changed);
 
             return $this->result($table, $id, $changed, $after, $before, false);
@@ -294,7 +294,7 @@ class RecordWriter
         // BE_MOD ist erst nach der Initialisierung bekannt; die DCA wird dagegen erst mit dem Backend-Request geladen.
         $this->framework->initialize();
 
-        $query = ['do' => $this->moduleFor($table, $this->rootPtable($table, $ptable, $parentId)), 'table' => $table] + $query;
+        $query = ['do' => $this->backend->moduleFor($table, $this->reader->rootPtable($table, $ptable, $parentId)), 'table' => $table] + $query;
 
         // Verschachtelte Elemente (z. B. Inhaltselemente in Inhaltselementen) verlangen ptable in der Query.
         if ($ptable === $table) {
@@ -352,7 +352,8 @@ class RecordWriter
             // Zurückrollen, weil Versions::initialize() oder create() schon geschrieben haben können.
             $changed = array_values(array_diff(array_keys($dc->pendingValues), ['tstamp']));
 
-            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $before, $before, true));
+            // Virtuelle Felder (5.7) zuerst aus der alten JSON-Spalte auflösen, dann die neuen Werte darüberlegen.
+            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true));
         } catch (RedirectResponseException $e) {
             // Das Backend leitet nach erfolgreichem Speichern weiter. Eine Weiterleitung vor dem Abschluss
             // von submit() (z. B. aus einem save_callback) ist kein Erfolg.
@@ -361,7 +362,7 @@ class RecordWriter
             }
 
             $after = $this->fetchRow($table, $id);
-            $changed = $this->changedFields($before, $after);
+            $changed = $this->changedFields($table, $before, $after);
             $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed);
 
             return $this->result($table, $id, $changed, $after, $before, false);
@@ -370,42 +371,7 @@ class RecordWriter
         throw new AgentException('validation', 'The record was not saved.', $dc->fieldErrors ?: ['_record' => $this->messages()]);
     }
 
-    /**
-     * Backend-Modul (do) zur Tabelle; bei Inhaltselementen entscheidet die Elterntabelle (article, news, calendar …).
-     */
-    private function moduleFor(string $table, string|null $ptable): string
-    {
-        foreach ($GLOBALS['BE_MOD'] ?? [] as $modules) {
-            foreach ($modules as $name => $module) {
-                $tables = $module['tables'] ?? [];
 
-                if (\in_array($table, $tables, true) && (!$ptable || $ptable === $table || \in_array($ptable, $tables, true))) {
-                    return (string) $name;
-                }
-            }
-        }
-
-        throw new AgentException('invalid_input', \sprintf('No backend module edits table "%s"%s.', $table, $ptable ? ' with parent table "'.$ptable.'"' : ''));
-    }
-
-    /**
-     * Verschachtelte Elemente (ptable = eigene Tabelle): Das Backend-Modul richtet sich nach der obersten Elterntabelle,
-     * z. B. News statt Artikel.
-     */
-    private function rootPtable(string $table, string|null $ptable, int $parentId): string|null
-    {
-        for ($depth = 0; $ptable === $table && $depth < 32; ++$depth) {
-            $parent = $this->connection->fetchAssociative('SELECT pid, ptable FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$parentId]);
-
-            if (false === $parent) {
-                break;
-            }
-
-            [$ptable, $parentId] = [(string) $parent['ptable'], (int) $parent['pid']];
-        }
-
-        return $ptable;
-    }
 
     /**
      * --ptable wählt nur das Backend-Modul; die Elterntabelle bestimmt Contao daraus. Weicht sie ab, wäre die Position falsch.
@@ -442,7 +408,7 @@ class RecordWriter
      */
     private function assertUndoAllowed(string $fromTable, array $data): void
     {
-        $blocked = array_intersect(array_keys($data), self::BLOCKED_TABLES);
+        $blocked = array_intersect(array_keys($data), RecordReader::BLOCKED_TABLES);
 
         if ([] !== $blocked) {
             throw new AgentException('denied', \sprintf('Records of table "%s" cannot be restored by agents.', implode('", "', $blocked)));
@@ -458,32 +424,18 @@ class RecordWriter
 
     /**
      * undo() invalidiert nur tl_undo; ohne diese Tags zeigt die Seite den gelöschten Stand bis zum Cache-Ablauf.
-     * Tags wie DataContainer::invalidateCacheTags(): Datensatz und Eltern-Datensatz.
      *
      * @param array<string, list<array<string, mixed>>> $data
      */
     private function invalidateRestored(array $data): void
     {
-        $container = System::getContainer();
-
-        if (!$container->has('fos_http_cache.cache_manager')) {
-            return;
-        }
-
-        $tags = [];
-
         foreach ($data as $table => $rows) {
             Controller::loadDataContainer($table);
-            $treeTable = 5 === (int) ($GLOBALS['TL_DCA'][$table]['list']['sorting']['mode'] ?? 0);
 
             foreach ($rows as $row) {
-                $ptable = $treeTable ? $table : (($row['ptable'] ?? '') ?: ($GLOBALS['TL_DCA'][$table]['config']['ptable'] ?? null));
-                $tags[] = 'contao.db.'.$table.'.'.$row['id'];
-                $tags[] = $ptable && !empty($row['pid']) ? 'contao.db.'.$ptable.'.'.$row['pid'] : 'contao.db.'.$table;
+                DcAgent::invalidateRecordTags($table, $row);
             }
         }
-
-        $container->get('fos_http_cache.cache_manager')->invalidateTags(array_values(array_unique($tags)));
     }
 
     /**
@@ -494,20 +446,9 @@ class RecordWriter
     private function prepare(string $operator, string $table, int $id): array
     {
         $this->backend->assertOperator($operator);
-        $this->assertTable($table);
+        $this->reader->assertTable($table);
 
         return $this->fetchRow($table, $id);
-    }
-
-    private function assertTable(string $table): void
-    {
-        if (\in_array($table, self::BLOCKED_TABLES, true)) {
-            throw new AgentException('denied', \sprintf('Table "%s" cannot be written by agents.', $table));
-        }
-
-        if (!preg_match('/^tl_[a-z0-9_]+$/', $table) || !$this->connection->createSchemaManager()->tablesExist([$table])) {
-            throw new AgentException('not_found', \sprintf('Table "%s" does not exist.', $table));
-        }
     }
 
     /**
@@ -530,7 +471,7 @@ class RecordWriter
      */
     private function assertFingerprint(string $table, int $id, string|null $ifMatch): void
     {
-        if (null !== $ifMatch && sha1(serialize($this->fetchRow($table, $id, true))) !== $ifMatch) {
+        if (null !== $ifMatch && RecordReader::fingerprint($this->fetchRow($table, $id, true)) !== $ifMatch) {
             throw new AgentException('conflict', \sprintf('Record %s.id=%d has changed since it was read (fingerprint mismatch).', $table, $id));
         }
     }
@@ -599,6 +540,7 @@ class RecordWriter
 
     /**
      * Palettenschalter (z. B. type) gehören schon in create(): Rechteprüfung und Standardwerte hängen davon ab.
+     * Nur Auswahlfelder; create() schreibt die Werte ungeprüft, eine leere Checkbox wäre in einer Boolean-Spalte ungültig.
      *
      * @param array<string, mixed> $values
      *
@@ -606,9 +548,13 @@ class RecordWriter
      */
     private function selectorValues(string $table, array $values): array
     {
-        $selectors = array_flip($GLOBALS['TL_DCA'][$table]['palettes']['__selector__'] ?? []);
+        $selectors = array_filter(
+            array_flip($GLOBALS['TL_DCA'][$table]['palettes']['__selector__'] ?? []),
+            static fn (string $field): bool => \in_array($GLOBALS['TL_DCA'][$table]['fields'][$field]['inputType'] ?? null, ['select', 'radio'], true),
+            ARRAY_FILTER_USE_KEY,
+        );
 
-        return array_map(self::scalarToPost(...), array_filter(array_intersect_key($values, $selectors), static fn ($value) => !\is_array($value)));
+        return array_map(self::scalarToPost(...), array_filter(array_intersect_key($values, $selectors), static fn ($value) => is_scalar($value)));
     }
 
     /**
@@ -640,6 +586,15 @@ class RecordWriter
                 $value = Date::parse(Config::get($rgxp.'Format'), $value);
             }
 
+            if (\is_array($value) && \in_array($config['inputType'] ?? null, self::LIST_AS_STRING_WIDGETS, true)) {
+                $value = implode(',', $value);
+            }
+
+            // Der Zeilen-Assistent (5.7) liest die Zeilenzahl aus einem eigenen Schlüssel.
+            if (\is_array($value) && 'rowWizard' === ($config['inputType'] ?? null)) {
+                $value = array_values($value) + ['_rows' => array_fill(0, \count($value), '1')];
+            }
+
             $post[$field] = self::scalarToPost($value);
         }
 
@@ -662,8 +617,10 @@ class RecordWriter
      *
      * @return list<string>
      */
-    private function changedFields(array $before, array $after): array
+    private function changedFields(string $table, array $before, array $after): array
     {
+        // Virtuelle Felder (5.7) einzeln vergleichen statt ihrer gemeinsamen JSON-Spalte.
+        [$before, $after] = [$this->reader->expandVirtual($table, $before), $this->reader->expandVirtual($table, $after)];
         $changed = array_filter($after, static fn ($value, $field) => $value !== ($before[$field] ?? null), ARRAY_FILTER_USE_BOTH);
 
         return array_values(array_diff(array_keys($changed), ['tstamp']));
@@ -687,9 +644,10 @@ class RecordWriter
     private function result(string $table, int $id, array $changed, array $row, array $before, bool $dryRun): array
     {
         $values = [];
+        $expanded = $this->reader->expandVirtual($table, $row);
 
         foreach ($changed as $field) {
-            $values[$field] = $this->decodeField($table, $field, $row[$field] ?? null);
+            $values[$field] = $this->reader->decodeField($table, $field, $expanded[$field] ?? null);
         }
 
         return [
@@ -698,38 +656,10 @@ class RecordWriter
             'changed' => $changed,
             // Beim Probelauf entsteht keine Version; der Fingerabdruck beschreibt dann den unveränderten Stand.
             'version' => $dryRun ? null : $this->latestVersion($table, $id),
-            'fingerprint' => sha1(serialize($dryRun ? $before : $row)),
+            'fingerprint' => RecordReader::fingerprint($dryRun ? $before : $row),
             'values' => (object) $values,
             'dry_run' => $dryRun,
         ];
-    }
-
-    /**
-     * Gespeicherten Wert für JSON lesbar machen: binäre UUIDs als Text, serialisierte Arrays nur bei Feldern,
-     * die laut DCA Arrays speichern (ein Textfeld mit serialisiertem Inhalt bleibt Text).
-     */
-    private function decodeField(string $table, string $field, mixed $value): mixed
-    {
-        if (!\is_string($value)) {
-            return $value;
-        }
-
-        if (!mb_check_encoding($value, 'UTF-8')) {
-            return 16 === \strlen($value) ? StringUtil::binToUuid($value) : base64_encode($value);
-        }
-
-        $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [];
-        $storesArray = ($config['eval']['multiple'] ?? false) || \in_array($config['inputType'] ?? null, self::ARRAY_WIDGETS, true);
-
-        if ($storesArray && str_starts_with($value, 'a:')) {
-            $array = @unserialize($value, ['allowed_classes' => false]);
-
-            if (\is_array($array)) {
-                return array_map(static fn ($item) => \is_string($item) && !mb_check_encoding($item, 'UTF-8') && 16 === \strlen($item) ? StringUtil::binToUuid($item) : $item, $array);
-            }
-        }
-
-        return $value;
     }
 
     private function latestVersion(string $table, int $id): int|null

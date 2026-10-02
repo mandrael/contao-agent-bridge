@@ -45,6 +45,16 @@ class DcAgent extends DC_Table
     private \Throwable|null $fatal = null;
 
     /**
+     * Muster-Datensatz für options_callbacks, die ohne gespeicherten Datensatz laufen (describe).
+     *
+     * @param array<string, mixed> $row
+     */
+    public function setActiveRecord(array $row): void
+    {
+        $this->objActiveRecord = (object) $row;
+    }
+
+    /**
      * Nach erfolgreichem Speichern leitet das Backend per reload() weiter, also mit einer Ausnahme.
      *
      * @throws RedirectResponseException
@@ -140,7 +150,9 @@ class DcAgent extends DC_Table
         $missing = [];
 
         foreach (array_diff(array_unique($this->paletteFields), $this->requestedFields) as $field) {
-            if (($GLOBALS['TL_DCA'][$this->strTable]['fields'][$field]['eval']['mandatory'] ?? false) && self::isEmpty($this->arrSubmit[$field] ?? $current[$field] ?? null)) {
+            $config = $GLOBALS['TL_DCA'][$this->strTable]['fields'][$field] ?? [];
+
+            if (($config['eval']['mandatory'] ?? false) && self::isEmpty($this->arrSubmit[$field] ?? $current[$field] ?? null, $config)) {
                 $missing[] = $field;
             }
         }
@@ -150,12 +162,49 @@ class DcAgent extends DC_Table
         }
     }
 
-    // ponytail: zusammengesetzte Widgets (inputUnit) gelten als gefüllt, sobald ein Teil gesetzt ist; die Einheit reicht.
-    private static function isEmpty(mixed $value): bool
+    /**
+     * ponytail: zusammengesetzte Widgets (inputUnit) gelten als gefüllt, sobald ein Teil gesetzt ist; die Einheit reicht.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function isEmpty(mixed $value, array $config): bool
     {
         $value = StringUtil::deserialize($value);
 
-        return \is_array($value) ? [] === array_filter($value, static fn ($item) => '' !== $item && null !== $item) : '' === (string) $value;
+        if (\is_array($value)) {
+            return [] === array_filter($value, static fn ($item) => '' !== $item && null !== $item);
+        }
+
+        // Verweise (Picker, Bäume, Fremdschlüssel) stehen ohne Auswahl auf 0; der Picker lehnt das als leer ab.
+        $reference = \in_array($config['inputType'] ?? null, ['picker', 'pageTree', 'fileTree'], true) || isset($config['foreignKey']) || isset($config['relation']);
+
+        return '' === (string) $value || ($reference && '0' === (string) $value);
+    }
+
+    /**
+     * Cache-Tags eines beliebigen Datensatzes wie invalidateCacheTags(): Eltern-Tag, oninvalidate_cache_tags_callback
+     * (z. B. Sitemap bei Seiten) und in 5.7 der Tag-Manager (Backend-Suche). undo() invalidiert selbst nur tl_undo.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function invalidateRecordTags(string $table, array $row): void
+    {
+        // ponytail: Instanz ohne Konstruktor, der Datensatz, Rechte und onload_callbacks laden würde;
+        // invalidateCacheTags() und seine Callbacks brauchen Tabelle, ID, aktiven Datensatz und die Elterntabelle.
+        $dc = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
+        $dc->strTable = $table;
+        $dc->intId = (int) $row['id'];
+        $dc->objActiveRecord = (object) $row;
+
+        $config = &$GLOBALS['TL_DCA'][$table]['config'];
+        $previous = $config['ptable'] ?? null;
+        $config['ptable'] = ($row['ptable'] ?? '') ?: $previous;
+
+        try {
+            $dc->invalidateCacheTags();
+        } finally {
+            $config['ptable'] = $previous;
+        }
     }
 
     private function assertAllFieldsProcessed(): void

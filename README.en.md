@@ -43,12 +43,19 @@ without explicit instruction.
 | `contao:agent:undo <undo-id> --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
 | `contao:agent:version:list <table> <id>` | Stored versions of a record (read only) |
 | `contao:agent:version:restore <table> <id> <version> --operator=<label>` | Restore a version (like the backend version menu) |
+| `contao:agent:describe --types --operator=<label>` | Content element, module and form field types the user may use (read only) |
+| `contao:agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only) |
+| `contao:agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` only the editable fields of the active palette (read only) |
+| `contao:agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
 | `contao:agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
 
 Positions: `--into` appends to the end of the children of `<pid>`, `--after` places behind, `--before` in front of the sibling.
 `--ptable` names the parent table for dynamic parents (`tl_content`: default `tl_article`, otherwise e.g. `tl_news`).
 `--if-match=<fingerprint>` (update, visibility, move, delete) aborts with a conflict if the record changed since it was
 read; every write response returns the fingerprint. Each write command runs in one transaction.
+
+Read commands never output passwords or fields the backend hides (e.g. the 2FA secret); `tl_user`, `tl_user_group`,
+`tl_undo`, `tl_version` and `tl_opt_in` are not available to agents.
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).

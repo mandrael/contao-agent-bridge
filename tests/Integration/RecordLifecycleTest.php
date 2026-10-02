@@ -123,6 +123,14 @@ class RecordLifecycleTest extends IntegrationTestCase
         [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'], ['type' => 'text']);
         $this->assertSame([2, 'validation', 'mandatory'], [$exit, $json['code'], $json['fields']['text'] ?? null], json_encode($json));
 
+        // Pflichtverweis ohne Auswahl steht auf 0; der Picker im Backend lehnt das ab.
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'], ['type' => 'alias']);
+        $this->assertSame([2, 'validation', 'mandatory'], [$exit, $json['code'], $json['fields']['cteAlias'] ?? null], json_encode($json));
+
+        // Geschlossene Tabelle: Contao legt nichts an.
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_undo', '--into=1', '--operator=it-admin'], ['fromTable' => 'tl_content']);
+        $this->assertSame([3, 'denied'], [$exit, $json['code']], json_encode($json));
+
         // Elterntabelle, die nicht zum Backend-Modul passt (Archiv statt News).
         [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--into=1', '--ptable=tl_news_archive', '--operator=it-admin'], ['type' => 'text', 'text' => '<p>x</p>']);
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code']], json_encode($json));
@@ -168,6 +176,20 @@ class RecordLifecycleTest extends IntegrationTestCase
         [$exit, $json] = $this->console(['contao:agent:record:visibility', 'tl_news', (string) $news, '--show', '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame(['1', $featured], $this->sql("SELECT published, featured FROM tl_news WHERE id = $news")[0]);
+    }
+
+    public function testNewsDeleteAndUndo(): void
+    {
+        $news = (int) $this->sqlValue("SELECT id FROM tl_news WHERE published = '1' ORDER BY id LIMIT 1");
+        $before = $this->sql("SELECT (SELECT COUNT(*) FROM tl_news WHERE id = $news), (SELECT COUNT(*) FROM tl_content WHERE ptable = 'tl_news' AND pid = $news)");
+
+        [$exit, $json] = $this->console(['contao:agent:record:delete', 'tl_news', (string) $news, '--operator=it-admin']);
+        $this->assertSame(0, $exit, json_encode($json));
+
+        // Die Cache-Callbacks der News (Sitemap) brauchen den wiederhergestellten Datensatz.
+        [$exit, $json] = $this->console(['contao:agent:undo', (string) $json['undo_id'], '--operator=it-admin']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->assertSame($before, $this->sql("SELECT (SELECT COUNT(*) FROM tl_news WHERE id = $news), (SELECT COUNT(*) FROM tl_content WHERE ptable = 'tl_news' AND pid = $news)"));
     }
 
     public function testUndoGuards(): void

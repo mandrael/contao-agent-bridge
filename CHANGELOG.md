@@ -19,3 +19,13 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   `version:list` und `version:restore`: Lebenszyklus eines Datensatzes über den Backend-Speicherweg (`DC_Table`),
   mit Versionen, Wiederherstellung über `tl_undo` und gezielter Cache-Invalidierung; Positionen `--into|--after|--before`.
 - `--if-match=<fingerprint>`: Schutz vor verlorenen Änderungen (Exit 4 bei geändertem Datensatz).
+- `contao:agent:describe` (Typen je Benutzerrechten, Felder einer Palette mit JSON-Format, Pflicht, Optionen, Subpaletten),
+  `record:get` (mit Fingerabdruck, `--palette` als Nutzlast für create/update) und `record:list` (Gleichheitsfilter);
+  Passwörter und vom Backend verborgene Felder werden nie ausgegeben, Undo-, Versions- und Opt-in-Daten sind gesperrt,
+  virtuelle Felder (Contao 5.7) aufgelöst; `--palette` nutzt Contaos eigene Palettenberechnung.
+
+### Behoben
+- `record:create` prüft ausgelassene Pflichtfelder (auch Verweise mit 0) wie das Backend-Formular.
+- Zeilen-Assistent (Contao 5.7, z. B. Beschreibungsliste) behält beim Schreiben seine Zeilen.
+- `contao:agent:undo` invalidiert die Cache-Tags der wiederhergestellten Datensätze über Contao (Sitemap, 5.7-Backend-Suche).
+

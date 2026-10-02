@@ -1,0 +1,387 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mandrael\ContaoAgentCliBundle\Service;
+
+use Contao\Config;
+use Contao\Controller;
+use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\CoreBundle\Security\ContaoCorePermissions;
+use Contao\CoreBundle\Security\DataContainer\UpdateAction;
+use Contao\DataContainer;
+use Contao\DC_Table;
+use Contao\System;
+use Contao\Widget;
+use Doctrine\DBAL\Connection;
+use Mandrael\ContaoAgentCliBundle\AgentException;
+use Mandrael\ContaoAgentCliBundle\Backend\BackendContext;
+use Mandrael\ContaoAgentCliBundle\Backend\DcAgent;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+
+/**
+ * Beschreibt, was ein Agent schreiben kann: erlaubte Typen und je Palette die Felder mit Eingabeformat, Pflicht,
+ * Optionen und Subpaletten. Rechte wie im Backend des zugeordneten Benutzers; nur lesend.
+ */
+class Describer
+{
+    // Tabellen, deren Palette ein Typ ist, für den das Backend eigene Rechte kennt.
+    private const TYPE_PERMISSIONS = [
+        'tl_content' => ContaoCorePermissions::USER_CAN_ACCESS_ELEMENT_TYPE,
+        'tl_module' => ContaoCorePermissions::USER_CAN_ACCESS_FRONTEND_MODULE_TYPE,
+        'tl_form_field' => ContaoCorePermissions::USER_CAN_ACCESS_FIELD_TYPE,
+    ];
+
+    public function __construct(
+        private readonly ContaoFramework $framework,
+        private readonly BackendContext $backend,
+        private readonly Connection $connection,
+        private readonly RecordReader $reader,
+        private readonly Security $security,
+    ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function types(string $operator): array
+    {
+        $this->backend->assertOperator($operator);
+        // BE_MOD (für moduleFor) ist erst nach der Initialisierung bekannt.
+        $this->framework->initialize();
+
+        // Typrechte gelten modulübergreifend; ein Benutzer ohne Artikelmodul darf z. B. Modultypen sehen.
+        return $this->inBackend($operator, $this->backend->moduleFor('tl_content', 'tl_article'), 'tl_content', [], function (): array {
+            System::loadLanguageFile('modules');
+
+            return [
+                'content_elements' => $this->typeList($GLOBALS['TL_CTE'] ?? [], ContaoCorePermissions::USER_CAN_ACCESS_ELEMENT_TYPE, 'CTE'),
+                'frontend_modules' => $this->typeList($GLOBALS['FE_MOD'] ?? [], ContaoCorePermissions::USER_CAN_ACCESS_FRONTEND_MODULE_TYPE, 'FMD'),
+                'form_fields' => $this->typeList($GLOBALS['TL_FFL'] ?? [], ContaoCorePermissions::USER_CAN_ACCESS_FIELD_TYPE, 'FFL'),
+            ];
+        }, false);
+    }
+
+    /**
+     * Ohne Palette: Liste der Paletten. Mit Palette (bei tl_content der Typ): Felder in Backend-Reihenfolge.
+     *
+     * @return array<string, mixed>
+     */
+    public function table(string $table, string|null $palette, string|null $ptable, string $operator): array
+    {
+        $this->backend->assertOperator($operator);
+        // BE_MOD (für moduleFor) ist erst nach der Initialisierung bekannt.
+        $this->framework->initialize();
+        $this->reader->assertTable($table);
+        $ptable ??= 'tl_content' === $table ? 'tl_article' : null;
+
+        $query = $ptable === $table ? ['ptable' => $table] : [];
+
+        return $this->inBackend($operator, $this->backend->moduleFor($table, $ptable), $table, $query, function () use ($table, $palette, $ptable): array {
+            $dca = $GLOBALS['TL_DCA'][$table] ?? [];
+
+            if (DC_Table::class !== ($dca['config']['dataContainer'] ?? null)) {
+                throw new AgentException('invalid_input', \sprintf('Table "%s" is not edited with DC_Table.', $table));
+            }
+
+            $palettes = array_filter(array_diff_key($dca['palettes'] ?? [], ['__selector__' => true]), 'is_string');
+
+            if (null === $palette) {
+                return ['table' => $table, 'ptable' => $dca['config']['ptable'] ?? $ptable, 'palettes' => array_keys($palettes), 'selectors' => $dca['palettes']['__selector__'] ?? []];
+            }
+
+            if (!isset($palettes[$palette])) {
+                throw new AgentException('invalid_input', \sprintf('Unknown palette "%s" of %s (describe %s lists them).', $palette, $table, $table));
+            }
+
+            $this->assertTypeAllowed($table, $palette);
+
+            $legends = $this->legends($table, $palettes[$palette]);
+            $dc = new DcAgent($table);
+
+            // Optionen hängen oft vom Datensatz ab (Typ, Elterntabelle): Muster mit Standardwerten.
+            $defaults = array_map(static fn ($config) => $config['default'] ?? null, $dca['fields'] ?? []);
+            $dc->setActiveRecord(['id' => 0, 'pid' => 0, 'ptable' => $ptable, 'type' => $palette] + array_filter($defaults, static fn ($value) => is_scalar($value)));
+
+            $fields = [];
+            $queue = array_merge(...array_values($legends));
+
+            while (null !== ($field = array_shift($queue))) {
+                if (!isset($fields[$field])) {
+                    $fields[$field] = $this->field($table, $field, $dc);
+                    array_push($queue, ...array_merge(...array_values($fields[$field]['subpalettes'] ?? [])));
+                }
+            }
+
+            return ['table' => $table, 'palette' => $palette, 'ptable' => $dc->parentTable, 'legends' => $legends, 'fields' => $fields];
+        });
+    }
+
+    /**
+     * Datensatz nur mit den Feldern seiner aktiven Palette (samt aktiver Subpaletten), die der Benutzer bearbeiten darf:
+     * genau die Nutzlast, die record:create für eine Kopie und record:update annehmen.
+     *
+     * @return array<string, mixed>
+     */
+    public function recordPalette(string $table, int $id, string $operator): array
+    {
+        $this->backend->assertOperator($operator);
+        // BE_MOD (für moduleFor) ist erst nach der Initialisierung bekannt.
+        $this->framework->initialize();
+        $this->reader->assertTable($table);
+
+        $raw = $this->connection->fetchAssociative('SELECT * FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id]);
+
+        if (false === $raw) {
+            throw new AgentException('not_found', \sprintf('Record %s.id=%d does not exist.', $table, $id));
+        }
+
+        $ptable = ($raw['ptable'] ?? '') ?: null;
+        $module = $this->backend->moduleFor($table, $this->reader->rootPtable($table, $ptable, (int) ($raw['pid'] ?? 0)));
+        $query = ['act' => 'edit', 'id' => $id] + ($ptable === $table ? ['ptable' => $table] : []);
+
+        return $this->inBackend($operator, $module, $table, $query, function () use ($table, $id, $raw): array {
+            // Wie das Bearbeiten im Backend: Konstruktor (Leserecht, onload_callback) und getPalette() (Kombination
+            // aller Schalter, aktive Subpaletten, onpalette_callback).
+            $dc = new DcAgent($table);
+
+            if (!$this->security->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new UpdateAction($table, $raw))) {
+                throw new AgentException('denied', \sprintf('The backend user may not edit %s.id=%d.', $table, $id));
+            }
+
+            $this->assertTypeAllowed($table, (string) ($raw['type'] ?? ''));
+
+            $fields = array_merge(...array_values($this->legends($table, $dc->getPalette())));
+            $record = array_intersect_key($this->reader->decodeRow($table, $raw), array_flip($fields));
+
+            return ['table' => $table, 'id' => $id, 'fingerprint' => RecordReader::fingerprint($raw), 'record' => (object) $record];
+        });
+    }
+
+    /**
+     * Nur lesen: Transaktion, die immer zurückgerollt wird, falls Callbacks beim Laden schreiben.
+     *
+     * @param array<string, string|int>        $query
+     * @param \Closure(): array<string, mixed> $work
+     *
+     * @return array<string, mixed>
+     */
+    private function inBackend(string $operator, string $module, string $table, array $query, \Closure $work, bool $checkModule = true): array
+    {
+        $this->connection->beginTransaction();
+
+        try {
+            $this->backend->enter($operator, ['do' => $module, 'table' => $table] + $query);
+
+            // Wie das Backend: ohne Zugriff auf das Modul keine Einsicht in dessen Tabellen.
+            if ($checkModule && !$this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, $module)) {
+                throw new AgentException('denied', \sprintf('The backend user may not access module "%s".', $module));
+            }
+
+            Controller::loadDataContainer($table);
+            System::loadLanguageFile('default');
+            System::loadLanguageFile($table);
+
+            return $work();
+        } catch (AccessDeniedException $e) {
+            throw new AgentException('denied', $e->getMessage());
+        } finally {
+            $this->connection->rollBack();
+        }
+    }
+
+    private function assertTypeAllowed(string $table, string $type): void
+    {
+        if (isset(self::TYPE_PERMISSIONS[$table]) && !$this->security->isGranted(self::TYPE_PERMISSIONS[$table], $type)) {
+            throw new AgentException('denied', \sprintf('The backend user may not use type "%s".', $type));
+        }
+    }
+
+    /**
+     * @param array<mixed> $types
+     *
+     * @return array<string, mixed>
+     */
+    private function typeList(array $types, string $permission, string $language): array
+    {
+        $result = [];
+
+        foreach ($types as $key => $value) {
+            if (\is_array($value)) {
+                if ([] !== ($group = $this->typeList($value, $permission, $language))) {
+                    $result[$key] = $group;
+                }
+            } elseif ($this->security->isGranted($permission, $key)) {
+                $result[$key] = self::label($GLOBALS['TL_LANG'][$language][$key] ?? null, (string) $key);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Palette „{legend},a,b;{legend2:hide},c“ in Legenden mit den Feldern, die der Benutzer bearbeiten darf.
+     *
+     * @return array<string, list<string>>
+     */
+    private function legends(string $table, string $palette): array
+    {
+        $legends = [];
+
+        foreach (explode(';', $palette) as $group) {
+            $legend = 'fields';
+            $fields = [];
+
+            foreach (array_map('trim', explode(',', $group)) as $token) {
+                if (preg_match('/^\{(\w+)(:hide)?\}$/', $token, $match)) {
+                    $legend = $match[1];
+                } elseif ($this->editable($table, $token)) {
+                    $fields[] = $token;
+                }
+            }
+
+            if ([] !== $fields) {
+                $legends[$legend] = [...$legends[$legend] ?? [], ...$fields];
+            }
+        }
+
+        return $legends;
+    }
+
+    private function editable(string $table, string $field): bool
+    {
+        return isset($GLOBALS['TL_DCA'][$table]['fields'][$field])
+            && (!DataContainer::isFieldExcluded($table, $field) || $this->security->isGranted(ContaoCorePermissions::USER_CAN_EDIT_FIELD_OF_TABLE, $table.'::'.$field));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function field(string $table, string $field, DcAgent $dc): array
+    {
+        $config = $GLOBALS['TL_DCA'][$table]['fields'][$field];
+        $eval = $config['eval'] ?? [];
+        $default = $config['default'] ?? null;
+        $json = self::jsonFormat($config);
+
+        return array_filter([
+            'label' => self::label(($config['label'] ?? null) ?: ($GLOBALS['TL_LANG'][$table][$field] ?? null), $field),
+            'input' => $config['inputType'] ?? null,
+            'json' => $json,
+            'mandatory' => ($eval['mandatory'] ?? false) ? true : null,
+            'rgxp' => $eval['rgxp'] ?? null,
+            'maxlength' => $eval['maxlength'] ?? null,
+            'default' => (is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default) ? $default : null,
+            'options' => 'bool' === $json ? null : $this->options($table, $field, $config, $dc),
+            'subpalettes' => $this->subpalettes($table, $field),
+            'writable' => 'password' === ($config['inputType'] ?? null) ? false : null,
+        ], static fn ($value) => null !== $value && [] !== $value);
+    }
+
+    /**
+     * Optionen wie das Backend-Widget (options, options_callback, foreignKey, reference).
+     *
+     * @param array<string, mixed> $config
+     */
+    private function options(string $table, string $field, array $config, DcAgent $dc): object|null
+    {
+        if (!isset($config['options']) && !isset($config['options_callback']) && !isset($config['foreignKey'])) {
+            return null;
+        }
+
+        try {
+            $attributes = Widget::getAttributesFromDca($config, $field, null, $field, $table, $dc);
+        } catch (\Throwable) {
+            // ponytail: Optionen, die einen gespeicherten Datensatz brauchen, fehlen hier; record:get zeigt den Wert.
+            return null;
+        }
+
+        $options = self::compactOptions($attributes['options'] ?? []);
+
+        // Leer heißt hier meist: die Optionen hängen von einem gespeicherten Datensatz ab.
+        return [] === get_object_vars($options) ? null : $options;
+    }
+
+    /**
+     * [{value, label}] zu {value: label}; Gruppen bleiben verschachtelt. Objekt, damit JSON die Werte als Schlüssel behält.
+     *
+     * @param array<mixed> $options
+     */
+    private static function compactOptions(array $options): object
+    {
+        $result = [];
+
+        foreach ($options as $key => $option) {
+            if (\is_array($option) && \array_key_exists('value', $option)) {
+                $result[(string) $option['value']] = (string) ($option['label'] ?? $option['value']);
+            } elseif (\is_array($option)) {
+                $result[(string) $key] = self::compactOptions($option);
+            }
+        }
+
+        return (object) $result;
+    }
+
+    /**
+     * Subpaletten eines Schalterfelds: Checkbox → Schlüssel "1", Auswahl → Schlüssel = Wert.
+     *
+     * @return array<string, list<string>>
+     */
+    private function subpalettes(string $table, string $field): array
+    {
+        if (!\in_array($field, $GLOBALS['TL_DCA'][$table]['palettes']['__selector__'] ?? [], true)) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach ($GLOBALS['TL_DCA'][$table]['subpalettes'] ?? [] as $key => $fields) {
+            $value = $key === $field ? '1' : (str_starts_with((string) $key, $field.'_') ? substr((string) $key, \strlen($field) + 1) : null);
+
+            if (null !== $value && \is_string($fields)) {
+                $result[$value] = array_values(array_filter(array_map('trim', explode(',', $fields)), fn (string $name): bool => $this->editable($table, $name)));
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Wie der Wert im JSON für record:create/update anzugeben ist (dasselbe Format liefert record:get).
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function jsonFormat(array $config): string
+    {
+        $eval = $config['eval'] ?? [];
+        $input = $config['inputType'] ?? '';
+        $multiple = (bool) ($eval['multiple'] ?? false);
+        $rgxp = $eval['rgxp'] ?? null;
+
+        return match (true) {
+            \in_array($rgxp, ['date', 'time', 'datim'], true) => 'timestamp (int) or string "'.Config::get($rgxp.'Format').'"',
+            'checkbox' === $input && !$multiple && !isset($config['options']) && !isset($config['options_callback']) && !isset($config['foreignKey']) => 'bool',
+            'inputUnit' === $input, 'timePeriod' === $input => 'object {value, unit}',
+            'trbl' === $input => 'object {top, right, bottom, left, unit}',
+            'imageSize' === $input => 'list [width, height, mode]',
+            'keyValueWizard' === $input => 'list of {key, value}',
+            'optionWizard' === $input => 'list of {value, label, default, group}',
+            'tableWizard' === $input => 'list of rows (list of strings)',
+            'rowWizard' === $input => 'list of rows {'.implode(', ', array_keys($config['fields'] ?? [])).'}',
+            'moduleWizard' === $input => 'list of {mod, col, enable}',
+            'sectionWizard' === $input => 'list of {title, id, template, position}',
+            'metaWizard' === $input => 'object per language {'.implode(', ', array_keys($eval['metaFields'] ?? [])).'}',
+            \in_array($input, ['fileTree', 'pageTree', 'picker'], true) => $multiple ? 'list of '.('fileTree' === $input ? 'UUIDs' : 'IDs') : ('fileTree' === $input ? 'UUID string' : 'ID'),
+            'listWizard' === $input => 'list of strings',
+            $multiple && 'text' !== $input => 'list of option values',
+            $multiple => 'list of '.($eval['size'] ?? 2).' strings',
+            default => 'string',
+        };
+    }
+
+    private static function label(mixed $label, string $fallback): string
+    {
+        return (string) ((\is_array($label) ? ($label[0] ?? null) : $label) ?: $fallback);
+    }
+}

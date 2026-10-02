@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mandrael\ContaoAgentCliBundle\Tests\Integration;
+
+/**
+ * M5: Erkundung für Agenten (describe, record:get, record:list) auf der Contao-Demo.
+ */
+class ExplorationTest extends IntegrationTestCase
+{
+    /** @var list<int> */
+    private array $created = [];
+
+    protected function tearDown(): void
+    {
+        foreach ($this->created as $id) {
+            $this->console(['contao:agent:record:delete', 'tl_content', (string) $id, '--operator=it-admin']);
+        }
+
+        parent::tearDown();
+    }
+
+    public function testTypes(): void
+    {
+        [$exit, $json] = $this->console(['contao:agent:describe', '--types', '--operator=it-admin']);
+
+        $this->assertSame(0, $exit, json_encode($json));
+        $elements = array_merge(...array_values(array_map(static fn (array $group): array => array_keys($group), $json['content_elements'])));
+        $modules = array_merge(...array_values(array_map(static fn (array $group): array => array_keys($group), $json['frontend_modules'])));
+        $this->assertContains('accordionSingle', $elements);
+        $this->assertContains('module', $elements);
+        $this->assertContains('newslist', $modules);
+        $this->assertArrayHasKey('text', $json['form_fields']);
+
+        // Ohne Gruppe: keine Typrechte, also leere Listen.
+        [$exit, $json] = $this->console(['contao:agent:describe', '--types', '--operator=it-norights']);
+        $this->assertSame([0, [], [], []], [$exit, $json['content_elements'], $json['frontend_modules'], $json['form_fields']], json_encode($json));
+    }
+
+    public function testDescribeTextPalette(): void
+    {
+        [$exit, $json] = $this->console(['contao:agent:describe', 'tl_content', '--type=text', '--operator=it-admin']);
+
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->assertLessThan(8192, \strlen(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
+        $this->assertSame(['type', 'headline'], \array_slice($json['legends']['type_legend'], 0, 2));
+        $this->assertSame(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], array_keys($json['fields']['headline']['options']));
+        $this->assertSame('object {value, unit}', $json['fields']['headline']['json']);
+        $this->assertTrue($json['fields']['text']['mandatory']);
+        $this->assertSame('bool', $json['fields']['addImage']['json']);
+        $this->assertContains('singleSRC', $json['fields']['addImage']['subpalettes']['1']);
+        $this->assertArrayHasKey('singleSRC', $json['fields'], 'Subpalette fields are described too');
+
+        [$exit, $json] = $this->console(['contao:agent:describe', 'tl_content', '--type=nope', '--operator=it-admin']);
+        $this->assertSame([2, 'invalid_input'], [$exit, $json['code']]);
+
+        [$exit, $json] = $this->console(['contao:agent:describe', 'tl_content', '--operator=it-admin']);
+        $this->assertSame(0, $exit);
+        $this->assertContains('text', $json['palettes']);
+    }
+
+    public function testGetPaletteRoundTrip(): void
+    {
+        $source = $this->firstTextElement();
+
+        [$exit, $json] = $this->console(['contao:agent:record:get', 'tl_content', (string) $source, '--palette', '--operator=it-admin']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $payload = $json['record'];
+        $this->assertSame('text', $payload['type']);
+        $this->assertIsArray($payload['headline']);
+        $this->assertIsBool($payload['invisible']);
+        $this->assertArrayNotHasKey('pid', $payload);
+
+        // Dieselbe Nutzlast legt eine gleiche Kopie an.
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$source, '--operator=it-admin'], $payload);
+        $this->assertSame(0, $exit, json_encode($json));
+        $copy = $this->created[] = $json['id'];
+
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_content', (string) $copy, '--palette', '--operator=it-admin']);
+        $this->assertEquals($payload, $json['record']);
+
+        // Der Fingerabdruck von record:get gilt für --if-match.
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_content', (string) $copy]);
+        $this->assertArrayNotHasKey('jsonData', $json['record']);
+        [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_content', (string) $copy, '--operator=it-admin', '--dry-run', '--if-match='.$json['fingerprint']], ['cssID' => ['', 'x']]);
+        $this->assertSame(0, $exit, json_encode($json));
+    }
+
+    public function testDescriptionListRoundTrip(): void
+    {
+        // 5.3: keyValueWizard, 5.7: rowWizard (Zeilenzahl in data[_rows]).
+        $source = (int) $this->sqlValue("SELECT id FROM tl_content WHERE type = 'description_list' AND ptable = 'tl_article' ORDER BY id LIMIT 1");
+
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_content', (string) $source, '--palette', '--operator=it-admin']);
+        $payload = $json['record'];
+        $this->assertIsArray($payload['data']);
+        $this->assertNotEmpty($payload['data']);
+
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$source, '--operator=it-admin'], $payload);
+        $this->assertSame(0, $exit, json_encode($json));
+        $copy = $this->created[] = $json['id'];
+
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_content', (string) $copy, '--palette', '--operator=it-admin']);
+        $this->assertEquals($payload, $json['record']);
+    }
+
+    public function testPaletteCombinesSelectors(): void
+    {
+        // Startpunkt mit fallback=1: Palette "rootfallback" (mit robots.txt), nicht "root".
+        $root = $this->sqlValue("SELECT id FROM tl_page WHERE type = 'root' AND fallback = 1 ORDER BY id LIMIT 1");
+
+        [$exit, $json] = $this->console(['contao:agent:record:get', 'tl_page', (string) $root, '--palette', '--operator=it-admin']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->assertArrayHasKey('robotsTxt', $json['record']);
+
+        [$exit, $json] = $this->console(['contao:agent:record:get', 'tl_page', (string) $root, '--palette', '--operator=it-norights']);
+        $this->assertSame([3, 'denied'], [$exit, $json['code']]);
+    }
+
+    public function testHiddenFieldsAndCopiesAreNeverRead(): void
+    {
+        $member = $this->sqlValue('SELECT id FROM tl_member ORDER BY id LIMIT 1');
+
+        // Keine Ausgabe des Datensatzes in der Fehlermeldung: er könnte genau das Verborgene enthalten.
+        [$exit, $json] = $this->console(['contao:agent:record:get', 'tl_member', (string) $member]);
+        $this->assertSame(0, $exit);
+        $this->assertSame([], array_intersect(['password', 'secret', 'backupCodes', 'session', 'trustedTokenVersion'], array_keys($json['record'])));
+
+        foreach ([['--fields=id,password'], ['--fields=id,secret'], ['--where=password=x']] as $options) {
+            [$exit, $json] = $this->console(['contao:agent:record:list', 'tl_member', ...$options]);
+            $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], implode(' ', $options));
+        }
+
+        // Undo- und Versionsdaten enthalten ganze Datensätze, auch Backend-Benutzer mit Passwort-Hash.
+        foreach ([['contao:agent:record:get', 'tl_undo', '1'], ['contao:agent:record:list', 'tl_version'], ['contao:agent:record:list', 'tl_opt_in']] as $command) {
+            [$exit, $json] = $this->console($command);
+            $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], implode(' ', $command));
+        }
+    }
+
+    public function testList(): void
+    {
+        $source = $this->firstTextElement();
+        $article = $this->sqlValue("SELECT pid FROM tl_content WHERE id = $source");
+
+        [$exit, $json] = $this->console(['contao:agent:record:list', 'tl_content', '--where=pid='.$article, '--where=ptable=tl_article', '--limit=1000']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->assertContains($source, array_column($json['rows'], 'id'));
+        $this->assertSame((int) $this->sqlValue("SELECT COUNT(*) FROM tl_content WHERE pid = $article AND ptable = 'tl_article'"), $json['count']);
+        $this->assertFalse($json['more']);
+
+        [, $json] = $this->console(['contao:agent:record:list', 'tl_content', '--fields=id,type', '--limit=1']);
+        $this->assertSame([['id', 'type'], true], [array_keys($json['rows'][0]), $json['more']]);
+
+        [$exit, $json] = $this->console(['contao:agent:record:list', 'tl_member', '--limit=1']);
+        $this->assertSame(0, $exit);
+        $this->assertNotContains('password', array_keys($json['rows'][0]));
+
+        [$exit, $json] = $this->console(['contao:agent:record:list', 'tl_content', '--where=nope=1']);
+        $this->assertSame([2, 'unknown_field'], [$exit, $json['code']]);
+
+        [$exit, $json] = $this->console(['contao:agent:record:list', 'tl_user']);
+        $this->assertSame([3, 'denied'], [$exit, $json['code']]);
+    }
+
+    private function firstTextElement(): int
+    {
+        return (int) $this->sqlValue(
+            "SELECT c.id FROM tl_content c JOIN tl_article a ON a.id = c.pid AND c.ptable = 'tl_article'
+             JOIN tl_page p ON p.id = a.pid WHERE p.alias = 'content-elements' AND c.type = 'text' ORDER BY a.sorting, c.sorting LIMIT 1",
+        );
+    }
+}
