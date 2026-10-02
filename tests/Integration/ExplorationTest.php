@@ -133,10 +133,96 @@ class ExplorationTest extends IntegrationTestCase
         }
 
         // Undo- und Versionsdaten enthalten ganze Datensätze, auch Backend-Benutzer mit Passwort-Hash.
-        foreach ([['contao:agent:record:get', 'tl_undo', '1'], ['contao:agent:record:list', 'tl_version'], ['contao:agent:record:list', 'tl_opt_in']] as $command) {
+        // Vorschau-Links enthalten signierte URLs, die ohne Anmeldung die Vorschau öffnen.
+        foreach ([['contao:agent:record:get', 'tl_undo', '1'], ['contao:agent:record:list', 'tl_version'], ['contao:agent:record:list', 'tl_opt_in'], ['contao:agent:record:list', 'tl_preview_link']] as $command) {
             [$exit, $json] = $this->console($command);
             $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], implode(' ', $command));
         }
+    }
+
+    public function testRestoreDoesNotPrintHiddenValues(): void
+    {
+        $member = $this->sqlValue('SELECT id FROM tl_member ORDER BY id LIMIT 1');
+        $city = (string) $this->sqlValue("SELECT city FROM tl_member WHERE id = $member");
+
+        [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_member', (string) $member, '--operator=it-admin'], ['city' => 'acli-'.bin2hex(random_bytes(3))]);
+        $this->assertSame(0, $exit);
+        $version = $json['version'];
+
+        // Abweichender Hash in der Zeile: die Wiederherstellung setzt den versionierten zurück.
+        $this->sql("UPDATE tl_member SET password = CONCAT(password, 'acli') WHERE id = $member");
+
+        try {
+            [$exit, $json] = $this->console(['contao:agent:version:restore', 'tl_member', (string) $member, (string) $version, '--operator=it-admin']);
+        } finally {
+            $this->sql("UPDATE tl_member SET password = LEFT(password, CHAR_LENGTH(password) - 4) WHERE id = $member AND password LIKE '%acli'");
+            $this->console(['contao:agent:record:update', 'tl_member', (string) $member, '--operator=it-admin'], ['city' => $city]);
+        }
+
+        // Keine Ausgabe der Antwort in der Fehlermeldung: sie könnte genau den Hash enthalten.
+        $this->assertSame(0, $exit);
+        $this->assertContains('password', $json['changed']);
+        $this->assertArrayNotHasKey('password', $json['values']);
+    }
+
+    public function testVirtualFieldsRoundTrip(): void
+    {
+        // 5.7: Felder ohne eigene Spalte liegen in jsonData und sind lesbar wie echte Spalten.
+        if (null === $this->sqlValue("SHOW COLUMNS FROM tl_content LIKE 'jsonData'")) {
+            $this->markTestSkipped('Virtuelle Felder erst ab Contao 5.7.');
+        }
+
+        $source = (int) $this->sqlValue("SELECT id FROM tl_content WHERE type = 'gallery' AND ptable = 'tl_article' ORDER BY id LIMIT 1");
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_content', (string) $source, '--palette', '--operator=it-admin']);
+        $payload = ['serverPagination' => true] + $json['record'];
+
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$source, '--operator=it-admin'], $payload);
+        $this->assertSame(0, $exit, json_encode($json));
+        $copy = $this->created[] = $json['id'];
+
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_content', (string) $copy, '--palette', '--operator=it-admin']);
+        $this->assertTrue($json['record']['serverPagination']);
+        $this->assertArrayNotHasKey('jsonData', $json['record']);
+    }
+
+    public function testInternalColumnsAreNeverRead(): void
+    {
+        // Spalten ohne Eingabefeld sind intern: Abmelde-Token, Protokoll-URL mit rt.
+        foreach ([['tl_comments_notify', '--fields=id,tokenRemove'], ['tl_log', '--fields=id,uri']] as [$table, $fields]) {
+            [$exit, $json] = $this->console(['contao:agent:record:list', $table, $fields]);
+            $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], $table);
+        }
+
+        [$exit, $json] = $this->console(['contao:agent:record:get', 'tl_undo', '1', '--palette', '--operator=it-admin']);
+        $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null]);
+    }
+
+    public function testCopiesKeepBackendBehaviour(): void
+    {
+        $marker = 'acli-'.bin2hex(random_bytes(3));
+
+        // Tabelle ohne Elterndatensatz: ohne Positionsangabe.
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_faq_category', '--operator=it-admin'], ['title' => $marker, 'headline' => $marker]);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->console(['contao:agent:record:delete', 'tl_faq_category', (string) $json['id'], '--operator=it-admin']);
+
+        // FAQ: onload_callback des Anlegens (ohne ID) entfernt Metafelder; die Bearbeitung danach muss sie wieder haben.
+        $faq = $this->sqlValue('SELECT f.id FROM tl_faq f JOIN tl_faq_category c ON c.id = f.pid WHERE c.jumpTo > 0 ORDER BY f.id LIMIT 1');
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_faq', (string) $faq, '--palette', '--operator=it-admin']);
+        $this->assertArrayHasKey('pageTitle', $json['record']);
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_faq', '--after='.$faq, '--operator=it-admin'], ['alias' => ''] + $json['record']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->console(['contao:agent:record:delete', 'tl_faq', (string) $json['id'], '--operator=it-admin']);
+
+        // Neue Seite: Contao legt einen Artikel an (prüft die ID strikt gegen new_records, wie aus der URL als Text).
+        $page = $this->sqlValue("SELECT id FROM tl_page WHERE type = 'regular' AND pid > 0 ORDER BY id LIMIT 1");
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_page', (string) $page, '--palette', '--operator=it-admin']);
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_page', '--after='.$page, '--operator=it-admin'], ['alias' => '', 'title' => $marker] + $json['record']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $copy = $json['id'];
+        $articles = $this->sqlValue("SELECT COUNT(*) FROM tl_article WHERE pid = $copy");
+        $this->console(['contao:agent:record:delete', 'tl_page', (string) $copy, '--operator=it-admin']);
+        $this->assertSame('1', $articles);
     }
 
     public function testList(): void
@@ -150,8 +236,8 @@ class ExplorationTest extends IntegrationTestCase
         $this->assertSame((int) $this->sqlValue("SELECT COUNT(*) FROM tl_content WHERE pid = $article AND ptable = 'tl_article'"), $json['count']);
         $this->assertFalse($json['more']);
 
-        [, $json] = $this->console(['contao:agent:record:list', 'tl_content', '--fields=id,type', '--limit=1']);
-        $this->assertSame([['id', 'type'], true], [array_keys($json['rows'][0]), $json['more']]);
+        [, $json] = $this->console(['contao:agent:record:list', 'tl_content', '--fields=id,type,singleSRC', '--limit=1']);
+        $this->assertSame([['id', 'type', 'singleSRC'], true], [array_keys($json['rows'][0]), $json['more']]);
 
         [$exit, $json] = $this->console(['contao:agent:record:list', 'tl_member', '--limit=1']);
         $this->assertSame(0, $exit);

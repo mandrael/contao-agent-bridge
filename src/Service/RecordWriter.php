@@ -105,7 +105,15 @@ class RecordWriter
         $this->reader->assertTable($table);
         [$mode, $pid, $ptable, $parentId] = $this->resolvePosition($table, $position, $ptable);
 
-        return $this->inBackend($operator, $table, $ptable, $parentId, ['act' => 'create', 'mode' => $mode, 'pid' => $pid], function (Request $request) use ($table, $values, $dryRun, $operator, $ptable): array {
+        $query = array_filter(['act' => 'create', 'mode' => $mode, 'pid' => $pid], static fn ($value) => null !== $value);
+
+        return $this->inBackend($operator, $table, $ptable, $parentId, $query, function (Request $request) use ($table, $values, $dryRun, $operator, $ptable): array {
+            // Das Backend lädt die DCA für das Bearbeiten neu (zweiter Request). onload_callbacks des Anlegens, die die
+            // DCA ohne Datensatz-ID umbauen (z. B. tl_faq ohne Metafelder), dürfen die Bearbeitung nicht prägen.
+            // ponytail: Kopie nur dieser Tabelle; per PHP-Referenz geteilte Felder anderer Tabellen bleiben verändert
+            // (kein Vanilla-Fall bekannt). Ausweg wäre ein zweiter Prozess für die Bearbeitung.
+            $dca = $GLOBALS['TL_DCA'][$table];
+
             $dc = new DcAgent($table);
             $this->assertParentTable($dc, $ptable);
 
@@ -125,6 +133,7 @@ class RecordWriter
                 throw new AgentException('denied', 'The record was not created (table closed or creation refused).');
             }
 
+            $GLOBALS['TL_DCA'][$table] = $dca;
             $this->backend->switchQuery($request, ['act' => 'edit', 'id' => $id, 'mode' => null, 'pid' => null]);
 
             try {
@@ -146,6 +155,11 @@ class RecordWriter
     public function move(string $table, int $id, array $position, string|null $ptable, string $operator, string|null $ifMatch = null): array
     {
         $before = $this->prepare($operator, $table, $id);
+
+        if (1 !== \count($position)) {
+            throw new AgentException('invalid_input', 'Exactly one of --into, --after or --before is required.');
+        }
+
         [$mode, $pid, $ptable, $parentId] = $this->resolvePosition($table, $position, $ptable ?? ($before['ptable'] ?? null));
 
         // Verschieben in sich selbst oder in eigene Kinder lehnt cut() selbst ab (Zirkelbezug, invalid_input).
@@ -263,7 +277,7 @@ class RecordWriter
             $request->request->replace(['FORM_SUBMIT' => 'tl_version', 'version' => (string) $version]);
 
             try {
-                (new DcAgent($table))->edit($id);
+                (new DcAgent($table))->edit((string) $id);
             } catch (RedirectResponseException) {
                 // Nach dem Wiederherstellen lädt das Backend die Seite neu.
             }
@@ -346,7 +360,8 @@ class RecordWriter
         $dc->forceSave = $forceSave;
 
         try {
-            $dc->edit($id);
+            // Als Text wie aus der Backend-URL: Callbacks vergleichen strikt mit new_records (z. B. Auto-Artikel).
+            $dc->edit((string) $id);
         } catch (DryRunStop) {
             // Probelauf: Widgets und save_callback sind gelaufen, submit() hat vor dem UPDATE angehalten.
             // Zurückrollen, weil Versions::initialize() oder create() schon geschrieben haben können.
@@ -482,21 +497,27 @@ class RecordWriter
      *
      * @param array{into?: int, after?: int, before?: int} $position
      *
-     * @return array{int, int, string|null, int} mode, pid für die Query, Elterntabelle, ID des Eltern-Datensatzes
+     * Tabellen ohne Elternspalte (z. B. tl_member, tl_theme) legen ohne Position an: mode und pid sind dann null.
+     *
+     * @return array{int|null, int|null, string|null, int} mode, pid für die Query, Elterntabelle, ID des Eltern-Datensatzes
      */
     private function resolvePosition(string $table, array $position, string|null $ptable): array
     {
-        if (1 !== \count($position)) {
-            throw new AgentException('invalid_input', 'Exactly one of --into, --after or --before is required.');
-        }
-
         $quoted = $this->connection->quoteIdentifier($table);
         $columns = $this->connection->createSchemaManager()->listTableColumns($table);
         $hasPtable = isset($columns['ptable']);
         $hasSorting = isset($columns['sorting']);
 
         if (!isset($columns['pid'])) {
-            throw new AgentException('invalid_input', \sprintf('Table "%s" has no parent records; positions are not supported.', $table));
+            if ([] !== $position) {
+                throw new AgentException('invalid_input', \sprintf('Table "%s" has no parent records; omit --into, --after and --before.', $table));
+            }
+
+            return [null, null, $ptable, 0];
+        }
+
+        if (1 !== \count($position)) {
+            throw new AgentException('invalid_input', 'Exactly one of --into, --after or --before is required.');
         }
 
         if (isset($position['after']) || isset($position['before'])) {
@@ -646,8 +667,11 @@ class RecordWriter
         $values = [];
         $expanded = $this->reader->expandVirtual($table, $row);
 
+        // Verborgene Felder (Passwort-Hash, 2FA) nur als Name in changed, nie als Wert (z. B. nach version:restore).
         foreach ($changed as $field) {
-            $values[$field] = $this->reader->decodeField($table, $field, $expanded[$field] ?? null);
+            if (!$this->reader->isHidden($table, $field)) {
+                $values[$field] = $this->reader->decodeField($table, $field, $expanded[$field] ?? null);
+            }
         }
 
         return [

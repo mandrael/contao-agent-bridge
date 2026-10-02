@@ -50,12 +50,14 @@ without explicit instruction.
 | `contao:agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
 
 Positions: `--into` appends to the end of the children of `<pid>`, `--after` places behind, `--before` in front of the sibling.
+Tables without parent records (e.g. `tl_member`, `tl_theme`, `tl_form`) are created without a position option.
 `--ptable` names the parent table for dynamic parents (`tl_content`: default `tl_article`, otherwise e.g. `tl_news`).
 `--if-match=<fingerprint>` (update, visibility, move, delete) aborts with a conflict if the record changed since it was
 read; every write response returns the fingerprint. Each write command runs in one transaction.
 
-Read commands never output passwords or fields the backend hides (e.g. the 2FA secret); `tl_user`, `tl_user_group`,
-`tl_undo`, `tl_version` and `tl_opt_in` are not available to agents.
+Read commands and write responses never output passwords, fields the backend hides (e.g. the 2FA secret) or internal
+columns without an input field (tokens, log URLs); `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` and
+`tl_preview_link` (preview links) are not available to agents. Coverage and limits: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md) (German).
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).

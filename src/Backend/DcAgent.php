@@ -56,6 +56,9 @@ class DcAgent extends DC_Table
 
     /**
      * Nach erfolgreichem Speichern leitet das Backend per reload() weiter, also mit einer Ausnahme.
+     * Die ID kommt im Backend als Text aus der URL; so vergleichen auch die Callbacks.
+     *
+     * @param int|string|null $intId
      *
      * @throws RedirectResponseException
      * @throws DryRunStop

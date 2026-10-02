@@ -50,12 +50,14 @@ ohne ausdrücklichen Auftrag.
 | `contao:agent:inventory` | Bausteine der Installation als JSON: Inhaltselemente, Module, Formularfelder, Backend-Module, Seitentypen, Hooks, DCA aller Tabellen mit Callbacks (nur lesend) |
 
 Positionen: `--into` hängt ans Ende der Kinder von `<pid>` an, `--after` setzt hinter, `--before` vor das Geschwister.
+Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`, `tl_form`) legen ohne Positionsangabe an.
 `--ptable` nennt die Elterntabelle bei dynamischen Eltern (`tl_content`: Standard `tl_article`, sonst z. B. `tl_news`).
 `--if-match=<fingerprint>` (update, visibility, move, delete) bricht mit Konflikt ab, wenn der Datensatz seit dem
 Lesen geändert wurde; den Fingerabdruck liefert jede Schreibantwort. Schreibbefehle laufen je Aufruf in einer Transaktion.
 
-Lesebefehle geben nie Passwörter oder vom Backend verborgene Felder aus (z. B. 2FA-Geheimnis); `tl_user`, `tl_user_group`,
-`tl_undo`, `tl_version` und `tl_opt_in` sind für Agenten gesperrt.
+Lesebefehle und Schreibantworten geben nie Passwörter, vom Backend verborgene Felder (z. B. 2FA-Geheimnis) oder interne
+Spalten ohne Eingabefeld (Tokens, Protokoll-URLs) aus; `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` und
+`tl_preview_link` (Vorschau-Links) sind für Agenten gesperrt. Abdeckung und Grenzen: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md).
 
 Antwort immer JSON in einer Zeile: `{"status":"ok",...}` oder `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit-Codes: 0 ok, 1 intern, 2 Eingabe oder Validierung, 3 verweigert, 4 Konflikt (wiederholen).

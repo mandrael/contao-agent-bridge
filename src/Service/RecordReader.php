@@ -9,6 +9,7 @@ use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\DC_Table;
 use Contao\StringUtil;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Schema\Column;
 use Mandrael\ContaoAgentCliBundle\AgentException;
 
 /**
@@ -20,10 +21,13 @@ class RecordReader
     public const BLOCKED_TABLES = ['tl_user', 'tl_user_group'];
 
     // Lesend zusätzlich gesperrt: Kopien ganzer Datensätze (auch gesperrter Tabellen mit Passwort-Hashes) und Tokens.
-    private const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related'];
+    // tl_preview_link.url ist eine signierte URL, die ohne Anmeldung unveröffentlichte Inhalte zeigt.
+    private const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link'];
 
     // Widgets, die ihren Wert als serialisiertes Array speichern.
     private const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard', 'rowWizard'];
+
+    private const STRUCTURE_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 
     // ponytail: feste Übersicht statt DCA-Labelkonfiguration; --fields wählt beliebige Spalten.
     private const LIST_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'type', 'title', 'name', 'headline', 'alias', 'invisible', 'published', 'tstamp'];
@@ -60,7 +64,8 @@ class RecordReader
     {
         $this->load($table);
 
-        $columns = array_keys($this->connection->createSchemaManager()->listTableColumns($table));
+        // Die Schlüssel sind kleingeschrieben (singlesrc); maßgeblich ist der echte Spaltenname (singleSRC).
+        $columns = array_values(array_map(static fn (Column $column): string => $column->getName(), $this->connection->createSchemaManager()->listTableColumns($table)));
         $fields ??= array_values(array_filter(array_intersect(self::LIST_FIELDS, $columns), fn (string $field): bool => !$this->isHidden($table, $field)));
         $requested = array_values(array_unique([...array_keys($where), ...$fields]));
         $unknown = array_values(array_diff($requested, $columns));
@@ -128,14 +133,41 @@ class RecordReader
     }
 
     /**
-     * Nie ausgeben: Passwörter, Felder, die das Backend selbst verbirgt (2FA-Geheimnis, Backup-Codes, Sitzung), und
-     * Spalten ohne DCA-Definition.
+     * Nie ausgeben (fail-closed): Passwörter, Felder, die das Backend selbst verbirgt (2FA-Geheimnis, Backup-Codes, Sitzung),
+     * Spalten ohne DCA-Definition und interne Spalten ohne Eingabefeld (Tokens wie tl_comments_notify.tokenRemove,
+     * Protokoll-URLs mit rt). Sichtbar bleiben die Struktur und alles, was das Backend als Formularfeld zeigt.
      */
     public function isHidden(string $table, string $field): bool
     {
         $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? null;
 
-        return !\is_array($config) || 'password' === ($config['inputType'] ?? null) || ($config['eval']['doNotShow'] ?? false) || ($config['eval']['hideInput'] ?? false);
+        // Die JSON-Zielspalte virtueller Felder (5.7) nur aufgelöst ausgeben, nie roh.
+        if (!\is_array($config) || self::flaggedHidden($config) || ($config['virtualTarget'] ?? false)) {
+            return true;
+        }
+
+        // Virtuelle Felder erben die Verbergung ihrer Zielspalte (nicht deren Markierung als Zielspalte).
+        if (isset($config['targetColumn'])) {
+            return self::flaggedHidden($GLOBALS['TL_DCA'][$table]['fields'][$config['targetColumn']] ?? []);
+        }
+
+        return !isset($config['inputType']) && !\in_array($field, self::STRUCTURE_FIELDS, true);
+    }
+
+    /**
+     * Wie load(), für Befehle mit eigenem Backend-Kontext (record:get --palette).
+     */
+    public function assertReadable(string $table): void
+    {
+        $this->load($table);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private static function flaggedHidden(array $config): bool
+    {
+        return 'password' === ($config['inputType'] ?? null) || ($config['eval']['doNotShow'] ?? false) || ($config['eval']['hideInput'] ?? false);
     }
 
     /**
@@ -199,9 +231,9 @@ class RecordReader
         $inputType = $config['inputType'] ?? null;
         $multiple = (bool) ($eval['multiple'] ?? false);
 
-        // Einfache Checkbox: die Datenbank liefert 0/1 oder ''/'1'.
-        if ('checkbox' === $inputType && !$multiple && !isset($config['options']) && !isset($config['options_callback']) && !isset($config['foreignKey']) && (\is_int($value) || \is_string($value))) {
-            return \in_array($value, [1, '1'], true);
+        // Einfache Checkbox: die Datenbank liefert 0/1 oder ''/'1', ein virtuelles Feld (5.7) true oder nichts.
+        if ('checkbox' === $inputType && !$multiple && !isset($config['options']) && !isset($config['options_callback']) && !isset($config['foreignKey']) && (null === $value || \is_scalar($value))) {
+            return \in_array($value, [1, '1', true], true);
         }
 
         if (!\is_string($value)) {

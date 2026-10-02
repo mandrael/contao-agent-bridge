@@ -129,7 +129,7 @@ class Describer
         $this->backend->assertOperator($operator);
         // BE_MOD (für moduleFor) ist erst nach der Initialisierung bekannt.
         $this->framework->initialize();
-        $this->reader->assertTable($table);
+        $this->reader->assertReadable($table);
 
         $raw = $this->connection->fetchAssociative('SELECT * FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id]);
 
@@ -233,6 +233,7 @@ class Describer
             $legend = 'fields';
             $fields = [];
 
+            // getPalette() rahmt aktive Subpaletten mit [schalter] … [EOF]; die Marker sind keine Felder.
             foreach (array_map('trim', explode(',', $group)) as $token) {
                 if (preg_match('/^\{(\w+)(:hide)?\}$/', $token, $match)) {
                     $legend = $match[1];
@@ -270,6 +271,7 @@ class Describer
             'input' => $config['inputType'] ?? null,
             'json' => $json,
             'mandatory' => ($eval['mandatory'] ?? false) ? true : null,
+            'unique' => ($eval['unique'] ?? false) ? true : null,
             'rgxp' => $eval['rgxp'] ?? null,
             'maxlength' => $eval['maxlength'] ?? null,
             'default' => (is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default) ? $default : null,

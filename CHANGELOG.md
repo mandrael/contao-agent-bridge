@@ -21,11 +21,17 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - `--if-match=<fingerprint>`: Schutz vor verlorenen Änderungen (Exit 4 bei geändertem Datensatz).
 - `contao:agent:describe` (Typen je Benutzerrechten, Felder einer Palette mit JSON-Format, Pflicht, Optionen, Subpaletten),
   `record:get` (mit Fingerabdruck, `--palette` als Nutzlast für create/update) und `record:list` (Gleichheitsfilter);
-  Passwörter und vom Backend verborgene Felder werden nie ausgegeben, Undo-, Versions- und Opt-in-Daten sind gesperrt,
-  virtuelle Felder (Contao 5.7) aufgelöst; `--palette` nutzt Contaos eigene Palettenberechnung.
+  Passwörter, vom Backend verborgene Felder und Spalten ohne Eingabefeld werden nie ausgegeben, Undo-, Versions-,
+  Opt-in-Daten und Vorschau-Links sind gesperrt, virtuelle Felder (Contao 5.7) aufgelöst; `--palette` nutzt Contaos
+  eigene Palettenberechnung.
+- Abdeckungsmatrix der Contao-Demo (`tests/live/run.sh`, Ergebnis `docs/abdeckung.tsv`, Grenzen `docs/grenzen.md`);
+  `record:create` legt in Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`) ohne Positionsangabe an.
 
 ### Behoben
 - `record:create` prüft ausgelassene Pflichtfelder (auch Verweise mit 0) wie das Backend-Formular.
 - Zeilen-Assistent (Contao 5.7, z. B. Beschreibungsliste) behält beim Schreiben seine Zeilen.
 - `contao:agent:undo` invalidiert die Cache-Tags der wiederhergestellten Datensätze über Contao (Sitemap, 5.7-Backend-Suche).
-
+- Anlegen: DCA-Änderungen aus der Anlegephase wirken nicht mehr in die Bearbeitung (FAQ-Metafelder), die ID kommt als Text
+  wie aus der Backend-URL (neue Seiten erhalten wieder ihren Artikel).
+- `record:list --fields` akzeptiert Spalten mit Großbuchstaben (`singleSRC`).
+- Schreibantworten (z. B. `version:restore`) geben verborgene Felder nur als Namen aus.

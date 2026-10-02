@@ -145,7 +145,8 @@ class BackendContext
      */
     public function switchQuery(Request $request, array $changes): void
     {
-        $query = array_filter(array_replace($request->query->all(), $changes), static fn ($value) => null !== $value);
+        // Werte als Text wie aus einer URL; Contao vergleicht IDs teils strikt mit Texten (new_records).
+        $query = array_map(strval(...), array_filter(array_replace($request->query->all(), $changes), static fn ($value) => null !== $value));
 
         $request->query->replace($query);
         $request->server->set('QUERY_STRING', http_build_query($query));
