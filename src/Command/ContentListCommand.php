@@ -6,6 +6,7 @@ namespace Mandrael\ContaoAgentCliBundle\Command;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -14,10 +15,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Listet die Inhaltselemente einer Seite (Artikel für Artikel) mit Textauszug. Nur lesend.
  */
+#[AsCommand('contao:agent:content:list', 'Lists the content elements of a page as JSON.')]
 class ContentListCommand extends Command
 {
-    protected static $defaultName = 'contao:agent:content:list';
-
     public function __construct(private readonly Connection $connection)
     {
         parent::__construct();
@@ -26,8 +26,6 @@ class ContentListCommand extends Command
     protected function configure(): void
     {
         $this
-            ->setName(self::$defaultName)
-            ->setDescription('Lists the content elements of a page as JSON.')
             ->addOption('page', null, InputOption::VALUE_REQUIRED, 'Page ID or alias')
             ->addOption('excerpt', null, InputOption::VALUE_REQUIRED, 'Excerpt length in characters', '200');
     }
