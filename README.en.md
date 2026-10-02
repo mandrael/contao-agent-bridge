@@ -47,6 +47,9 @@ without explicit instruction.
 | `contao:agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only) |
 | `contao:agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` only the editable fields of the active palette (read only) |
 | `contao:agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
+| `contao:agent:event:search [--calendar=<ids>] [--place=<text>] [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] [--published] [--with-content]` | Events by calendar, place (location or address) and period, recurring events resolved like on the website (read only) |
+| `contao:agent:page:anchors <id\|alias>` | Anchors of a page (articles, content elements with CSS ID) with a ready link `{{link_url::<id>}}#<anchor>`, duplicate IDs reported (read only) |
+| `contao:agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=YYYY-MM-DD] [--search=] [--limit=50]` | System log, newest first, tokens in URLs and e-mail and IP addresses redacted (read only) |
 | `contao:agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
 
 Positions: `--into` appends to the end of the children of `<pid>`, `--after` places behind, `--before` in front of the sibling.

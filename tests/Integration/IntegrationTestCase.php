@@ -81,7 +81,7 @@ abstract class IntegrationTestCase extends TestCase
     /**
      * @param list<string> $command
      */
-    private function exec(array $command, string|null $input, int|null &$exitCode): string
+    protected function exec(array $command, string|null $input, int|null &$exitCode): string
     {
         $process = new Process($command, $this->dir, null, $input, 180);
         $process->run();

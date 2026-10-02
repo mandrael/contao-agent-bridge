@@ -47,6 +47,9 @@ ohne ausdrücklichen Auftrag.
 | `contao:agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Paletten einer Tabelle bzw. Felder einer Palette mit JSON-Format, Pflicht, Optionen und Subpaletten (nur lesend) |
 | `contao:agent:record:get <table> <id> [--palette --operator=<label>]` | Datensatz mit Fingerabdruck im Format, das create/update annehmen; `--palette` nur die bearbeitbaren Felder der aktiven Palette (nur lesend) |
 | `contao:agent:record:list <table> [--where=feld=wert]… [--fields=a,b] [--limit=100]` | Datensätze mit Gleichheitsfiltern (nur lesend) |
+| `contao:agent:event:search [--calendar=<ids>] [--place=<text>] [--from=JJJJ-MM-TT] [--to=JJJJ-MM-TT] [--published] [--with-content]` | Veranstaltungen nach Kalender, Ort (Ort oder Adresse) und Zeitraum, wiederkehrende Termine aufgelöst wie im Frontend (nur lesend) |
+| `contao:agent:page:anchors <id\|alias>` | Sprungmarken einer Seite (Artikel, Inhaltselemente mit CSS-ID) mit fertigem Link `{{link_url::<id>}}#<anker>`, doppelte IDs gemeldet (nur lesend) |
+| `contao:agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=JJJJ-MM-TT] [--search=] [--limit=50]` | Systemprotokoll, neueste zuerst, Tokens in URLs sowie E-Mail- und IP-Adressen geschwärzt (nur lesend) |
 | `contao:agent:inventory` | Bausteine der Installation als JSON: Inhaltselemente, Module, Formularfelder, Backend-Module, Seitentypen, Hooks, DCA aller Tabellen mit Callbacks (nur lesend) |
 
 Positionen: `--into` hängt ans Ende der Kinder von `<pid>` an, `--after` setzt hinter, `--before` vor das Geschwister.

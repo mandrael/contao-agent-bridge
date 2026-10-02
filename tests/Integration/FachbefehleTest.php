@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mandrael\ContaoAgentCliBundle\Tests\Integration;
+
+/**
+ * M7: event:search, page:anchors, log:list an eigenen Testdaten (über record:create angelegt, danach gelöscht).
+ */
+class FachbefehleTest extends IntegrationTestCase
+{
+    /** @var list<array{string, int}> */
+    private array $created = [];
+
+    protected function tearDown(): void
+    {
+        foreach (array_reverse($this->created) as [$table, $id]) {
+            $this->console(['contao:agent:record:delete', $table, (string) $id, '--operator=it-admin']);
+        }
+
+        parent::tearDown();
+    }
+
+    /**
+     * Plan M7: beide READMEs nennen genau die Befehle, die die Instanz unter contao:agent registriert hat.
+     */
+    public function testReadmesMatchRegisteredCommands(): void
+    {
+        $output = $this->exec(['ddev', 'exec', 'contao-console', 'list', 'contao:agent', '--format=json'], null, $exitCode);
+        $this->assertSame(0, $exitCode, $output);
+        $registered = array_values(array_filter(array_column(json_decode($output, true, 512, JSON_THROW_ON_ERROR)['commands'], 'name'), static fn (string $name): bool => str_starts_with($name, 'contao:agent:')));
+        sort($registered);
+        $this->assertContains('contao:agent:log:list', $registered);
+
+        foreach (['README.md', 'README.en.md'] as $readme) {
+            preg_match_all('/contao:agent:[a-z:-]*[a-z]/', (string) file_get_contents(__DIR__.'/../../'.$readme), $matches);
+            $named = array_values(array_unique($matches[0]));
+            sort($named);
+            $this->assertSame($registered, $named, $readme);
+        }
+    }
+
+    public function testEventSearchResolvesRecurrences(): void
+    {
+        // Datum in Contaos Zeitzone (aus der Antwort), sonst verschiebt sich der Tag.
+        [, $json] = $this->console(['contao:agent:event:search', '--limit=1']);
+        $zone = new \DateTimeZone($json['timezone']);
+        $first = new \DateTimeImmutable('2030-03-04', $zone);
+        $place = 'acli-'.bin2hex(random_bytes(3));
+
+        $source = $this->sqlValue("SELECT id FROM tl_calendar_events WHERE alias = 'annual-contao-conference'");
+        [, $json] = $this->console(['contao:agent:record:get', 'tl_calendar_events', (string) $source, '--palette', '--operator=it-admin']);
+        $payload = ['title' => 'Testtermin '.$place, 'alias' => '', 'location' => $place, 'addTime' => false, 'startDate' => $first->getTimestamp(), 'endDate' => null,
+            'recurring' => true, 'repeatEach' => ['unit' => 'weeks', 'value' => '2'], 'recurrences' => 3, 'published' => false] + $json['record'];
+
+        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_calendar_events', '--into='.$this->sqlValue("SELECT pid FROM tl_calendar_events WHERE id = $source"), '--operator=it-admin'], $payload);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->created[] = ['tl_calendar_events', $event = $json['id']];
+
+        // 1 + 3 Wiederholungen alle zwei Wochen; der Zeitraum schneidet die ersten zwei ab.
+        [$exit, $json] = $this->console(['contao:agent:event:search', '--place='.$place, '--from=2030-03-20', '--to=2030-12-31', '--with-content']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->assertSame([$event], array_column($json['events'], 'id'));
+        $this->assertSame([['start' => '2030-04-01', 'end' => '2030-04-01'], ['start' => '2030-04-15', 'end' => '2030-04-15']], $json['events'][0]['occurrences']);
+        $this->assertSame(['unit' => 'weeks', 'value' => 2, 'recurrences' => 3], $json['events'][0]['recurring']);
+        $this->assertSame([], $json['events'][0]['elements']);
+
+        // Unveröffentlicht: nicht mit --published, und nach der letzten Wiederholung nichts mehr.
+        [, $json] = $this->console(['contao:agent:event:search', '--place='.$place, '--from=2030-03-01', '--to=2030-12-31', '--published']);
+        $this->assertSame(0, $json['count']);
+        [, $json] = $this->console(['contao:agent:event:search', '--place='.$place, '--from=2030-04-16', '--to=2031-12-31']);
+        $this->assertSame(0, $json['count']);
+
+        [$exit, $json] = $this->console(['contao:agent:event:search', '--from=2030-02-30']);
+        $this->assertSame([2, 'invalid_input'], [$exit, $json['code']]);
+    }
+
+    public function testPageAnchorsAndLog(): void
+    {
+        [$article, $page] = $this->sql("SELECT a.id, a.pid FROM tl_article a JOIN tl_page p ON p.id = a.pid WHERE p.type = 'regular' ORDER BY a.id LIMIT 1")[0];
+        $anchor = 'acli-'.bin2hex(random_bytes(3));
+
+        // Zweimal dieselbe ID: page:anchors meldet sie als doppelt.
+        foreach ([1, 2] as $n) {
+            [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], ['type' => 'text', 'headline' => ['value' => "Anker $n", 'unit' => 'h2'], 'text' => '<p>x</p>', 'cssID' => [$anchor, '']]);
+            $this->assertSame(0, $exit, json_encode($json));
+            $this->created[] = ['tl_content', $element = $json['id']];
+        }
+
+        [$exit, $json] = $this->console(['contao:agent:page:anchors', (string) $page]);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->assertContains((int) $article, array_column(array_filter($json['anchors'], static fn (array $a): bool => 'article' === $a['kind']), 'id'));
+        $mine = array_values(array_filter($json['anchors'], static fn (array $a): bool => $anchor === $a['anchor']));
+        $this->assertCount(2, $mine);
+        $this->assertSame('{{link_url::'.$page.'}}#'.$anchor, $mine[1]['link']);
+        $this->assertSame([$element, 'text', 'Anker 2'], [$mine[1]['id'], $mine[1]['type'], $mine[1]['headline']]);
+        $this->assertSame(['{{link_url::'.$page.'}}#'.$anchor], $json['duplicates']);
+
+        // Protokoll: Eintrag des Operators, Token in der URL geschwärzt, Text dekodiert.
+        [$exit, $json] = $this->console(['contao:agent:log:list', '--operator=it-admin', '--search=tl_content.id='.$element, '--limit=5']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $mine = array_values(array_filter($json['entries'], static fn (array $e): bool => str_contains($e['text'], 'operator "it-admin" created tl_content.id='.$element)));
+        $this->assertCount(1, $mine, json_encode($json));
+        $entry = $mine[0];
+        $this->assertSame(['it-admin', 'BE'], [$entry['operator'], $entry['source']]);
+        $this->assertMatchesRegularExpression('/[?&]rt=\*\*\*(&|$)/', $entry['uri']);
+        $this->assertArrayNotHasKey('browser', $entry);
+
+        [$exit, $json] = $this->console(['contao:agent:log:list', '--source=XX']);
+        $this->assertSame([2, 'invalid_input'], [$exit, $json['code']]);
+    }
+}

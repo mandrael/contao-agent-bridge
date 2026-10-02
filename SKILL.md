@@ -1,0 +1,70 @@
+---
+name: contao-agent-cli
+description: Contao 5.3/5.7 über die Konsolenbefehle contao:agent:* lesen und schreiben (Inhalte, Seiten, News, Termine, Formulare, Module, Mitglieder) – wie im Backend, mit Versionen, Rücknahme und Cache-Invalidierung. Verwenden, wenn ein Agent Inhalte einer Contao-Installation erkunden oder ändern soll.
+---
+
+# Contao über contao:agent:* bedienen
+
+Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](README.md).
+
+## Grundregeln
+
+- Aufruf: `vendor/bin/contao-console contao:agent:<befehl> …` im Contao-Verzeichnis (lokal oft `ddev exec contao-console …`).
+- Antwort immer **eine JSON-Zeile**: `{"status":"ok",…}` oder `{"status":"error","code":"…","error":"…","fields":{…}}`.
+- Werte nur als **JSON-Objekt über stdin**, nie als Argument: `echo '{"text":"<p>Neu</p>"}' | … record:update tl_content 42 --operator=claude`.
+- Schreibbefehle brauchen `--operator=<etikett>`; das Etikett ordnet die Installation einem Backend-Benutzer zu, dessen
+  Rechte gelten. Nie SQL schreiben: kein Versionseintrag, kein Protokoll, keine Cache-Invalidierung, keine Callbacks.
+- Erst lesen, dann schreiben: `record:get` liefert einen `fingerprint`; beim Schreiben `--if-match=<fingerprint>` mitgeben.
+- Unsicher? `--dry-run` validiert über den echten Speicherweg und speichert nichts.
+- Nie parallel auf dieselbe Installation schreiben (Deadlocks, Exit 4). Seriell arbeiten, bei Exit 4 einmal wiederholen.
+
+## Exit-Codes und Fehlercodes
+
+| Exit | Code | Bedeutung | Reaktion |
+|---|---|---|---|
+| 0 | – | ok | Ergebnis prüfen (`changed`, `version`) |
+| 2 | `invalid_input` | Argument, Option oder JSON falsch | Aufruf korrigieren |
+| 2 | `unknown_field` | Feld gibt es in der Tabelle nicht | `describe <table> --type=<typ>` lesen |
+| 2 | `not_in_palette` | Feld liegt nicht in der aktiven Palette oder ist schreibgeschützt | Schalterfeld (z. B. `addImage`) mitsetzen oder `record:get --palette` nutzen |
+| 2 | `validation` | Contao hat den Wert abgelehnt; `fields` nennt Feld und Meldung | Wert korrigieren |
+| 2 | `not_found` | Datensatz, Seite oder Tabelle fehlt | ID prüfen |
+| 3 | `denied` | Rechte des Backend-Benutzers, gesperrte Tabelle oder verborgenes Feld | nicht umgehen; Mensch fragen |
+| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt oder Deadlock | neu lesen, dann erneut schreiben |
+| 1 | `internal`, `callback_response`, `restore_failed` | Fehler in Contao oder einem Callback | Meldung weitergeben, nicht blind wiederholen |
+
+Bei Exit 2, 3 und 4 ist nichts gespeichert.
+
+## Abläufe
+
+**Erkunden.** `describe --types --operator=…` (erlaubte Typen) → `describe tl_content --type=text --operator=…`
+(Felder, JSON-Format, Pflicht, Optionen) → `record:list tl_content --where=pid=12 --where=ptable=tl_article` →
+`record:get tl_content 42`. `content:list --page=<alias>` zeigt eine Seite als Artikel mit Elementen.
+
+**Text ändern.** `record:get tl_content 42` → Wert anpassen → `record:update tl_content 42 --if-match=<fingerprint>
+--operator=…` mit nur den geänderten Feldern. Die Antwort nennt `changed` und die neue `version`.
+
+**Neues Element.** Vorlage holen: `record:get tl_content <ähnliches> --palette --operator=…` liefert genau die
+Nutzlast, die `record:create` annimmt. Anpassen, dann `record:create tl_content --after=<id> --operator=…`
+(oder `--into=<artikel>`, `--before=<id>`; News-Inhalte mit `--ptable=tl_news`). Schalterfelder (z. B. `addImage`)
+in derselben Nutzlast setzen, sonst `not_in_palette`.
+
+**Verschieben, ein-/ausblenden.** `record:move <table> <id> --before=<id>`; `record:visibility <table> <id> --hide`.
+
+**Rückgängig.** Löschen liefert `undo_id` → `undo <undo_id>` stellt mit Original-ID wieder her. Ältere Stände:
+`version:list <table> <id>` → `version:restore <table> <id> <version>`.
+
+**Termine finden.** `event:search --place=Wien --from=2026-10-01 --to=2026-12-31 [--published] [--with-content]`
+löst Wiederholungen auf (`occurrences`); ganztägige Termine als Datum, sonst ISO 8601 mit Zeitzone.
+
+**Verlinken.** `page:anchors <seite>` liefert je Artikel und Element mit CSS-ID den fertigen Link
+`{{link_url::<id>}}#<anker>` und meldet doppelte IDs.
+
+**Nachprüfen.** `log:list --operator=<etikett> --limit=20` zeigt, was dieser Operator geschrieben hat (Tokens, E-Mail-
+und IP-Adressen geschwärzt). Frontend prüfen: Seite abrufen; Contao invalidiert den Cache der betroffenen Seiten selbst.
+
+## Grenzen
+
+Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,
+`tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`; Passwörter, 2FA-Daten und Spalten ohne Eingabefeld erscheinen nie in Ausgaben.
+Nur DC_Table-Tabellen (keine Dateien `tl_files`, keine Einstellungen `tl_settings`). Mitglieder mit Login brauchen ein
+Passwort und werden daher ohne Login angelegt. Alle belegten Grenzen: [docs/grenzen.md](docs/grenzen.md).

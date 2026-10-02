@@ -26,6 +26,14 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   eigene Palettenberechnung.
 - Abdeckungsmatrix der Contao-Demo (`tests/live/run.sh`, Ergebnis `docs/abdeckung.tsv`, Grenzen `docs/grenzen.md`);
   `record:create` legt in Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`) ohne Positionsangabe an.
+- `contao:agent:event:search` (Termine nach Kalender, Ort und Zeitraum in Contaos Zeitzone, Wiederholungen aufgelöst),
+  `page:anchors` (Sprungmarken einer Seite wie gerendert, auch Teaser und verschachtelte Elemente, mit fertigem Link und
+  Dubletten) und `log:list` (Systemprotokoll; Text, URL und Benutzername dekodiert und geschwärzt: geheime Parameter,
+  Zugangsdaten in URLs, E-Mail- und IP-Adressen); `SKILL.md`/`SKILL.en.md` für Agenten, `docs/erkundung.md`; Tests
+  gleichen die Befehle beider READMEs mit dem Code und mit `list contao:agent` der Instanz ab.
+- Abdeckungsmatrix mit unabhängigen Nachweisen: lesbare Felder laut DCA, Rohspalten und virtuelle Felder der Kopie,
+  Sollwerte beim Ein- und Ausblenden, unveränderter Datenbestand nach jedem Fehlschlag; `grenze` und `verweigert` nur
+  mit Beleg (Pflichtfeld im Original leer bzw. Rechte des Redakteurs).
 
 ### Behoben
 - `record:create` prüft ausgelassene Pflichtfelder (auch Verweise mit 0) wie das Backend-Formular.
