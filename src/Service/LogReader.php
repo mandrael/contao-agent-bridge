@@ -149,7 +149,9 @@ class LogReader
         }
 
         $text = (string) preg_replace('~([a-z][a-z0-9+.-]*://)[^/\s@]+@~i', '$1***@', $text);
-        $text = (string) preg_replace('/[A-Z0-9._%+-]+@(?:localhost\b|[A-Z0-9.-]+\.[A-Z]{2,})/i', '[E-Mail]', $text);
+        // Auch internationale Adressen: Contao protokolliert sie dekodiert (Idna::decodeEmail(), z. B. Registrierung).
+        // Ungültiges UTF-8 lässt preg_replace() mit /u scheitern; dann bleibt nichts stehen.
+        $text = (string) preg_replace('/[\p{L}\p{N}._%+-]+@(?:localhost\b|[\p{L}\p{N}.-]+\.\p{L}{2,})/iu', '[E-Mail]', $text);
         $text = (string) preg_replace('/\b(?:\d{1,3}\.){3}\d{1,3}\b/', '[IP]', $text);
 
         // IPv6 voll, mit „::“ verkürzt oder führend verkürzt (::1); Uhrzeiten (10:30:00) und PHP-Methoden

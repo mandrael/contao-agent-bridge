@@ -121,6 +121,14 @@ class FachbefehleTest extends IntegrationTestCase
             [, $json] = $this->console(['contao:agent:page:anchors', (string) $page]);
             $mine = array_values(array_filter($json['anchors'], static fn (array $a): bool => $alias === $a['id']));
             $this->assertSame([$anchor, 'alias'], [$mine[0]['anchor'] ?? null, $mine[0]['type'] ?? null]);
+
+            // Alias auf Alias: Contao rendert das Ziel über getContentElement(), die ID kommt durch (ContentAlias.php:59).
+            [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], ['type' => 'alias', 'cteAlias' => (int) $alias]);
+            $this->assertSame(0, $exit, json_encode($json));
+            $this->created[] = ['tl_content', $chain = $json['id']];
+            [, $json] = $this->console(['contao:agent:page:anchors', (string) $page]);
+            $mine = array_values(array_filter($json['anchors'], static fn (array $a): bool => $chain === $a['id']));
+            $this->assertSame($anchor, $mine[0]['anchor'] ?? null);
         } finally {
             $this->sql("DELETE FROM tl_content WHERE ptable = 'tl_content' AND pid = $element");
         }

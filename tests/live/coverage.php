@@ -264,7 +264,9 @@ function missingRequired(array $row, string $field, array $config): bool
 
     $value = isset($config['targetColumn']) ? virtualValue($row, $config['targetColumn'], $field) : ($row[$field] ?? SQL_NULL);
 
-    return in_array($value, [null, false, [], SQL_NULL, 'a:0:{}'], true) || (is_string($value) && '' === trim($value));
+    // a:0:{} ist nur bei Mehrfachfeldern eine leere Liste, sonst gewöhnlicher Text.
+    return in_array($value, [null, false, [], SQL_NULL], true) || (is_string($value) && '' === trim($value))
+        || ('a:0:{}' === $value && ($config['eval']['multiple'] ?? false));
 }
 
 /**
@@ -320,7 +322,25 @@ function editorDenies(string $field, mixed $value, array $config): bool|null
         default => [null, null],
     };
 
-    return null === $column ? null : !in_array($option, editorGroupValues($column), true);
+    // Keine Bildgröße ist immer erlaubt (ImageSize::isValidOption('')).
+    return null === $column ? null : '' !== $option && !in_array($option, editorGroupValues($column), true);
+}
+
+/**
+ * Ist die Subpalette mit dem Standardwert des Schalters aktiv (Wert gleich bzw. bei Ein/Aus eingeschaltet)?
+ */
+function subpaletteActive(array $dcaTable, string $table, string $selector, string|null $value): bool
+{
+    $default = $dcaTable['fields'][$selector]['default'] ?? null;
+
+    if (null === $default) {
+        $column = sql("SELECT IFNULL(COLUMN_DEFAULT, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table' AND COLUMN_NAME = '$selector'")[0][0] ?? '';
+        $default = trim($column, "'");
+    }
+
+    $default = is_bool($default) ? ($default ? '1' : '') : (string) $default;
+
+    return null === $value ? !in_array($default, ['', '0', 'NULL'], true) : $default === $value;
 }
 
 /**
@@ -357,12 +377,16 @@ function deniedProven(string $table, string $message): bool
  *
  * @return list<string>
  */
-function fieldsBehind(array $dcaTable, array $selectors): array
+function fieldsBehind(array $dcaTable, array $selectors, string $table): array
 {
     $fields = [];
 
     foreach ($dcaTable['subpalettes'] ?? [] as $key => $sub) {
-        if (in_array(explode('_', (string) $key, 2)[0], $selectors, true)) {
+        [$selector, $value] = explode('_', (string) $key, 2) + [1 => null];
+
+        // Der neue Datensatz erhält für einen nicht gesendeten Schalter seinen Standardwert (DCA, sonst Spalte); ist die
+        // Subpalette damit aktiv, liegen ihre Felder nicht hinter dem Schalter.
+        if (in_array($selector, $selectors, true) && !subpaletteActive($dcaTable, $table, $selector, $value)) {
             preg_match_all('/\w+/', (string) $sub, $m);
             array_push($fields, ...$m[0]);
         }
@@ -508,7 +532,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         $explained = [] !== $errors && match ($code) {
             'validation' => [] === array_filter($errors, static fn ($message, $field): bool => !preg_match('/Invalid option value/i', (string) $message)
                 || true !== editorDenies($field, $payload[$field] ?? null, $dca[$field] ?? []), ARRAY_FILTER_USE_BOTH),
-            'not_in_palette' => [] === array_diff(array_keys($errors), fieldsBehind($dcaTable, $missing)),
+            'not_in_palette' => [] === array_diff(array_keys($errors), fieldsBehind($dcaTable, $missing, $table)),
             default => false,
         };
         [$status, $evidence] = [] === $differs && [] === $extra && [] === $required && $explained

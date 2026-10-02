@@ -157,22 +157,48 @@ class PageAnchors
      */
     private function renderedCssId(array $row): string|null
     {
+        return $this->render($row)[1];
+    }
+
+    /**
+     * Wie Contao ein Element rendert: [Wrapper mit ID?, CSS-ID]. Ein Alias rendert sein Ziel über
+     * Controller::getContentElement() (ContentAlias.php:59), also auch Alias auf Alias oder Modul-Element; ein
+     * Modul-Element das Modul (ContentModule.php:37). Die eigene CSS-ID ersetzt die des Ziels. Ohne Ziel rendert Contao
+     * nichts; ponytail: mehr als fünf Stufen gelten als nicht gerendert (Contao selbst schützt nur vor Selbstverweisen).
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array{bool, string|null}
+     */
+    private function render(array $row, int $depth = 0): array
+    {
         if (\in_array($row['type'], self::NO_WRAPPER, true)) {
-            return null;
+            return [false, null];
         }
 
-        $target = match ($row['type']) {
-            'alias' => $this->connection->fetchAssociative('SELECT type, cssID FROM tl_content WHERE id = ?', [(int) $row['cteAlias']]),
-            'module' => $this->connection->fetchAssociative("SELECT '' AS type, cssID FROM tl_module WHERE id = ?", [(int) $row['module']]),
-            default => null,
-        };
+        $own = self::cssId($row['cssID']);
 
-        // Ohne Ziel rendert Contao nichts; ein Alias auf ein Element ohne Wrapper rendert keine ID.
-        if (false === $target || (null !== $target && \in_array($target['type'], self::NO_WRAPPER, true))) {
-            return null;
+        if ('module' === $row['type']) {
+            $module = $this->connection->fetchAssociative('SELECT type, cssID FROM tl_module WHERE id = ?', [(int) $row['module']]);
+
+            // HTML-Module rendern nur ihren Inhalt (mod_html), ohne Wrapper und ID.
+            return false === $module || \in_array($module['type'], self::NO_WRAPPER, true) ? [false, null] : [true, $own ?? self::cssId($module['cssID'])];
         }
 
-        return self::cssId($row['cssID']) ?? (null === $target ? null : self::cssId($target['cssID']));
+        if ('alias' !== $row['type']) {
+            return [true, $own];
+        }
+
+        $target = $depth < 5 ? $this->connection->fetchAssociative('SELECT type, cssID, cteAlias, module, invisible, start, stop FROM tl_content WHERE id = ?', [(int) $row['cteAlias']]) : false;
+
+        // Das Ziel prüft beim Rendern seine eigene Sichtbarkeit (ContentElement::isHidden(), ohne Minutenrundung).
+        if (false === $target || $target['invisible'] || !self::inPeriod($target, time())) {
+            return [false, null];
+        }
+
+        [$wrapper, $css] = $this->render($target, $depth + 1);
+
+        return $wrapper ? [true, $own ?? $css] : [false, null];
     }
 
     private static function teaserCssId(string|null $value): string|null

@@ -63,6 +63,8 @@ class LogReaderTest extends TestCase
         $this->assertSame('token: *** und Session: abgelaufen', $clean('token: abc und Session: abgelaufen'));
         $this->assertSame('Token "***" already used', $clean('Token "abcd1234" already used'));
         $this->assertSame('Login [E-Mail] fehlgeschlagen', $clean('Login admin@localhost fehlgeschlagen'));
+        $this->assertSame('User account ID 5 ([E-Mail]) has been activated', $clean('User account ID 5 (info@münchen.de) has been activated'));
+        $this->assertSame('A new password has been requested for user ID 7 ([E-Mail])', $clean('A new password has been requested for user ID 7 (müller@example.org)'));
         $this->assertSame('User "editor" has logged in', $clean('User &quot;editor&quot; has logged in'));
     }
 }
