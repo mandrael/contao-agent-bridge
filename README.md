@@ -6,7 +6,7 @@ Konsolenbefehle für Contao, über die KI-Agenten (Claude Code, Codex per SSH) I
 schreiben**: über Contao selbst statt per rohem SQL, mit Versionierung, Backend-Protokoll,
 DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 
-**Status: Frühe Entwicklung.** Erster Lesebefehl vorhanden, Schreibbefehle folgen.
+**Status: Frühe Entwicklung.** Ein Lese- und ein Schreibbefehl vorhanden, weitere folgen (Plan: `docs/plan.md`).
 Privates Repository (`mandrael/contao-agent-cli`); keine Veröffentlichung und keine Packagist-Anmeldung
 ohne ausdrücklichen Auftrag.
 
@@ -34,8 +34,20 @@ ohne ausdrücklichen Auftrag.
 | Befehl | Zweck |
 |---|---|
 | `contao:agent:content:list --page=<id\|alias> [--excerpt=200]` | Inhaltselemente einer Seite je Artikel mit Textauszug (nur lesend) |
+| `contao:agent:record:update <table> <id> --operator=<label> [--dry-run]` | Datensatz über den Speicherweg des Backends ändern, Werte als JSON über stdin |
 
-Antwort immer JSON: `{"status":"ok",...}` oder `{"status":"error","error":"..."}` mit Exit-Code 1.
+Antwort immer JSON in einer Zeile: `{"status":"ok",...}` oder `{"status":"error","code":"...","error":"...","fields":{...}}`.
+Exit-Codes: 0 ok, 1 intern, 2 Eingabe oder Validierung, 3 verweigert, 4 Konflikt (wiederholen).
+
+Beispiel: `echo '{"headline":{"value":"Neu","unit":"h2"}}' | vendor/bin/contao-console contao:agent:record:update tl_content 42 --operator=claude`
+
+Schreibbefehle brauchen in der Contao-Installation eine Zuordnung Operator → Backend-Benutzer (`config/config.yaml`):
+
+```yaml
+parameters:
+    contao_agent_cli.operators:
+        claude: redaktion-agent
+```
 
 ## Dokumentation
 

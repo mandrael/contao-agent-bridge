@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mandrael\ContaoAgentCliBundle\Backend;
+
+use Contao\BackendUser;
+use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\CoreBundle\Routing\ScopeMatcher;
+use Contao\CoreBundle\Session\Attribute\ArrayAttributeBag;
+use Contao\CoreBundle\Util\LocaleUtil;
+use Mandrael\ContaoAgentCliBundle\AgentException;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\Exception\AccountStatusException;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
+use Symfony\Component\Security\Core\User\UserCheckerInterface;
+use Symfony\Component\Security\Core\User\UserProviderInterface;
+
+/**
+ * Baut im Konsolenprozess einen Backend-Request nach, wie ihn DC_Table erwartet: Main-Request mit
+ * _scope=backend, Session mit den Contao-Bags und angemeldetem Backend-User.
+ *
+ * Nur in genau diesem Zustand entscheidet Contao Rechte mit seiner eigenen Strategie (ContaoStrategy);
+ * sonst gibt der DefaultDataContainerVoter alles frei. enter() prüft das deshalb und bricht sonst ab.
+ * Ein Konsolenprozess betritt den Backend-Kontext genau einmal.
+ */
+class BackendContext
+{
+    /**
+     * @param array<string, string> $operators Operator-Etikett => Benutzername in tl_user (serverseitig konfiguriert)
+     */
+    public function __construct(
+        private readonly RequestStack $requestStack,
+        private readonly TokenStorageInterface $tokenStorage,
+        private readonly Security $security,
+        private readonly ContaoFramework $framework,
+        private readonly UserProviderInterface $userProvider,
+        private readonly UserCheckerInterface $userChecker,
+        private readonly ScopeMatcher $scopeMatcher,
+        private readonly array $operators,
+    ) {
+    }
+
+    /**
+     * @return string Benutzername in tl_user
+     */
+    public function assertOperator(string $operator): string
+    {
+        return $this->operators[$operator] ?? throw new AgentException('denied', \sprintf('Operator "%s" is not allowed (contao_agent_cli.operators).', $operator));
+    }
+
+    /**
+     * @param array<string, string|int> $query Backend-Query, z. B. do, table, act, id
+     */
+    public function enter(string $operator, array $query): Request
+    {
+        $username = $this->assertOperator($operator);
+
+        if (null !== $this->requestStack->getCurrentRequest()) {
+            throw new \LogicException('The request stack is not empty; the backend context can only be entered once per process.');
+        }
+
+        $request = Request::create('http://localhost/contao?'.http_build_query($query), 'POST', [], [], [], ['HTTP_USER_AGENT' => 'contao-agent-cli/'.$operator]);
+        $request->attributes->set('_scope', 'backend');
+        $request->attributes->set('_route', 'contao_backend');
+
+        $session = new Session(new MockArraySessionStorage());
+
+        foreach (['contao_backend' => '_contao_be_attributes', 'contao_frontend' => '_contao_fe_attributes'] as $name => $storageKey) {
+            $bag = new ArrayAttributeBag($storageKey);
+            $bag->setName($name);
+            $session->registerBag($bag);
+        }
+
+        $request->setSession($session);
+        $this->requestStack->push($request);
+
+        try {
+            $user = $this->userProvider->loadUserByIdentifier($username);
+            $this->userChecker->checkPreAuth($user);
+        } catch (UserNotFoundException|AccountStatusException $e) {
+            throw new AgentException('denied', \sprintf('Backend user of operator "%s" is not usable: %s', $operator, $e->getMessage()));
+        }
+
+        $this->tokenStorage->setToken(new UsernamePasswordToken($user, 'contao_backend', $user->getRoles()));
+        $this->framework->initialize();
+
+        // Meldungen und Labels wie im Backend in der Sprache des Benutzers.
+        if ($user instanceof BackendUser && $user->language) {
+            $request->setLocale($user->language);
+            $GLOBALS['TL_LANGUAGE'] = LocaleUtil::formatAsLanguageTag($user->language);
+        }
+
+        // Fail-closed: ohne Contao-Firewall-Kontext würden alle DataContainer-Rechte freigegeben.
+        if (
+            $this->requestStack->getMainRequest() !== $request
+            || !$this->scopeMatcher->isBackendRequest($request)
+            || 'contao_backend' !== $this->security->getFirewallConfig($request)?->getContext()
+            || !$this->security->getUser() instanceof BackendUser
+        ) {
+            throw new AgentException('denied', 'The backend security context could not be established.');
+        }
+
+        return $request;
+    }
+}

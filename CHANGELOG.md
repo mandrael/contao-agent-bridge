@@ -7,6 +7,9 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
-- Bundle-Gerüst für Contao 4.13, 5.3 und 5.7 (MIT-Lizenz, CI mit PHPUnit und PHPStan).
+- Bundle-Gerüst für Contao 5.3 und 5.7 (MIT-Lizenz, CI mit PHPUnit und PHPStan).
 - `contao:agent:content:list --page=<id|alias> [--excerpt=200]`: Inhaltselemente einer Seite je Artikel
   mit Textauszug als JSON, nur lesend.
+- `contao:agent:record:update <table> <id> --operator=<label> [--dry-run]`: ändert einen Datensatz über den
+  Speicherweg des Backends (Validierung, Callbacks, Versionen, Protokoll, Cache-Tags); Werte als JSON über stdin,
+  Rechte des Backend-Benutzers, der dem Operator serverseitig zugeordnet ist (`contao_agent_cli.operators`).

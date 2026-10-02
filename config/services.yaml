@@ -1,7 +1,30 @@
+parameters:
+    # Operator-Etikett => Backend-Benutzername. Leer = jeder Schreibzugriff wird verweigert.
+    # In der Contao-Installation überschreiben (config/config.yaml, parameters).
+    contao_agent_cli.operators: {}
+
 services:
     _defaults:
         autoconfigure: true
         autowire: true
 
-    Mandrael\ContaoAgentCliBundle\Command\:
-        resource: '../src/Command/*'
+    Mandrael\ContaoAgentCliBundle\:
+        resource: '../src/*'
+        exclude:
+            - '../src/MandraelContaoAgentCliBundle.php'
+            - '../src/AgentException.php'
+            - '../src/ContaoManager/'
+            - '../src/DependencyInjection/'
+            - '../src/Backend/DcAgent.php'
+            - '../src/Backend/DryRunStop.php'
+
+    Mandrael\ContaoAgentCliBundle\Backend\BackendContext:
+        arguments:
+            $userProvider: '@contao.security.backend_user_provider'
+            $userChecker: '@contao.security.user_checker'
+            $scopeMatcher: '@contao.routing.scope_matcher'
+            $operators: '%contao_agent_cli.operators%'
+
+    Mandrael\ContaoAgentCliBundle\Service\RecordWriter:
+        arguments:
+            $logger: '@monolog.logger.contao.general'
