@@ -1,0 +1,350 @@
+{
+  "config": {
+    "ctable": [
+      "tl_form_field"
+    ],
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "markAsCopy": "title",
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "permissions": [
+      "create",
+      "update",
+      "delete"
+    ],
+    "sql": {
+      "keys": {
+        "alias": "index",
+        "id": "primary",
+        "tstamp": "index"
+      }
+    },
+    "switchToEdit": true,
+    "userRoot": "forms"
+  },
+  "fields": {
+    "ajax": {
+      "eval": {
+        "tl_class": "w25"
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "alias": {
+      "eval": {
+        "doNotCopy": true,
+        "maxlength": 255,
+        "rgxp": "alias",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "save_callback": [
+        [
+          "tl_form",
+          "generateAlias"
+        ]
+      ],
+      "sql": "varchar(255) BINARY NOT NULL default ''"
+    },
+    "allowTags": {
+      "eval": {
+        "tl_class": "w25"
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "attributes": {
+      "eval": {
+        "multiple": true,
+        "size": 2,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "confirmation": {
+      "eval": {
+        "basicEntities": true,
+        "helpwizard": true,
+        "rte": "tinyMCE"
+      },
+      "explanation": "insertTags",
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "customTpl": {
+      "eval": {
+        "chosen": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_form.php:14-16",
+      "sql": "varchar(64) NOT NULL default ''"
+    },
+    "formID": {
+      "eval": {
+        "doNotCopy": true,
+        "maxlength": 64,
+        "nospace": true,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(64) NOT NULL default ''"
+    },
+    "format": {
+      "eval": {
+        "helpwizard": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "raw",
+        "xml",
+        "csv",
+        "csv_excel",
+        "email"
+      ],
+      "sql": "varchar(12) NOT NULL default 'raw'"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "jumpTo": {
+      "eval": {
+        "fieldType": "radio",
+        "tl_class": "clr"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "mailerTransport": {
+      "eval": {
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "contao.mailer.available_transports",
+        "getTransportOptions"
+      ],
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "method": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "filter": true,
+      "inputType": "select",
+      "options": [
+        "POST",
+        "GET"
+      ],
+      "sql": "varchar(12) NOT NULL default 'POST'"
+    },
+    "novalidate": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "recipient": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 1022,
+        "rgxp": "emails",
+        "tl_class": "w50 clr"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(1022) NOT NULL default ''"
+    },
+    "sendViaEmail": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "skipEmpty": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "storeSession": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "storeValues": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "subject": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "targetTable": {
+      "backendSearch": false,
+      "eval": {
+        "chosen": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "tl_form",
+        "getAllTables"
+      ],
+      "search": true,
+      "sql": "varchar(64) NOT NULL default ''"
+    },
+    "title": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select",
+        "prefetch": true,
+        "primary": true
+      }
+    },
+    "label": {
+      "fields": [
+        "title",
+        "formID"
+      ],
+      "format": "%s <span class=\"label-info\">[%s]</span>"
+    },
+    "operations": {
+      "children": {
+        "attributes": "data-contao--deeplink-target=\"secondary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "href": "table=tl_form_field",
+        "icon": "children.svg",
+        "prefetch": true,
+        "primary": true
+      },
+      "copy": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=copy",
+        "icon": "copy.svg",
+        "method": "POST"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "edit": {
+        "attributes": "data-contao--deeplink-target=\"primary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=edit",
+        "icon": "edit.svg",
+        "prefetch": true,
+        "primary": true,
+        "showInHeader": true
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      },
+      "versions": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "href": "act=edit&versions=1",
+        "icon": "diff.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "title",
+      "fields": [
+        "title"
+      ],
+      "flag": 1,
+      "mode": 1,
+      "panelLayout": "search,filter,limit"
+    }
+  },
+  "palettes": {
+    "__selector__": [
+      "sendViaEmail",
+      "storeValues"
+    ],
+    "default": "{title_legend},title,alias,jumpTo;{config_legend},ajax,allowTags,storeSession;{confirm_legend},confirmation;{email_legend},sendViaEmail;{store_legend:hide},storeValues;{template_legend:hide},customTpl;{expert_legend:hide},method,novalidate,attributes,formID"
+  },
+  "subpalettes": {
+    "sendViaEmail": "mailerTransport,recipient,subject,format,skipEmpty",
+    "storeValues": "targetTable"
+  }
+}

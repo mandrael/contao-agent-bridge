@@ -1,0 +1,120 @@
+{
+  "config": {
+    "backendSearchIgnore": true,
+    "closed": true,
+    "dataContainer": "Contao\\DC_Table",
+    "notCopyable": true,
+    "notEditable": true,
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "action": {
+      "filter": true,
+      "sorting": true,
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "browser": {
+      "search": true,
+      "sorting": true,
+      "sql": "text NULL"
+    },
+    "func": {
+      "filter": true,
+      "search": true,
+      "sorting": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "id": {
+      "flag": 12,
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "page": {
+      "search": true,
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default '0'"
+    },
+    "source": {
+      "filter": true,
+      "sorting": true,
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "text": {
+      "search": true,
+      "sql": "text NULL"
+    },
+    "tstamp": {
+      "filter": true,
+      "flag": 6,
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "uri": {
+      "search": true,
+      "sorting": true,
+      "sql": "varchar(2048) NOT NULL default ''"
+    },
+    "username": {
+      "filter": true,
+      "search": true,
+      "sorting": true,
+      "sql": "varchar(64) NOT NULL default ''"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select",
+        "prefetch": true,
+        "primary": true
+      }
+    },
+    "label": {
+      "fields": [
+        "tstamp",
+        "text"
+      ],
+      "format": "<span class=\"label-date\">[%s]</span> %s",
+      "label_callback": [
+        "tl_log",
+        "colorize"
+      ]
+    },
+    "operations": {
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "text",
+      "fields": [
+        "tstamp",
+        "id"
+      ],
+      "mode": 2,
+      "panelLayout": "search,filter,sort,limit"
+    }
+  }
+}

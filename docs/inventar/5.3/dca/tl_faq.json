@@ -1,0 +1,415 @@
+{
+  "config": {
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "markAsCopy": "question",
+    "ondelete_callback": [
+      [
+        "contao_faq.listener.data_container.faq_search",
+        "onDelete"
+      ],
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "tl_faq",
+        "removeMetaFields"
+      ]
+    ],
+    "ptable": "tl_faq_category",
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "pid,published": "index",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "addEnclosure": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "addImage": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "alias": {
+      "eval": {
+        "doNotCopy": true,
+        "maxlength": 255,
+        "rgxp": "alias",
+        "tl_class": "w50",
+        "unique": true
+      },
+      "inputType": "text",
+      "save_callback": [
+        [
+          "tl_faq",
+          "generateAlias"
+        ],
+        [
+          "contao_faq.listener.data_container.faq_search",
+          "onSaveAlias"
+        ]
+      ],
+      "search": true,
+      "sql": "varchar(255) BINARY NOT NULL default ''"
+    },
+    "alt": {
+      "eval": {
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "answer": {
+      "eval": {
+        "basicEntities": true,
+        "helpwizard": true,
+        "mandatory": true,
+        "rte": "tinyMCE"
+      },
+      "explanation": "insertTags",
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "author": {
+      "default": "closure@var/cache/prod/contao/dca/tl_faq.php:15-15",
+      "eval": {
+        "chosen": true,
+        "doNotCopy": true,
+        "includeBlankOption": true,
+        "mandatory": true,
+        "tl_class": "w50"
+      },
+      "filter": true,
+      "flag": 11,
+      "foreignKey": "tl_user.name",
+      "inputType": "select",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "search": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "caption": {
+      "eval": {
+        "allowHtml": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "description": {
+      "eval": {
+        "decodeEntities": true,
+        "style": "height:60px",
+        "tl_class": "clr"
+      },
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "enclosure": {
+      "eval": {
+        "extensions": "jpg,jpeg,gif,png,svg,svgz,webp,avif,heic,jxl,odt,ods,odp,odg,ott,ots,otp,otg,pdf,doc,docx,dot,dotx,xls,xlsx,xlt,xltx,ppt,pptx,pot,potx,mp3,mp4,m4a,m4v,webm,ogg,ogv,wma,wmv,ram,rm,mov,zip,rar,7z,md,ics",
+        "fieldType": "checkbox",
+        "filesOnly": true,
+        "isDownloads": true,
+        "isSortable": true,
+        "mandatory": true,
+        "multiple": true
+      },
+      "inputType": "fileTree",
+      "sql": "blob NULL"
+    },
+    "floating": {
+      "eval": {
+        "cols": 4,
+        "tl_class": "w50"
+      },
+      "inputType": "radioTable",
+      "options": [
+        "above",
+        "left",
+        "right",
+        "below"
+      ],
+      "sql": "varchar(12) NOT NULL default 'above'"
+    },
+    "fullsize": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "imageTitle": {
+      "eval": {
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "imageUrl": {
+      "eval": {
+        "dcaPicker": true,
+        "decodeEntities": true,
+        "maxlength": 2048,
+        "rgxp": "url",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(2048) NOT NULL default ''"
+    },
+    "noComments": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "overwriteMeta": {
+      "eval": {
+        "submitOnChange": true,
+        "tl_class": "w50 clr"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "pageTitle": {
+      "eval": {
+        "decodeEntities": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "pid": {
+      "foreignKey": "tl_faq_category.title",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "published": {
+      "eval": {
+        "doNotCopy": true
+      },
+      "filter": true,
+      "flag": 2,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      },
+      "toggle": true
+    },
+    "question": {
+      "eval": {
+        "basicEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "long"
+      },
+      "flag": 1,
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "robots": {
+      "eval": {
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "index,follow",
+        "index,nofollow",
+        "noindex,follow",
+        "noindex,nofollow"
+      ],
+      "save_callback": [
+        [
+          "contao_faq.listener.data_container.faq_search",
+          "onSaveRobots"
+        ]
+      ],
+      "search": true,
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "serpPreview": {
+      "eval": {
+        "descriptionFields": [
+          "description",
+          "answer"
+        ],
+        "titleFields": [
+          "pageTitle",
+          "question"
+        ]
+      },
+      "inputType": "serpPreview",
+      "sql": null
+    },
+    "singleSRC": {
+      "eval": {
+        "extensions": "%contao.image.valid_extensions%",
+        "fieldType": "radio",
+        "filesOnly": true,
+        "mandatory": true
+      },
+      "inputType": "fileTree",
+      "sql": "binary(16) NULL"
+    },
+    "size": {
+      "eval": {
+        "helpwizard": true,
+        "includeBlankOption": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w50 clr"
+      },
+      "inputType": "imageSize",
+      "options_callback": [
+        "contao.listener.image_size_options",
+        "__invoke"
+      ],
+      "sql": {
+        "customSchemaOptions": {
+          "collation": "ascii_bin"
+        },
+        "default": "",
+        "length": 255,
+        "type": "string"
+      }
+    },
+    "sorting": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      },
+      "toggleNodes": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108",
+        "showOnSelect": true
+      }
+    },
+    "operations": {
+      "copy": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=paste&amp;mode=copy",
+        "icon": "copy.svg"
+      },
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      },
+      "toggle": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256",
+        "href": "act=toggle&amp;field=published",
+        "icon": "visible.svg",
+        "showInHeader": false
+      }
+    },
+    "sorting": {
+      "child_record_callback": [
+        "tl_faq",
+        "listQuestions"
+      ],
+      "defaultSearchField": "question",
+      "fields": [
+        "sorting"
+      ],
+      "headerFields": [
+        "title",
+        "headline",
+        "jumpTo",
+        "tstamp",
+        "allowComments"
+      ],
+      "limitHeight": 160,
+      "mode": 4,
+      "panelLayout": "filter;search,limit",
+      "renderAsGrid": true
+    }
+  },
+  "palettes": {
+    "__selector__": [
+      "addImage",
+      "addEnclosure",
+      "overwriteMeta"
+    ],
+    "default": "{title_legend},question,alias,author;{meta_legend},pageTitle,robots,description,serpPreview;{answer_legend},answer;{image_legend},addImage;{enclosure_legend:hide},addEnclosure;{expert_legend:hide},noComments;{publish_legend},published"
+  },
+  "subpalettes": {
+    "addEnclosure": "enclosure",
+    "addImage": "singleSRC,fullsize,size,floating,overwriteMeta",
+    "overwriteMeta": "alt,imageTitle,imageUrl,caption"
+  }
+}

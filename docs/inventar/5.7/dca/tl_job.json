@@ -1,0 +1,177 @@
+{
+  "config": {
+    "backendSearchIgnore": true,
+    "closed": true,
+    "ctable": [
+      "tl_job"
+    ],
+    "dataContainer": "Contao\\DC_Table",
+    "doNotDeleteRecords": true,
+    "notCopyable": true,
+    "notEditable": true,
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ],
+      [
+        "contao.listener.data_container.jobs",
+        "onDeleteCallback"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "contao.listener.data_container.jobs",
+        "onLoadCallback"
+      ]
+    ],
+    "permissions": [],
+    "ptable": "tl_job",
+    "sql": {
+      "keys": {
+        "createdAt": "index",
+        "id": "primary",
+        "pid,owner,public,status,tstamp": "index",
+        "uuid": "index"
+      }
+    }
+  },
+  "fields": {
+    "attachments": [],
+    "createdAt": {
+      "flag": 6,
+      "sql": {
+        "default": 0,
+        "type": "integer",
+        "unsigned": true
+      }
+    },
+    "id": {
+      "sql": {
+        "autoincrement": true,
+        "type": "integer",
+        "unsigned": true
+      }
+    },
+    "jobData": {
+      "sql": {
+        "notnull": false,
+        "type": "text"
+      }
+    },
+    "owner": {
+      "foreignKey": "tl_user.name",
+      "sql": {
+        "default": 0,
+        "type": "integer",
+        "unsigned": true
+      }
+    },
+    "pid": {
+      "sql": {
+        "default": 0,
+        "type": "integer",
+        "unsigned": true
+      }
+    },
+    "progress": [],
+    "public": {
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "status": {
+      "enum": "Contao\\CoreBundle\\Job\\Status",
+      "inputType": "select",
+      "options_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/EnumOptionsListener.php:56-59",
+      "sql": {
+        "length": 255,
+        "notnull": true,
+        "type": "string"
+      }
+    },
+    "tstamp": {
+      "sql": {
+        "default": 0,
+        "type": "integer",
+        "unsigned": true
+      }
+    },
+    "type": {
+      "inputType": "select",
+      "sql": {
+        "length": 255,
+        "notnull": true,
+        "type": "string"
+      }
+    },
+    "uuid": {
+      "sql": {
+        "default": "",
+        "length": 36,
+        "type": "string"
+      }
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select",
+        "prefetch": true,
+        "primary": true
+      }
+    },
+    "label": {
+      "fields": [
+        "createdAt",
+        "type",
+        "progress",
+        "status",
+        "owner",
+        "attachments"
+      ],
+      "label_callback": [
+        "contao.listener.data_container.jobs",
+        "onLabelCallback"
+      ],
+      "showColumns": true
+    },
+    "operations": {
+      "children": {
+        "attributes": "data-contao--deeplink-target=\"secondary\"",
+        "button_callback": [
+          "contao.listener.data_container.jobs",
+          "onChildrenCallback"
+        ],
+        "href": "table=tl_job&amp;ptable=tl_job",
+        "icon": "children.svg",
+        "prefetch": true,
+        "primary": true
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      }
+    },
+    "sorting": {
+      "fields": [
+        "createdAt"
+      ],
+      "headerFields": [
+        "createdAt",
+        "type",
+        "uuid",
+        "status",
+        "owner"
+      ],
+      "mode": 1,
+      "panelLayout": "filter,limit"
+    }
+  }
+}

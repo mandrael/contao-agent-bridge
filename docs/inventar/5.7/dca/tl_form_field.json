@@ -1,0 +1,635 @@
+{
+  "config": {
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "markAsCopy": "label",
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "tl_form_field",
+        "filterFormFields"
+      ]
+    ],
+    "permissions": [
+      "create",
+      "update",
+      "delete"
+    ],
+    "ptable": "tl_form",
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "pid,invisible": "index",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "accesskey": {
+      "backendSearch": false,
+      "eval": {
+        "maxlength": 1,
+        "rgxp": "alnum",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "char(1) NOT NULL default ''"
+    },
+    "altchaAuto": {
+      "eval": {
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "onfocus",
+        "onsubmit"
+      ],
+      "sql": "varchar(12) NOT NULL default ''"
+    },
+    "altchaFloating": {
+      "eval": {
+        "tl_class": "w16"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "altchaHideFooter": {
+      "eval": {
+        "tl_class": "w16"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "altchaHideLogo": {
+      "eval": {
+        "tl_class": "w16"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "autocomplete": {
+      "eval": {
+        "helpwizard": true,
+        "maxlength": 255,
+        "tl_class": "w25"
+      },
+      "explanation": "autocomplete",
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "class": {
+      "eval": {
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "customRgxp": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50 clr"
+      },
+      "inputType": "text",
+      "save_callback": [
+        [
+          "contao.listener.data_container.validate_custom_rgxp",
+          "__invoke"
+        ]
+      ],
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "customTpl": {
+      "eval": {
+        "chosen": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "contao.listener.data_container.template_options",
+        "__invoke"
+      ],
+      "sql": "varchar(64) NOT NULL default ''"
+    },
+    "doNotOverwrite": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "errorMsg": {
+      "eval": {
+        "basicEntities": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "extensions": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "rgxp": "extnd",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "save_callback": [
+        [
+          "tl_form_field",
+          "checkExtensions"
+        ]
+      ],
+      "sql": "varchar(255) NOT NULL default 'jpg,jpeg,gif,png,pdf,doc,docx,xls,xlsx,ppt,pptx'"
+    },
+    "fSize": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "help": {
+      "eval": {
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "html": {
+      "eval": {
+        "allowHtml": true,
+        "basicEntities": true,
+        "class": "monospace",
+        "mandatory": true,
+        "rte": "ace|html"
+      },
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "imageSubmit": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "invisible": {
+      "filter": true,
+      "inputType": "checkbox",
+      "reverseToggle": true,
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "label": {
+      "eval": {
+        "basicEntities": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "mSize": {
+      "eval": {
+        "rgxp": "natural"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "mandatory": {
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "maxImageHeight": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "maxImageWidth": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "maxlength": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "maxval": {
+      "eval": {
+        "rgxp": "digit",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "sql": "varchar(10) NOT NULL default ''"
+    },
+    "minlength": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "minval": {
+      "eval": {
+        "rgxp": "digit",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "sql": "varchar(10) NOT NULL default ''"
+    },
+    "multiple": {
+      "eval": {
+        "submitOnChange": true,
+        "tl_class": "clr"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "multipleFiles": {
+      "eval": {
+        "tl_class": "w25"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "name": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 64,
+        "rgxp": "fieldname",
+        "spaceToUnderscore": true,
+        "tl_class": "w50 clr"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(64) NOT NULL default ''"
+    },
+    "options": {
+      "eval": {
+        "allowHtml": true,
+        "basicEntities": true,
+        "mandatory": true
+      },
+      "inputType": "optionWizard",
+      "sql": "blob NULL",
+      "xlabel": [
+        [
+          "tl_form_field",
+          "optionImportWizard"
+        ]
+      ]
+    },
+    "pid": {
+      "foreignKey": "tl_form.title",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "placeholder": {
+      "eval": {
+        "basicEntities": true,
+        "decodeEntities": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "rgxp": {
+      "eval": {
+        "helpwizard": true,
+        "includeBlankOption": true,
+        "submitOnChange": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "digit",
+        "alpha",
+        "alnum",
+        "extnd",
+        "date",
+        "time",
+        "datim",
+        "phone",
+        "email",
+        "url",
+        "httpurl",
+        "custom"
+      ],
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "singleSRC": {
+      "eval": {
+        "fieldType": "radio",
+        "filesOnly": true,
+        "mandatory": true,
+        "tl_class": "clr"
+      },
+      "inputType": "fileTree",
+      "sql": "binary(16) NULL"
+    },
+    "size": {
+      "eval": {
+        "mandatory": true,
+        "multiple": true,
+        "rgxp": "natural",
+        "size": 2,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "varchar(255) NOT NULL default 'a:2:{i:0;i:4;i:1;i:40;}'"
+    },
+    "slabel": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50 clr"
+      },
+      "inputType": "text",
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "sorting": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "step": {
+      "eval": {
+        "rgxp": "digit",
+        "tl_class": "w25"
+      },
+      "inputType": "text",
+      "sql": "varchar(10) NOT NULL default ''"
+    },
+    "storeFile": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "text": {
+      "eval": {
+        "basicEntities": true,
+        "helpwizard": true,
+        "rte": "tinyMCE"
+      },
+      "explanation": "insertTags",
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "type": {
+      "eval": {
+        "chosen": true,
+        "helpwizard": true,
+        "submitOnChange": true,
+        "tl_class": "w50"
+      },
+      "filter": true,
+      "inputType": "select",
+      "options_callback": [
+        "tl_form_field",
+        "getFields"
+      ],
+      "sql": {
+        "default": "text",
+        "length": 64,
+        "name": "type",
+        "type": "string"
+      }
+    },
+    "uploadFolder": {
+      "eval": {
+        "fieldType": "radio",
+        "tl_class": "clr"
+      },
+      "inputType": "fileTree",
+      "sql": "binary(16) NULL"
+    },
+    "useHomeDir": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "value": {
+      "eval": {
+        "basicEntities": true,
+        "decodeEntities": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select",
+        "prefetch": true,
+        "primary": true
+      },
+      "toggleNodes": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115",
+        "listAttributes": " style=\"display:none\"",
+        "primary": true,
+        "showOnSelect": true
+      }
+    },
+    "label": {
+      "fields": [
+        "type",
+        "name"
+      ],
+      "format": "%s (%s)",
+      "label_callback": [
+        "tl_form_field",
+        "listFormFields"
+      ]
+    },
+    "operations": {
+      "copy": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=paste&amp;mode=copy",
+        "icon": "copy.svg",
+        "method": "POST"
+      },
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg",
+        "method": "POST"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "edit": {
+        "attributes": "data-contao--deeplink-target=\"primary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=edit",
+        "icon": "edit.svg",
+        "prefetch": true,
+        "primary": true,
+        "showInHeader": true
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      },
+      "toggle": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "href": "act=toggle&amp;field=invisible",
+        "icon": "visible.svg",
+        "primary": true,
+        "showInHeader": false
+      },
+      "versions": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "href": "act=edit&versions=1",
+        "icon": "diff.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "label",
+      "fields": [
+        "sorting"
+      ],
+      "headerFields": [
+        "title",
+        "tstamp",
+        "formID",
+        "storeValues",
+        "sendViaEmail",
+        "recipient",
+        "subject"
+      ],
+      "limitHeight": 104,
+      "mode": 4,
+      "panelLayout": "search,filter,limit",
+      "renderAsGrid": true
+    }
+  },
+  "palettes": {
+    "__selector__": [
+      "type",
+      "multiple",
+      "storeFile",
+      "imageSubmit",
+      "rgxp"
+    ],
+    "altcha": "{type_legend},type,name,label;{fconfig_legend},altchaAuto,altchaHideLogo,altchaHideFooter,altchaFloating;{expert_legend:hide},class;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "captcha": "{type_legend},type,label;{fconfig_legend},placeholder;{expert_legend:hide},class,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "checkbox": "{type_legend},type,name,label;{fconfig_legend},mandatory,help;{options_legend},options;{expert_legend:hide},class;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "default": "{type_legend},type",
+    "explanation": "{type_legend},type;{text_legend},text;{expert_legend:hide},class;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "fieldsetStart": "{type_legend},type;{fconfig_legend},label;{expert_legend:hide},class;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "fieldsetStop": "{type_legend},type;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "hidden": "{type_legend},type,name,value;{fconfig_legend},mandatory,rgxp;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "hiddencustom": "{type_legend},type,name,value;{fconfig_legend},mandatory,rgxp,customRgxp;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "html": "{type_legend},type;{text_legend},html;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "password": "{type_legend},type,name,label;{fconfig_legend},mandatory,placeholder,help;{rgxp_legend},rgxp;{expert_legend:hide},class,minlength,maxlength,autocomplete,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "passwordcustom": "{type_legend},type,name,label;{fconfig_legend},mandatory,placeholder,help;{rgxp_legend},rgxp,customRgxp,errorMsg;{expert_legend:hide},class,minlength,maxlength,autocomplete,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "radio": "{type_legend},type,name,label;{fconfig_legend},mandatory,help;{options_legend},options;{expert_legend:hide},class;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "range": "{type_legend},type,name,label;{fconfig_legend},mandatory,help;{expert_legend:hide},class,value,minval,maxval,step,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "select": "{type_legend},type,name,label;{fconfig_legend},mandatory,multiple,help;{options_legend},options;{expert_legend:hide},class,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "submit": "{type_legend},type,slabel;{image_legend:hide},imageSubmit;{expert_legend:hide},class,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "text": "{type_legend},type,name,label;{fconfig_legend},mandatory,placeholder,help;{rgxp_legend},rgxp;{expert_legend:hide},class,value,minlength,maxlength,autocomplete,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "textarea": "{type_legend},type,name,label;{fconfig_legend},mandatory,placeholder,help;{rgxp_legend},rgxp;{size_legend},size;{expert_legend:hide},class,value,minlength,maxlength,autocomplete,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "textareacustom": "{type_legend},type,name,label;{fconfig_legend},mandatory,placeholder,help;{rgxp_legend},rgxp,customRgxp,errorMsg;{size_legend},size;{expert_legend:hide},class,value,minlength,maxlength,autocomplete,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "textcustom": "{type_legend},type,name,label;{fconfig_legend},mandatory,placeholder,help;{rgxp_legend},rgxp,customRgxp,errorMsg;{expert_legend:hide},class,value,minlength,maxlength,autocomplete,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "textdigit": "{type_legend},type,name,label;{fconfig_legend},mandatory,placeholder,help;{rgxp_legend},rgxp;{expert_legend:hide},class,value,minval,maxval,step,autocomplete,accesskey;{template_legend:hide},customTpl;{invisible_legend:hide},invisible",
+    "upload": "{type_legend},type,name,label;{fconfig_legend},mandatory,extensions,maxlength,multipleFiles,maxImageWidth,maxImageHeight,help;{store_legend:hide},storeFile;{expert_legend:hide},class,accesskey,fSize;{template_legend:hide},customTpl;{invisible_legend:hide},invisible"
+  },
+  "subpalettes": {
+    "imageSubmit": "singleSRC",
+    "multiple": "mSize",
+    "storeFile": "uploadFolder,useHomeDir,doNotOverwrite"
+  }
+}

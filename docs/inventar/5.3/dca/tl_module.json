@@ -1,0 +1,1398 @@
+{
+  "config": {
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "markAsCopy": "name",
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "tl_module",
+        "addCustomLayoutSectionReferences"
+      ],
+      [
+        "contao.listener.data_container.frontend_module_permissions",
+        "setDefaultType"
+      ]
+    ],
+    "ptable": "tl_theme",
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "autologin": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "cal_calendar": {
+      "eval": {
+        "mandatory": true,
+        "multiple": true
+      },
+      "inputType": "checkbox",
+      "options_callback": [
+        "tl_module_calendar",
+        "getCalendars"
+      ],
+      "relation": {
+        "load": "lazy",
+        "table": "tl_calendar",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "cal_ctemplate": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:350-352",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "cal_featured": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "all_items",
+        "featured",
+        "unfeatured"
+      ],
+      "sql": "varchar(16) COLLATE ascii_bin NOT NULL default 'all_items'"
+    },
+    "cal_format": {
+      "eval": {
+        "submitOnChange": true,
+        "tl_class": "w50 clr"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "tl_module_calendar",
+        "getFormats"
+      ],
+      "sql": "varchar(32) COLLATE ascii_bin NOT NULL default 'cal_month'"
+    },
+    "cal_hideRunning": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "cal_ignoreDynamic": {
+      "eval": {
+        "tl_class": "clr w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "cal_keepCanonical": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "cal_limit": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "cal_noSpan": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "cal_order": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "ascending",
+        "descending"
+      ],
+      "sql": "varchar(16) COLLATE ascii_bin NOT NULL default 'ascending'"
+    },
+    "cal_readerModule": {
+      "eval": {
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "tl_module_calendar",
+        "getReaderModules"
+      ],
+      "relation": {
+        "load": "lazy",
+        "table": "tl_module",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "cal_showQuantity": {
+      "eval": {
+        "tl_class": "w50 m12"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "cal_startDay": {
+      "eval": {
+        "tl_class": "w50 clr"
+      },
+      "inputType": "select",
+      "options": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "sql": "smallint(5) unsigned NOT NULL default 1"
+    },
+    "cal_template": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:347-349",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "com_bbcode": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "com_disableCaptcha": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "com_moderate": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "com_order": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "ascending",
+        "descending"
+      ],
+      "sql": "varchar(16) COLLATE ascii_bin NOT NULL default 'ascending'"
+    },
+    "com_requireLogin": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "com_template": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:479-481",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "contextLength": {
+      "eval": {
+        "multiple": true,
+        "placeholder": [
+          48,
+          360
+        ],
+        "rgxp": "natural",
+        "size": 2,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "cssID": {
+      "eval": {
+        "multiple": true,
+        "size": 2,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "customLabel": {
+      "eval": {
+        "maxlength": 64,
+        "rgxp": "extnd",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "varchar(64) NOT NULL default ''"
+    },
+    "customTpl": {
+      "eval": {
+        "chosen": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "contao.listener.data_container.template_options",
+        "__invoke"
+      ],
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "data": {
+      "inputType": "keyValueWizard",
+      "sql": "text NULL"
+    },
+    "defineRoot": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "disableCaptcha": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "editable": {
+      "eval": {
+        "multiple": true
+      },
+      "inputType": "checkboxWizard",
+      "options_callback": [
+        "tl_module",
+        "getEditableMemberProperties"
+      ],
+      "sql": "blob NULL"
+    },
+    "faq_categories": {
+      "eval": {
+        "mandatory": true,
+        "multiple": true
+      },
+      "foreignKey": "tl_faq_category.title",
+      "inputType": "checkboxWizard",
+      "relation": {
+        "load": "lazy",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "faq_readerModule": {
+      "eval": {
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "tl_module_faq",
+        "getReaderModules"
+      ],
+      "relation": {
+        "load": "lazy",
+        "table": "tl_module",
+        "type": "hasMany"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "form": {
+      "eval": {
+        "chosen": true,
+        "tl_class": "w50 wizard"
+      },
+      "foreignKey": "tl_form.title",
+      "inputType": "select",
+      "options_callback": [
+        "tl_module",
+        "getForms"
+      ],
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "fullsize": {
+      "eval": {
+        "tl_class": "w50 m12"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "fuzzy": {
+      "eval": {
+        "tl_class": "w50 m12"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "groups": {
+      "eval": {
+        "mandatory": true,
+        "multiple": true
+      },
+      "foreignKey": "tl_member_group.name",
+      "inputType": "checkbox",
+      "options_callback": [
+        "contao.listener.data_container.member_groups",
+        "__invoke"
+      ],
+      "relation": {
+        "load": "lazy",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "hardLimit": {
+      "eval": {
+        "tl_class": "w25 clr"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "headline": {
+      "eval": {
+        "maxlength": 200,
+        "tl_class": "w50 clr"
+      },
+      "inputType": "inputUnit",
+      "options": [
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6"
+      ],
+      "search": true,
+      "sql": "varchar(255) NOT NULL default 'a:2:{s:5:\"value\";s:0:\"\";s:4:\"unit\";s:2:\"h2\";}'"
+    },
+    "html": {
+      "eval": {
+        "allowHtml": true,
+        "class": "monospace",
+        "helpwizard": true,
+        "rte": "ace|html"
+      },
+      "explanation": "insertTags",
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "imgSize": {
+      "eval": {
+        "helpwizard": true,
+        "includeBlankOption": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "imageSize",
+      "options_callback": [
+        "contao.listener.image_size_options",
+        "__invoke"
+      ],
+      "sql": {
+        "customSchemaOptions": {
+          "collation": "ascii_bin"
+        },
+        "default": "",
+        "length": 255,
+        "type": "string"
+      }
+    },
+    "inColumn": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "tl_module",
+        "getLayoutSections"
+      ],
+      "sql": "varchar(32) COLLATE ascii_bin NOT NULL default 'main'"
+    },
+    "jumpTo": {
+      "eval": {
+        "fieldType": "radio"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "levelOffset": {
+      "eval": {
+        "maxlength": 5,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "list_fields": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "tinytext NULL"
+    },
+    "list_info": {
+      "eval": {
+        "decodeEntities": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "tinytext NULL"
+    },
+    "list_info_layout": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:300-302",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "list_info_where": {
+      "eval": {
+        "maxlength": 255,
+        "preserveTags": true,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "tinytext NULL"
+    },
+    "list_layout": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:297-299",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "list_search": {
+      "eval": {
+        "decodeEntities": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "tinytext NULL"
+    },
+    "list_sort": {
+      "eval": {
+        "decodeEntities": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "tinytext NULL"
+    },
+    "list_table": {
+      "eval": {
+        "chosen": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "tl_module_listing",
+        "getAllTables"
+      ],
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "list_where": {
+      "eval": {
+        "maxlength": 255,
+        "preserveTags": true,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "tinytext NULL"
+    },
+    "loadFirst": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "memberTpl": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:16-18",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "minKeywordLength": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 4"
+    },
+    "multiSRC": {
+      "eval": {
+        "fieldType": "checkbox",
+        "files": true,
+        "isSortable": true,
+        "mandatory": true,
+        "multiple": true
+      },
+      "inputType": "fileTree",
+      "load_callback": [
+        [
+          "tl_module",
+          "setMultiSrcFlags"
+        ]
+      ],
+      "sql": "blob NULL"
+    },
+    "name": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "flag": 1,
+      "inputType": "text",
+      "search": true,
+      "sorting": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "navigationTpl": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:14-16",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "news_archives": {
+      "eval": {
+        "mandatory": true,
+        "multiple": true
+      },
+      "inputType": "checkbox",
+      "options_callback": [
+        "tl_module_news",
+        "getNewsArchives"
+      ],
+      "relation": {
+        "load": "lazy",
+        "table": "tl_news_archive",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "news_featured": {
+      "eval": {
+        "tl_class": "w50 clr"
+      },
+      "inputType": "select",
+      "options": [
+        "all_items",
+        "featured",
+        "unfeatured",
+        "featured_first"
+      ],
+      "sql": "varchar(16) COLLATE ascii_bin NOT NULL default 'all_items'"
+    },
+    "news_format": {
+      "eval": {
+        "submitOnChange": true,
+        "tl_class": "w50 clr"
+      },
+      "inputType": "select",
+      "options": [
+        "news_day",
+        "news_month",
+        "news_year"
+      ],
+      "sql": "varchar(32) COLLATE ascii_bin NOT NULL default 'news_month'"
+    },
+    "news_jumpToCurrent": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "hide_module",
+        "show_current",
+        "all_items"
+      ],
+      "sql": "varchar(16) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "news_keepCanonical": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "news_order": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "tl_module_news",
+        "getSortingOptions"
+      ],
+      "sql": "varchar(32) COLLATE ascii_bin NOT NULL default 'order_date_desc'"
+    },
+    "news_readerModule": {
+      "eval": {
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "tl_module_news",
+        "getReaderModules"
+      ],
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "news_showQuantity": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "news_startDay": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "news_template": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:219-221",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "newsletters": {
+      "eval": {
+        "multiple": true
+      },
+      "foreignKey": "tl_newsletter_channel.title",
+      "inputType": "checkbox",
+      "relation": {
+        "load": "lazy",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "nl_channels": {
+      "eval": {
+        "mandatory": true,
+        "multiple": true
+      },
+      "inputType": "checkbox",
+      "options_callback": [
+        "tl_module_newsletter",
+        "getChannels"
+      ],
+      "relation": {
+        "load": "lazy",
+        "table": "tl_newsletter_channel",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "nl_hideChannels": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "nl_subscribe": {
+      "default": null,
+      "eval": {
+        "decodeEntities": true,
+        "style": "height:120px"
+      },
+      "inputType": "textarea",
+      "sql": "text NULL"
+    },
+    "nl_template": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:429-431",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "nl_text": {
+      "eval": {
+        "basicEntities": true,
+        "helpwizard": true,
+        "rte": "tinyMCE"
+      },
+      "explanation": "insertTags",
+      "inputType": "textarea",
+      "sql": "text NULL"
+    },
+    "nl_unsubscribe": {
+      "default": null,
+      "eval": {
+        "decodeEntities": true,
+        "style": "height:120px"
+      },
+      "inputType": "textarea",
+      "sql": "text NULL"
+    },
+    "numberOfItems": {
+      "eval": {
+        "mandatory": true,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 3"
+    },
+    "overviewPage": {
+      "eval": {
+        "fieldType": "radio",
+        "tl_class": "clr"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "pages": {
+      "eval": {
+        "fieldType": "checkbox",
+        "isSortable": true,
+        "mandatory": true,
+        "multiple": true
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "load_callback": [
+        [
+          "tl_module",
+          "setPagesFlags"
+        ]
+      ],
+      "relation": {
+        "load": "lazy",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "perPage": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "pid": {
+      "foreignKey": "tl_theme.name",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "protected": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "pwResetPage": {
+      "eval": {
+        "fieldType": "radio"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "queryType": {
+      "eval": {
+        "helpwizard": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "and",
+        "or"
+      ],
+      "sql": "varchar(8) COLLATE ascii_bin NOT NULL default 'and'"
+    },
+    "redirectBack": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "reg_activate": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "reg_allowLogin": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "reg_assignDir": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "reg_close": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "close_deactivate",
+        "close_delete"
+      ],
+      "sql": "varchar(32) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "reg_deleteDir": {
+      "eval": {
+        "tl_class": "w50 m12"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "reg_groups": {
+      "eval": {
+        "multiple": true
+      },
+      "foreignKey": "tl_member_group.name",
+      "inputType": "checkbox",
+      "relation": {
+        "load": "lazy",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "reg_homeDir": {
+      "eval": {
+        "fieldType": "radio",
+        "tl_class": "clr"
+      },
+      "inputType": "fileTree",
+      "sql": "binary(16) NULL"
+    },
+    "reg_jumpTo": {
+      "eval": {
+        "fieldType": "radio"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "reg_password": {
+      "default": null,
+      "eval": {
+        "decodeEntities": true,
+        "style": "height:120px"
+      },
+      "inputType": "textarea",
+      "sql": "text NULL"
+    },
+    "reg_skipName": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "reg_text": {
+      "default": null,
+      "eval": {
+        "decodeEntities": true,
+        "style": "height:120px"
+      },
+      "inputType": "textarea",
+      "sql": "text NULL"
+    },
+    "reqFullAuth": {
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "rootPage": {
+      "eval": {
+        "fieldType": "radio",
+        "tl_class": "clr"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "rootPageDependentModules": {
+      "eval": {
+        "includeBlankOption": true,
+        "submitOnChange": true,
+        "tl_class": "w50"
+      },
+      "inputType": "rootPageDependentSelect",
+      "options_callback": [
+        "contao.listener.widget.root_page_dependent_select",
+        "optionsCallback"
+      ],
+      "save_callback": [
+        [
+          "contao.listener.widget.root_page_dependent_select",
+          "saveCallback"
+        ]
+      ],
+      "sql": "blob NULL",
+      "wizard": [
+        [
+          "contao.listener.widget.root_page_dependent_select",
+          "wizardCallback"
+        ]
+      ]
+    },
+    "rss_cache": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        0,
+        5,
+        15,
+        30,
+        60,
+        300,
+        900,
+        1800,
+        3600,
+        10800,
+        21600,
+        43200,
+        86400
+      ],
+      "sql": "int(10) unsigned NOT NULL default 3600"
+    },
+    "rss_feed": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "style": "height:60px"
+      },
+      "inputType": "textarea",
+      "sql": "text NULL"
+    },
+    "rss_template": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:20-22",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "searchTpl": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_module.php:18-20",
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "searchType": {
+      "eval": {
+        "helpwizard": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "simple",
+        "advanced"
+      ],
+      "sql": "varchar(16) COLLATE ascii_bin NOT NULL default 'simple'"
+    },
+    "showHidden": {
+      "eval": {
+        "tl_class": "w25"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "showLevel": {
+      "eval": {
+        "maxlength": 5,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "showProtected": {
+      "eval": {
+        "tl_class": "w25"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "singleSRC": {
+      "eval": {
+        "fieldType": "radio",
+        "filesOnly": true,
+        "mandatory": true,
+        "tl_class": "clr"
+      },
+      "inputType": "fileTree",
+      "sql": "binary(16) NULL"
+    },
+    "skipFirst": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "type": {
+      "eval": {
+        "chosen": true,
+        "helpwizard": true,
+        "submitOnChange": true,
+        "tl_class": "w50"
+      },
+      "filter": true,
+      "flag": 11,
+      "inputType": "select",
+      "options_callback": [
+        "tl_module",
+        "getModules"
+      ],
+      "save_callback": [
+        [
+          "contao.listener.data_container.reset_custom_template",
+          "__invoke"
+        ]
+      ],
+      "sorting": true,
+      "sql": "varchar(64) COLLATE ascii_bin NOT NULL default 'navigation'"
+    },
+    "unfilteredHtml": {
+      "eval": {
+        "class": "monospace",
+        "helpwizard": true,
+        "rte": "ace|html",
+        "useRawRequestData": true
+      },
+      "explanation": "insertTags",
+      "inputType": "textarea",
+      "search": true,
+      "sql": "mediumtext NULL"
+    },
+    "useCaption": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      }
+    },
+    "label": {
+      "group_callback": [
+        "tl_module",
+        "getGroupHeader"
+      ]
+    },
+    "operations": {
+      "copy": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=paste&amp;mode=copy",
+        "icon": "copy.svg"
+      },
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      }
+    },
+    "sorting": {
+      "child_record_callback": [
+        "tl_module",
+        "listModule"
+      ],
+      "defaultSearchField": "name",
+      "fields": [
+        "name"
+      ],
+      "headerFields": [
+        "name",
+        "author",
+        "tstamp"
+      ],
+      "mode": 4,
+      "panelLayout": "filter;sort,search,limit"
+    }
+  },
+  "palettes": {
+    "__selector__": [
+      "type",
+      "defineRoot",
+      "protected",
+      "reg_assignDir",
+      "reg_activate",
+      "news_format",
+      "cal_format"
+    ],
+    "articlelist": "{title_legend},name,headline,type;{config_legend},skipFirst,inColumn;{reference_legend:hide},defineRoot;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "articlenav": "{title_legend},name,headline,type;{config_legend},loadFirst;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "booknav": "{title_legend},name,headline,type;{nav_legend},showProtected,showHidden;{reference_legend:hide},rootPage;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "breadcrumb": "{title_legend},name,headline,type;{nav_legend},showHidden;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "calendar": "{title_legend},name,headline,type;{config_legend},cal_calendar,cal_noSpan,cal_startDay,cal_featured;{redirect_legend},jumpTo;{template_legend:hide},cal_ctemplate,customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "changePassword": "{title_legend},name,headline,type;{redirect_legend},jumpTo;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "closeAccount": "{title_legend},name,headline,type;{config_legend},reg_close,reg_deleteDir;{redirect_legend},jumpTo;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "comments": "{title_legend},name,headline,type;{comment_legend},com_order,perPage,com_moderate,com_bbcode,com_protected,com_requireLogin,com_disableCaptcha;{template_legend:hide},com_template,customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "customnav": "{title_legend},name,headline,type;{nav_legend},pages,showProtected;{template_legend:hide},customTpl,navigationTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "default": "{title_legend},name,type",
+    "eventlist": "{title_legend},name,headline,type;{config_legend},cal_calendar,cal_noSpan,cal_format,cal_featured,cal_order,cal_readerModule,cal_limit,perPage,cal_ignoreDynamic,cal_hideRunning;{template_legend:hide},cal_template,customTpl;{image_legend:hide},imgSize;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "eventmenu": "{title_legend},name,headline,type;{config_legend},cal_calendar,cal_noSpan,cal_format,cal_featured,cal_order,cal_showQuantity;{redirect_legend},jumpTo;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "eventmenucal_day": "{title_legend},name,headline,type;{config_legend},cal_calendar,cal_noSpan,cal_format,cal_featured,cal_startDay,cal_showQuantity;{redirect_legend},jumpTo;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "eventreader": "{title_legend},name,headline,type;{config_legend},cal_calendar,cal_hideRunning,cal_keepCanonical;{cal_overview_legend},overviewPage,customLabel;{template_legend:hide},cal_template,customTpl;{image_legend},imgSize;{comment_legend:hide},com_template;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "faqlist": "{title_legend},name,headline,type;{config_legend},faq_categories,faq_readerModule;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "faqpage": "{title_legend},name,headline,type;{config_legend},faq_categories;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "faqreader": "{title_legend},name,headline,type;{config_legend},faq_categories,overviewPage,customLabel;{template_legend:hide},customTpl;{comment_legend:hide},com_template;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "feed_reader": "{title_legend},name,headline,type;{config_legend},rss_feed,numberOfItems,perPage,skipFirst,rss_cache;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "form": "{title_legend},name,headline,type;{include_legend},form;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "html": "{title_legend},name,type;{html_legend},html;{template_legend:hide},customTpl;{protected_legend:hide},protected",
+    "listing": "{title_legend},name,headline,type;{config_legend},list_table,list_fields,list_where,list_search,list_sort,perPage,list_info,list_info_where;{template_legend:hide},list_layout,list_info_layout;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "login": "{title_legend},name,headline,type;{config_legend},autologin,pwResetPage;{redirect_legend},jumpTo,redirectBack;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "logout": "{title_legend},name,type;{redirect_legend},jumpTo,redirectBack;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "lostPassword": "{title_legend},name,headline,type;{config_legend},reg_skipName,disableCaptcha;{redirect_legend},jumpTo;{email_legend:hide},reg_jumpTo,reg_password;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "navigation": "{title_legend},name,headline,type;{nav_legend},levelOffset,showLevel,hardLimit,showProtected,showHidden;{reference_legend:hide},defineRoot;{template_legend:hide},customTpl,navigationTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "newsarchive": "{title_legend},name,headline,type;{config_legend},news_archives,news_readerModule,news_format,news_order,news_jumpToCurrent,perPage;{template_legend:hide},news_template,customTpl;{image_legend:hide},imgSize;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "newsletterlist": "{title_legend},name,headline,type;{config_legend},nl_channels;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "newsletterreader": "{title_legend},name,headline,type;{config_legend},nl_channels,overviewPage,customLabel;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "newslist": "{title_legend},name,headline,type;{config_legend},news_archives,news_readerModule,numberOfItems,news_featured,news_order,skipFirst,perPage;{template_legend:hide},news_template,customTpl;{image_legend:hide},imgSize;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "newsmenu": "{title_legend},name,headline,type;{config_legend},news_archives,news_showQuantity,news_format,news_order;{redirect_legend},jumpTo;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "newsmenunews_day": "{title_legend},name,headline,type;{config_legend},news_archives,news_showQuantity,news_format,news_startDay;{redirect_legend},jumpTo;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "newsreader": "{title_legend},name,headline,type;{config_legend},news_archives,news_keepCanonical;{news_overview_legend},overviewPage,customLabel;{template_legend:hide},news_template,customTpl;{image_legend:hide},imgSize;{comment_legend:hide},com_template;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "personalData": "{title_legend},name,headline,type;{config_legend},editable,newsletters,reqFullAuth;{redirect_legend},jumpTo;{template_legend:hide},memberTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "quicklink": "{title_legend},name,headline,type;{label_legend},customLabel;{nav_legend},pages,showProtected;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "quicknav": "{title_legend},name,headline,type;{label_legend},customLabel;{nav_legend},showLevel,hardLimit,showProtected,showHidden;{reference_legend:hide},rootPage;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "randomImage": "{title_legend},name,headline,type;{source_legend},multiSRC,imgSize,fullsize,useCaption;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "registration": "{title_legend},name,headline,type;{config_legend},editable,newsletters,disableCaptcha;{account_legend},reg_groups,reg_allowLogin,reg_assignDir;{redirect_legend},jumpTo;{email_legend},reg_activate;{template_legend:hide},memberTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "root_page_dependent_modules": "{title_legend},name,type;{config_legend},rootPageDependentModules;{protected_legend:hide},protected",
+    "rssReader": "{title_legend},name,headline,type;{config_legend},rss_feed,numberOfItems,perPage,skipFirst,rss_cache;{template_legend:hide},rss_template;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "search": "{title_legend},name,headline,type;{config_legend},queryType,fuzzy,contextLength,minKeywordLength,perPage,searchType;{redirect_legend:hide},jumpTo;{reference_legend:hide},pages;{template_legend:hide},searchTpl,customTpl;{image_legend},imgSize;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "sitemap": "{title_legend},name,headline,type;{nav_legend},showProtected,showHidden;{reference_legend:hide},rootPage;{template_legend:hide},customTpl,navigationTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "subscribe": "{title_legend},name,headline,type;{config_legend},nl_channels,nl_hideChannels,disableCaptcha;{text_legend},nl_text;{redirect_legend},jumpTo;{email_legend:hide},nl_subscribe;{template_legend:hide},nl_template;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "template": "{title_legend},name,headline,type;{template_legend},data,customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "two_factor": "{title_legend},name,headline,type;{template_legend:hide},customTpl;{protected_legend:hide},protected;{expert_legend:hide},cssID",
+    "unfiltered_html": "{title_legend},name,type;{html_legend},unfilteredHtml;{template_legend:hide},customTpl;{protected_legend:hide},protected",
+    "unsubscribe": "{title_legend},name,headline,type;{config_legend},nl_channels,nl_hideChannels,disableCaptcha;{redirect_legend},jumpTo;{email_legend:hide},nl_unsubscribe;{template_legend:hide},nl_template;{protected_legend:hide},protected;{expert_legend:hide},cssID"
+  },
+  "subpalettes": {
+    "defineRoot": "rootPage",
+    "protected": "groups",
+    "reg_activate": "reg_jumpTo,reg_text",
+    "reg_assignDir": "reg_homeDir"
+  }
+}

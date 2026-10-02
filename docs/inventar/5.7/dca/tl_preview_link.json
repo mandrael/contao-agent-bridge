@@ -1,0 +1,207 @@
+{
+  "config": {
+    "backendSearchIgnore": true,
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "notCopyable": true,
+    "notCreatable": true,
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "contao.listener.data_container.preview_link",
+        "createFromUrl"
+      ],
+      [
+        "contao.listener.data_container.preview_link",
+        "adjustEditView"
+      ]
+    ],
+    "permissions": [
+      "create",
+      "update",
+      "delete"
+    ],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "id,published,expiresAt": "index",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "createdAt": {
+      "default": 1790923604,
+      "eval": {
+        "doNotCopy": true,
+        "readonly": true,
+        "rgxp": "datim",
+        "tl_class": "w50"
+      },
+      "exclude": false,
+      "flag": 6,
+      "inputType": "text",
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "createdBy": {
+      "foreignKey": "tl_user.name",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "expiresAt": {
+      "eval": {
+        "datepicker": true,
+        "doNotCopy": true,
+        "mandatory": true,
+        "rgxp": "datim",
+        "tl_class": "w50 wizard"
+      },
+      "exclude": false,
+      "flag": 6,
+      "inputType": "text",
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "published": {
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      },
+      "toggle": true
+    },
+    "restrictToUrl": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "exclude": false,
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": true,
+        "type": "boolean"
+      }
+    },
+    "showUnpublished": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "exclude": false,
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "url": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 2048,
+        "readonly": true,
+        "rgxp": "url"
+      },
+      "exclude": false,
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(2048) NOT NULL default ''"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select",
+        "prefetch": true,
+        "primary": true
+      }
+    },
+    "label": {
+      "fields": [
+        "url",
+        "createdAt",
+        "expiresAt"
+      ],
+      "label_callback": [
+        "contao.listener.data_container.preview_link",
+        "formatColumnView"
+      ],
+      "showColumns": true
+    },
+    "operations": {
+      "0": "-",
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "edit": {
+        "attributes": "data-contao--deeplink-target=\"primary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=edit",
+        "icon": "edit.svg",
+        "prefetch": true,
+        "primary": true,
+        "showInHeader": true
+      },
+      "share": {
+        "button_callback": [
+          "contao.listener.data_container.preview_link",
+          "shareOperation"
+        ],
+        "icon": "share.svg",
+        "primary": true
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      },
+      "toggle": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "href": "act=toggle&amp;field=published",
+        "icon": "visible.svg",
+        "primary": true,
+        "showInHeader": false
+      },
+      "versions": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "href": "act=edit&versions=1",
+        "icon": "diff.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    },
+    "sorting": {
+      "fields": [
+        "createdAt"
+      ],
+      "mode": 2,
+      "panelLayout": "search,filter,sort,limit"
+    }
+  },
+  "palettes": {
+    "default": "{url_legend},url;{config_legend},showUnpublished,restrictToUrl,expiresAt,createdAt;{publishing_legend},published"
+  }
+}

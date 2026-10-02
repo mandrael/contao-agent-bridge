@@ -1,0 +1,116 @@
+{
+  "activateAccount": [
+    [
+      "Contao\\Newsletter",
+      "activateAccount"
+    ]
+  ],
+  "addCustomRegexp": [
+    [
+      "contao.listener.widget.custom_rgxp",
+      "__invoke"
+    ],
+    [
+      "contao.listener.widget.http_url",
+      "__invoke"
+    ]
+  ],
+  "closeAccount": [
+    [
+      "Contao\\Newsletter",
+      "removeSubscriptions"
+    ]
+  ],
+  "createNewUser": [
+    [
+      "Contao\\Newsletter",
+      "createNewUser"
+    ]
+  ],
+  "generatePage": [
+    [
+      "contao_news.listener.generate_page",
+      "__invoke"
+    ],
+    [
+      "contao_calendar.listener.generate_page",
+      "__invoke"
+    ]
+  ],
+  "generateXmlFiles": [
+    [
+      "Contao\\Calendar",
+      "generateFeeds"
+    ]
+  ],
+  "getPageStatusIcon": [
+    [
+      "contao_news.listener.data_container.page",
+      "getStatusIcon"
+    ]
+  ],
+  "getSystemMessages": [
+    [
+      "Contao\\Messages",
+      "languageFallback"
+    ],
+    [
+      "contao.listener.administrator_email",
+      "__invoke"
+    ],
+    [
+      "contao.listener.data_container.personal_data_password",
+      "__invoke"
+    ]
+  ],
+  "initializeSystem": [
+    [
+      "contao.listener.h37RFFX",
+      "onInitializeSystem"
+    ],
+    [
+      "contao.listener.nPG_tnL",
+      "onInitializeSystem"
+    ],
+    [
+      "contao.listener.data_container.preview_link",
+      "unloadModuleWithoutPreviewScript"
+    ]
+  ],
+  "loadDataContainer": [
+    [
+      "contao.listener.data_container.default_global_operations",
+      "__invoke"
+    ],
+    [
+      "contao.listener.data_container.default_operations",
+      "__invoke"
+    ],
+    [
+      "contao.listener.data_container.enum_options",
+      "__invoke"
+    ],
+    [
+      "contao.listener.data_container.preview_link",
+      "unloadTableWithoutPreviewScript"
+    ],
+    [
+      "contao.listener.data_container.record_preview",
+      "registerDeleteCallbacks"
+    ],
+    [
+      "contao_comments.listener.data_container.add_comment_fields",
+      "__invoke"
+    ],
+    [
+      "contao.listener.data_container_callback",
+      "onLoadDataContainer"
+    ]
+  ],
+  "removeOldFeeds": [
+    [
+      "Contao\\Calendar",
+      "purgeOldFeeds"
+    ]
+  ]
+}

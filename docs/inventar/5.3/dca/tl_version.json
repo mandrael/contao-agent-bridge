@@ -1,0 +1,75 @@
+{
+  "config": {
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "pid,fromTable,version": "unique",
+        "tstamp": "index",
+        "userid": "index"
+      }
+    }
+  },
+  "fields": {
+    "active": {
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "data": {
+      "sql": "mediumblob NULL"
+    },
+    "description": {
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "editUrl": {
+      "sql": "text NULL"
+    },
+    "fromTable": {
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "pid": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "userid": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "username": {
+      "sql": "varchar(64) NULL"
+    },
+    "version": {
+      "sql": "smallint(5) unsigned NOT NULL default 1"
+    }
+  },
+  "list": {
+    "global_operations": [],
+    "operations": {
+      "copy": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=copy",
+        "icon": "copy.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      }
+    }
+  }
+}

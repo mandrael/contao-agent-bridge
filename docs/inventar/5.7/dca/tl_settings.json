@@ -1,0 +1,225 @@
+{
+  "config": {
+    "closed": true,
+    "dataContainer": "Contao\\DC_File",
+    "onload_callback": [
+      [
+        "contao.listener.data_container.disable_app_configured_settings",
+        "onLoadCallback"
+      ]
+    ]
+  },
+  "fields": {
+    "adminEmail": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "rgxp": "friendly",
+        "tl_class": "w50"
+      },
+      "inputType": "text"
+    },
+    "allowedAttributes": {
+      "eval": {
+        "tl_class": "clr"
+      },
+      "fields": {
+        "key": {
+          "inputType": "text",
+          "label": null
+        },
+        "value": {
+          "inputType": "text",
+          "label": null
+        }
+      },
+      "inputType": "rowWizard",
+      "load_callback": [
+        "closure@var/cache/prod/contao/dca/tl_settings.php:12-24"
+      ],
+      "save_callback": [
+        "closure@var/cache/prod/contao/dca/tl_settings.php:24-40"
+      ]
+    },
+    "allowedDownload": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "text"
+    },
+    "allowedTags": {
+      "eval": {
+        "tl_class": "long",
+        "useRawRequestData": true
+      },
+      "inputType": "text"
+    },
+    "dateFormat": {
+      "eval": {
+        "decodeEntities": true,
+        "helpwizard": true,
+        "mandatory": true,
+        "tl_class": "w25"
+      },
+      "explanation": "dateFormat",
+      "inputType": "text"
+    },
+    "datimFormat": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "tl_class": "w25"
+      },
+      "inputType": "text"
+    },
+    "defaultChmod": {
+      "eval": {
+        "tl_class": "clr"
+      },
+      "inputType": "chmod"
+    },
+    "defaultGroup": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "foreignKey": "tl_user_group.name",
+      "inputType": "select"
+    },
+    "defaultUser": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "foreignKey": "tl_user.username",
+      "inputType": "select"
+    },
+    "imageHeight": {
+      "eval": {
+        "mandatory": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text"
+    },
+    "imageWidth": {
+      "eval": {
+        "mandatory": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text"
+    },
+    "logPeriod": {
+      "eval": {
+        "mandatory": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w33"
+      },
+      "inputType": "text"
+    },
+    "maxFileSize": {
+      "eval": {
+        "mandatory": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text"
+    },
+    "maxResultsPerPage": {
+      "eval": {
+        "mandatory": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text"
+    },
+    "resultsPerPage": {
+      "eval": {
+        "mandatory": true,
+        "minval": 1,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w50 clr"
+      },
+      "inputType": "text"
+    },
+    "timeFormat": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "tl_class": "w25"
+      },
+      "inputType": "text"
+    },
+    "timeZone": {
+      "eval": {
+        "chosen": true,
+        "tl_class": "w25"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_settings.php:10-12"
+    },
+    "undoPeriod": {
+      "eval": {
+        "mandatory": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w33"
+      },
+      "inputType": "text"
+    },
+    "uploadTypes": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "text"
+    },
+    "versionPeriod": {
+      "eval": {
+        "mandatory": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w33"
+      },
+      "inputType": "text"
+    }
+  },
+  "list": {
+    "global_operations": [],
+    "operations": {
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "edit": {
+        "attributes": "data-contao--deeplink-target=\"primary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=edit",
+        "icon": "edit.svg",
+        "prefetch": true,
+        "primary": true,
+        "showInHeader": true
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    }
+  },
+  "palettes": {
+    "default": "{global_legend},adminEmail;{date_legend},dateFormat,timeFormat,datimFormat,timeZone;{backend_legend:hide},resultsPerPage,maxResultsPerPage;{security_legend:hide},allowedTags,allowedAttributes;{files_legend:hide},allowedDownload;{uploads_legend:hide},uploadTypes,maxFileSize,imageWidth,imageHeight;{timeout_legend:hide},undoPeriod,versionPeriod,logPeriod;{chmod_legend},defaultUser,defaultGroup,defaultChmod"
+  }
+}

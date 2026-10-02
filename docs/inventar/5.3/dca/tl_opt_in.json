@@ -1,0 +1,117 @@
+{
+  "config": {
+    "closed": true,
+    "dataContainer": "Contao\\DC_Table",
+    "notCopyable": true,
+    "notDeletable": true,
+    "notEditable": true,
+    "onshow_callback": [
+      [
+        "tl_opt_in",
+        "showRelatedRecords"
+      ]
+    ],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "removeOn": "index",
+        "token": "unique",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "confirmedOn": {
+      "eval": {
+        "rgxp": "datim"
+      },
+      "filter": true,
+      "flag": 6,
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "createdOn": {
+      "eval": {
+        "rgxp": "datim"
+      },
+      "filter": true,
+      "flag": 6,
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "email": {
+      "eval": {
+        "rgxp": "email"
+      },
+      "search": true,
+      "sorting": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "emailSubject": {
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "emailText": {
+      "search": true,
+      "sql": "text NULL"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "invalidatedThrough": {
+      "search": true,
+      "sql": "varchar(24) NOT NULL default ''"
+    },
+    "removeOn": {
+      "eval": {
+        "rgxp": "datim"
+      },
+      "filter": true,
+      "flag": 6,
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "token": {
+      "search": true,
+      "sql": "varchar(24) NOT NULL default ''"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": [],
+    "label": {
+      "fields": [
+        "token",
+        "email",
+        "createdOn",
+        "confirmedOn",
+        "removeOn"
+      ],
+      "showColumns": true
+    },
+    "operations": {
+      "resend": {
+        "button_callback": [
+          "tl_opt_in",
+          "resendButton"
+        ],
+        "href": "key=resend",
+        "icon": "resend.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "email",
+      "fields": [
+        "createdOn DESC"
+      ],
+      "mode": 2,
+      "panelLayout": "filter;sort,search,limit"
+    }
+  }
+}

@@ -1,0 +1,511 @@
+tabelle	stelle	callable	quelle	klassen
+tl_article	config.onbeforesubmit_callback	["contao.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_article	config.onbeforesubmit_callback	["contao_news.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_article	config.onbeforesubmit_callback	["contao_calendar.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_article	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_article	config.onload_callback	["tl_article","adjustDca"]	var/cache/prod/contao/dca/tl_article.php:31-46	user
+tl_article	config.onload_callback	["tl_article","addCustomLayoutSectionReferences"]	vendor/contao/core-bundle/contao/classes/Backend.php:885-905	
+tl_article	config.onload_callback	["tl_page","addBreadcrumb"]	var/cache/prod/contao/dca/tl_page.php:67-70	
+tl_article	fields.alias.save_callback	["tl_article","generateAlias"]	var/cache/prod/contao/dca/tl_article.php:83-100	
+tl_article	fields.customTpl.options_callback	closure@var/cache/prod/contao/dca/tl_article.php:17-19	var/cache/prod/contao/dca/tl_article.php:17-19	user
+tl_article	fields.groups.options_callback	["contao.listener.data_container.member_groups","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/MemberGroupsListener.php:31-41	
+tl_article	fields.inColumn.options_callback	["tl_article","getActiveLayoutSections"]	var/cache/prod/contao/dca/tl_article.php:108-147	
+tl_article	list.label.label_callback	["tl_article","addIcon"]	var/cache/prod/contao/dca/tl_article.php:55-72	
+tl_article	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_article	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_article	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_article	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_article	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_article	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_article	select.buttons_callback	["tl_article","addAliasButton"]	var/cache/prod/contao/dca/tl_article.php:156-207	response,session
+tl_calendar	config.oncopy_callback	["tl_calendar","adjustPermissions"]	var/cache/prod/contao/dca/tl_calendar.php:47-97	session,user
+tl_calendar	config.oncreate_callback	["tl_calendar","adjustPermissions"]	var/cache/prod/contao/dca/tl_calendar.php:47-97	session,user
+tl_calendar	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_calendar	config.oninvalidate_cache_tags_callback	["tl_calendar","addSitemapCacheInvalidationTag"]	var/cache/prod/contao/dca/tl_calendar.php:163-170	
+tl_calendar	config.onload_callback	["tl_calendar","adjustDca"]	var/cache/prod/contao/dca/tl_calendar.php:28-41	user
+tl_calendar	config.onload_callback	["tl_calendar","generateFeed"]	var/cache/prod/contao/dca/tl_calendar.php:101-121	session,request
+tl_calendar	config.onsubmit_callback	["tl_calendar","scheduleUpdate"]	var/cache/prod/contao/dca/tl_calendar.php:130-141	session
+tl_calendar	list.global_operations.feeds.button_callback	["tl_calendar","manageFeeds"]	var/cache/prod/contao/dca/tl_calendar.php:153-157	user
+tl_calendar	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_calendar	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_calendar	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_calendar	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_calendar_events	config.onbeforesubmit_callback	["contao_calendar.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_calendar_events	config.oncut_callback	["tl_calendar_events","scheduleUpdate"]	var/cache/prod/contao/dca/tl_calendar_events.php:261-272	session,request
+tl_calendar_events	config.ondelete_callback	["contao_calendar.listener.data_container.event_search","onDelete"]	vendor/contao/calendar-bundle/src/EventListener/DataContainer/EventSearchListener.php:78-85	
+tl_calendar_events	config.ondelete_callback	["tl_calendar_events","scheduleUpdate"]	var/cache/prod/contao/dca/tl_calendar_events.php:261-272	session,request
+tl_calendar_events	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_calendar_events	config.oninvalidate_cache_tags_callback	["tl_calendar_events","addSitemapCacheInvalidationTag"]	var/cache/prod/contao/dca/tl_calendar_events.php:278-289	
+tl_calendar_events	config.onload_callback	["tl_calendar_events","generateFeed"]	var/cache/prod/contao/dca/tl_calendar_events.php:230-250	session,request
+tl_calendar_events	config.onsubmit_callback	["tl_calendar_events","adjustTime"]	var/cache/prod/contao/dca/tl_calendar_events.php:184-226	
+tl_calendar_events	config.onsubmit_callback	["tl_calendar_events","scheduleUpdate"]	var/cache/prod/contao/dca/tl_calendar_events.php:261-272	session,request
+tl_calendar_events	fields.alias.save_callback	["tl_calendar_events","generateAlias"]	var/cache/prod/contao/dca/tl_calendar_events.php:36-51	
+tl_calendar_events	fields.alias.save_callback	["contao_calendar.listener.data_container.event_search","onSaveAlias"]	vendor/contao/calendar-bundle/src/EventListener/DataContainer/EventSearchListener.php:38-47	
+tl_calendar_events	fields.endTime.load_callback	["tl_calendar_events","loadEndTime"]	var/cache/prod/contao/dca/tl_calendar_events.php:71-83	
+tl_calendar_events	fields.endTime.save_callback	["tl_calendar_events","setEmptyEndTime"]	var/cache/prod/contao/dca/tl_calendar_events.php:92-98	
+tl_calendar_events	fields.robots.save_callback	["contao_calendar.listener.data_container.event_search","onSaveRobots"]	vendor/contao/calendar-bundle/src/EventListener/DataContainer/EventSearchListener.php:50-75	
+tl_calendar_events	fields.serpPreview.eval.title_tag_callback	["tl_calendar_events","getTitleTag"]	var/cache/prod/contao/dca/tl_calendar_events.php:106-126	
+tl_calendar_events	fields.size.options_callback	["contao.listener.image_size_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:31-40	user
+tl_calendar_events	fields.source.options_callback	["tl_calendar_events","getSourceOptions"]	var/cache/prod/contao/dca/tl_calendar_events.php:153-178	user
+tl_calendar_events	fields.startTime.load_callback	["tl_calendar_events","loadTime"]	var/cache/prod/contao/dca/tl_calendar_events.php:59-62	
+tl_calendar_events	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_calendar_events	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_calendar_events	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_calendar_events	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_calendar_events	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_calendar_events	list.sorting.child_record_callback	["tl_calendar_events","listEvents"]	var/cache/prod/contao/dca/tl_calendar_events.php:134-145	
+tl_calendar_feed	config.oncopy_callback	["tl_calendar_feed","adjustPermissions"]	var/cache/prod/contao/dca/tl_calendar_feed.php:95-145	session,user
+tl_calendar_feed	config.oncreate_callback	["tl_calendar_feed","adjustPermissions"]	var/cache/prod/contao/dca/tl_calendar_feed.php:95-145	session,user
+tl_calendar_feed	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_calendar_feed	config.onload_callback	["tl_calendar_feed","checkPermission"]	var/cache/prod/contao/dca/tl_calendar_feed.php:28-89	session,user,request
+tl_calendar_feed	config.onload_callback	["tl_calendar_feed","generateFeed"]	var/cache/prod/contao/dca/tl_calendar_feed.php:181-201	session,request
+tl_calendar_feed	config.onsubmit_callback	["tl_calendar_feed","scheduleUpdate"]	var/cache/prod/contao/dca/tl_calendar_feed.php:210-221	session
+tl_calendar_feed	fields.alias.save_callback	["tl_calendar_feed","checkFeedAlias"]	var/cache/prod/contao/dca/tl_calendar_feed.php:253-267	
+tl_calendar_feed	fields.calendars.options_callback	["tl_calendar_feed","getAllowedCalendars"]	var/cache/prod/contao/dca/tl_calendar_feed.php:227-242	user
+tl_calendar_feed	fields.imgSize.options_callback	["contao.listener.image_size_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:31-40	user
+tl_calendar_feed	list.operations.copy.button_callback	["tl_calendar_feed","copyFeed"]	var/cache/prod/contao/dca/tl_calendar_feed.php:158-161	
+tl_calendar_feed	list.operations.delete.button_callback	["tl_calendar_feed","deleteFeed"]	var/cache/prod/contao/dca/tl_calendar_feed.php:174-177	
+tl_calendar_feed	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_comments	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_comments	config.oninvalidate_cache_tags_callback	["tl_comments","invalidateSourceCacheTags"]	var/cache/prod/contao/dca/tl_comments.php:309-318	
+tl_comments	config.onload_callback	["tl_comments","checkPermission"]	var/cache/prod/contao/dca/tl_comments.php:28-69	session,request
+tl_comments	config.onsubmit_callback	["tl_comments","notifyOfReply"]	var/cache/prod/contao/dca/tl_comments.php:75-96	mail
+tl_comments	fields.published.save_callback	["tl_comments","sendNotifications"]	var/cache/prod/contao/dca/tl_comments.php:173-179	mail,request
+tl_comments	list.global_operations.toggleNodes.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	
+tl_comments	list.label.label_callback	["tl_comments","listComments"]	var/cache/prod/contao/dca/tl_comments.php:187-240	mail
+tl_comments	list.operations.delete.button_callback	["tl_comments","deleteComment"]	var/cache/prod/contao/dca/tl_comments.php:269-272	
+tl_comments	list.operations.edit.button_callback	["tl_comments","editComment"]	var/cache/prod/contao/dca/tl_comments.php:253-256	
+tl_comments	list.operations.toggle.button_callback	["tl_comments","toggleIcon"]	var/cache/prod/contao/dca/tl_comments.php:285-300	
+tl_comments_notify	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_comments_notify	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_content	config.onbeforesubmit_callback	["contao.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_content	config.onbeforesubmit_callback	["contao_news.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_content	config.onbeforesubmit_callback	["contao_calendar.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_content	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_content	config.onload_callback	["tl_content","adjustDcaByType"]	var/cache/prod/contao/dca/tl_content.php:46-68	
+tl_content	config.onload_callback	["tl_content","showJsLibraryHint"]	var/cache/prod/contao/dca/tl_content.php:74-107	request
+tl_content	config.onload_callback	["contao.listener.data_container.content_element_type","setDefault"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ContentElementTypeListener.php:31-43	
+tl_content	config.onload_callback	["contao.listener.data_container.cte_alias","preserveReferenced"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CteAliasListener.php:46-62	session,request
+tl_content	config.onload_callback	["contao.listener.data_container.legacy_gallery_palette","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/LegacyGalleryPaletteListener.php:26-36	
+tl_content	config.onpalette_callback	["contao.listener.data_container.accordion","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/AccordionListener.php:22-41	
+tl_content	fields.articleAlias.save_callback	["tl_content","saveArticleAlias"]	var/cache/prod/contao/dca/tl_content.php:189-195	
+tl_content	fields.code.load_callback	["tl_content","setRteSyntax"]	var/cache/prod/contao/dca/tl_content.php:278-319	
+tl_content	fields.com_template.options_callback	closure@var/cache/prod/contao/dca/tl_content.php:490-492	var/cache/prod/contao/dca/tl_content.php:490-492	
+tl_content	fields.cteAlias.save_callback	["tl_content","saveAlias"]	var/cache/prod/contao/dca/tl_content.php:204-210	
+tl_content	fields.customTpl.options_callback	["contao.listener.data_container.template_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/TemplateOptionsListener.php:48-97	files
+tl_content	fields.data.attributes_callback	["contao.listener.data_container.description_list_label","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/DescriptionListLabelListener.php:26-40	
+tl_content	fields.form.options_callback	["tl_content","getForms"]	var/cache/prod/contao/dca/tl_content.php:232-247	user
+tl_content	fields.galleryTpl.options_callback	closure@var/cache/prod/contao/dca/tl_content.php:14-16	var/cache/prod/contao/dca/tl_content.php:14-16	
+tl_content	fields.groups.options_callback	["contao.listener.data_container.member_groups","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/MemberGroupsListener.php:31-41	
+tl_content	fields.module.options_callback	["contao.listener.data_container.frontend_module_permissions","allowedFrontendModuleOptions"]	vendor/contao/core-bundle/src/EventListener/DataContainer/FrontendModulePermissionsListener.php:55-75	
+tl_content	fields.multiSRC.load_callback	["tl_content","setMultiSrcFlags"]	var/cache/prod/contao/dca/tl_content.php:376-393	
+tl_content	fields.singleSRC.load_callback	["tl_content","setSingleSrcFlags"]	var/cache/prod/contao/dca/tl_content.php:346-367	
+tl_content	fields.size.options_callback	["contao.listener.image_size_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:31-40	user
+tl_content	fields.type.options_callback	["contao.listener.data_container.content_element_type","getOptions"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ContentElementTypeListener.php:46-49	
+tl_content	fields.type.save_callback	["contao.listener.data_container.reset_custom_template","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ResetCustomTemplateListener.php:33-48	
+tl_content	fields.vimeo.save_callback	["tl_content","extractVimeoId"]	var/cache/prod/contao/dca/tl_content.php:420-434	
+tl_content	fields.youtube.save_callback	["tl_content","extractYouTubeId"]	var/cache/prod/contao/dca/tl_content.php:402-411	
+tl_content	list.global_operations.toggleNodes.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	
+tl_content	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_content	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_content	list.operations.delete.button_callback	["contao.listener.data_container.cte_alias","deleteElement"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CteAliasListener.php:68-81	
+tl_content	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_content	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_content	list.sorting.child_record_callback	["tl_content","addCteType"]	var/cache/prod/contao/dca/tl_content.php:115-180	
+tl_faq	config.ondelete_callback	["contao_faq.listener.data_container.faq_search","onDelete"]	vendor/contao/faq-bundle/src/EventListener/DataContainer/FaqSearchListener.php:78-85	
+tl_faq	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_faq	config.onload_callback	["tl_faq","removeMetaFields"]	var/cache/prod/contao/dca/tl_faq.php:29-35	
+tl_faq	fields.alias.save_callback	["tl_faq","generateAlias"]	var/cache/prod/contao/dca/tl_faq.php:46-61	
+tl_faq	fields.alias.save_callback	["contao_faq.listener.data_container.faq_search","onSaveAlias"]	vendor/contao/faq-bundle/src/EventListener/DataContainer/FaqSearchListener.php:38-47	
+tl_faq	fields.robots.save_callback	["contao_faq.listener.data_container.faq_search","onSaveRobots"]	vendor/contao/faq-bundle/src/EventListener/DataContainer/FaqSearchListener.php:50-75	
+tl_faq	fields.size.options_callback	["contao.listener.image_size_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:31-40	user
+tl_faq	list.global_operations.toggleNodes.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	
+tl_faq	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_faq	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_faq	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_faq	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_faq	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_faq	list.sorting.child_record_callback	["tl_faq","listQuestions"]	var/cache/prod/contao/dca/tl_faq.php:69-79	
+tl_faq_category	config.oncopy_callback	["tl_faq_category","adjustPermissions"]	var/cache/prod/contao/dca/tl_faq_category.php:43-93	session,user
+tl_faq_category	config.oncreate_callback	["tl_faq_category","adjustPermissions"]	var/cache/prod/contao/dca/tl_faq_category.php:43-93	session,user
+tl_faq_category	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_faq_category	config.onload_callback	["tl_faq_category","adjustDca"]	var/cache/prod/contao/dca/tl_faq_category.php:24-37	user
+tl_faq_category	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_faq_category	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_faq_category	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_faq_category	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_favorites	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_favorites	config.onload_callback	["contao.listener.data_container.backend_favorites","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/BackendFavoritesListener.php:29-47	user,request
+tl_favorites	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_favorites	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_favorites	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_files	config.oncreate_version_callback	["tl_files","createVersion"]	var/cache/prod/contao/dca/tl_files.php:185-198	
+tl_files	config.onload_callback	["tl_files","checkPermission"]	var/cache/prod/contao/dca/tl_files.php:37-147	session,user,files,request
+tl_files	config.onload_callback	["tl_files","addBreadcrumb"]	var/cache/prod/contao/dca/tl_files.php:151-154	
+tl_files	config.onpalette_callback	["tl_files","adjustPalettes"]	var/cache/prod/contao/dca/tl_files.php:160-176	files
+tl_files	config.onrestore_version_callback	["tl_files","restoreVersion"]	var/cache/prod/contao/dca/tl_files.php:207-229	
+tl_files	fields.name.load_callback	["tl_files","addFileLocation"]	var/cache/prod/contao/dca/tl_files.php:238-242	
+tl_files	fields.name.save_callback	["tl_files","checkFilename"]	var/cache/prod/contao/dca/tl_files.php:253-284	
+tl_files	fields.preview.input_field_callback	["contao.listener.data_container.file_image_preview","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/FileImagePreviewListener.php:37-82	
+tl_files	fields.protected.input_field_callback	["tl_files","protectFolder"]	var/cache/prod/contao/dca/tl_files.php:469-507	files
+tl_files	fields.syncExclude.input_field_callback	["tl_files","excludeFolder"]	var/cache/prod/contao/dca/tl_files.php:517-564	files
+tl_files	list.global_operations.sync.button_callback	["tl_files","syncFiles"]	var/cache/prod/contao/dca/tl_files.php:296-299	
+tl_files	list.operations.copy.button_callback	["tl_files","copyFile"]	var/cache/prod/contao/dca/tl_files.php:330-333	
+tl_files	list.operations.cut.button_callback	["tl_files","cutFile"]	var/cache/prod/contao/dca/tl_files.php:346-349	
+tl_files	list.operations.delete.button_callback	["tl_files","deleteFile"]	var/cache/prod/contao/dca/tl_files.php:397-410	
+tl_files	list.operations.drag.button_callback	["tl_files","dragFile"]	var/cache/prod/contao/dca/tl_files.php:362-365	
+tl_files	list.operations.edit.button_callback	["tl_files","editFile"]	var/cache/prod/contao/dca/tl_files.php:312-317	
+tl_files	list.operations.show.button_callback	["tl_files","showFile"]	var/cache/prod/contao/dca/tl_files.php:453-459	request
+tl_files	list.operations.source.button_callback	["tl_files","editSource"]	var/cache/prod/contao/dca/tl_files.php:423-440	files
+tl_files	list.operations.upload.button_callback	["tl_files","uploadFile"]	var/cache/prod/contao/dca/tl_files.php:378-384	request
+tl_form	config.oncopy_callback	["tl_form","adjustPermissions"]	var/cache/prod/contao/dca/tl_form.php:47-97	session,user
+tl_form	config.oncreate_callback	["tl_form","adjustPermissions"]	var/cache/prod/contao/dca/tl_form.php:47-97	session,user
+tl_form	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_form	config.onload_callback	["tl_form","adjustDca"]	var/cache/prod/contao/dca/tl_form.php:28-41	user
+tl_form	fields.alias.save_callback	["tl_form","generateAlias"]	var/cache/prod/contao/dca/tl_form.php:108-123	
+tl_form	fields.customTpl.options_callback	closure@var/cache/prod/contao/dca/tl_form.php:14-16	var/cache/prod/contao/dca/tl_form.php:14-16	mail
+tl_form	fields.mailerTransport.options_callback	["contao.mailer.available_transports","getTransportOptions"]	vendor/contao/core-bundle/src/Mailer/AvailableTransports.php:49-64	mail
+tl_form	fields.targetTable.options_callback	["tl_form","getAllTables"]	var/cache/prod/contao/dca/tl_form.php:129-146	user
+tl_form	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_form	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_form	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_form	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_form_field	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_form_field	config.onload_callback	["tl_form_field","filterFormFields"]	var/cache/prod/contao/dca/tl_form_field.php:26-73	session,user,request
+tl_form_field	fields.customRgxp.save_callback	["contao.listener.data_container.validate_custom_rgxp","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ValidateCustomRgxpListener.php:25-33	
+tl_form_field	fields.customTpl.options_callback	["contao.listener.data_container.template_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/TemplateOptionsListener.php:48-97	files
+tl_form_field	fields.extensions.save_callback	["tl_form_field","checkExtensions"]	var/cache/prod/contao/dca/tl_form_field.php:120-131	
+tl_form_field	fields.type.options_callback	["tl_form_field","getFields"]	var/cache/prod/contao/dca/tl_form_field.php:137-147	
+tl_form_field	list.global_operations.toggleNodes.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	
+tl_form_field	list.operations.copy.button_callback	["tl_form_field","disableButton"]	var/cache/prod/contao/dca/tl_form_field.php:160-163	
+tl_form_field	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_form_field	list.operations.delete.button_callback	["tl_form_field","disableButton"]	var/cache/prod/contao/dca/tl_form_field.php:160-163	
+tl_form_field	list.operations.edit.button_callback	["tl_form_field","disableButton"]	var/cache/prod/contao/dca/tl_form_field.php:160-163	
+tl_form_field	list.operations.toggle.button_callback	["tl_form_field","toggleIcon"]	var/cache/prod/contao/dca/tl_form_field.php:176-193	
+tl_form_field	list.sorting.child_record_callback	["tl_form_field","listFormFields"]	var/cache/prod/contao/dca/tl_form_field.php:81-102	
+tl_image_size	config.oncopy_callback	["tl_image_size","adjustPermissions"]	var/cache/prod/contao/dca/tl_image_size.php:26-76	session,user
+tl_image_size	config.oncreate_callback	["tl_image_size","adjustPermissions"]	var/cache/prod/contao/dca/tl_image_size.php:26-76	session,user
+tl_image_size	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_image_size	fields.formats.options_callback	["tl_image_size","getFormats"]	var/cache/prod/contao/dca/tl_image_size.php:104-138	
+tl_image_size	fields.lazyLoading.save_callback	["contao.listener.data_container.lazy_loading_save_callback","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/LazyLoadingSaveCallbackListener.php:26-33	
+tl_image_size	fields.preserveMetadataFields.options_callback	["tl_image_size","getMetadataFields"]	var/cache/prod/contao/dca/tl_image_size.php:146-153	
+tl_image_size	fields.sizes.save_callback	["contao.listener.data_container.sizes_save_callback","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/SizesSaveCallbackListener.php:26-35	
+tl_image_size	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_image_size	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_image_size	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_image_size	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_image_size	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_image_size	list.sorting.child_record_callback	["tl_image_size","listImageSize"]	var/cache/prod/contao/dca/tl_image_size.php:84-96	
+tl_image_size_item	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_image_size_item	fields.sizes.save_callback	["contao.listener.data_container.item_sizes_save_callback","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ItemSizesSaveCallbackListener.php:26-39	
+tl_image_size_item	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_image_size_item	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_image_size_item	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_image_size_item	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_image_size_item	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_image_size_item	list.sorting.child_record_callback	["tl_image_size_item","listImageSizeItem"]	var/cache/prod/contao/dca/tl_image_size_item.php:29-41	
+tl_layout	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_layout	config.onload_callback	["tl_layout","addCustomLayoutSectionReferences"]	vendor/contao/core-bundle/contao/classes/Backend.php:885-905	
+tl_layout	fields.analytics.options_callback	closure@var/cache/prod/contao/dca/tl_layout.php:20-22	var/cache/prod/contao/dca/tl_layout.php:20-22	
+tl_layout	fields.framework.save_callback	["tl_layout","checkFramework"]	var/cache/prod/contao/dca/tl_layout.php:51-64	
+tl_layout	fields.jquery.options_callback	closure@var/cache/prod/contao/dca/tl_layout.php:16-18	var/cache/prod/contao/dca/tl_layout.php:16-18	
+tl_layout	fields.lightboxSize.options_callback	["contao.listener.image_size_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:31-40	user
+tl_layout	fields.mootools.options_callback	closure@var/cache/prod/contao/dca/tl_layout.php:18-20	var/cache/prod/contao/dca/tl_layout.php:18-20	
+tl_layout	fields.newsfeeds.options_callback	["contao_news.listener.data_container.layout_feed_options","__invoke"]	vendor/contao/news-bundle/src/EventListener/DataContainer/LayoutFeedOptionsListener.php:27-45	
+tl_layout	fields.scripts.options_callback	closure@var/cache/prod/contao/dca/tl_layout.php:22-24	var/cache/prod/contao/dca/tl_layout.php:22-24	
+tl_layout	fields.template.options_callback	closure@var/cache/prod/contao/dca/tl_layout.php:14-16	var/cache/prod/contao/dca/tl_layout.php:14-16	
+tl_layout	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_layout	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_layout	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_layout	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_layout	list.sorting.child_record_callback	["tl_layout","listLayout"]	var/cache/prod/contao/dca/tl_layout.php:40-43	
+tl_log	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_log	list.label.label_callback	["tl_log","colorize"]	var/cache/prod/contao/dca/tl_log.php:27-50	
+tl_log	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_member	config.onbeforesubmit_callback	["contao.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_member	config.onbeforesubmit_callback	["contao_news.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_member	config.onbeforesubmit_callback	["contao_calendar.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_member	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_member	config.onload_callback	["Contao\\\\Newsletter","updateAccount"]	vendor/contao/newsletter-bundle/contao/classes/Newsletter.php:903-1009	mail,user,request
+tl_member	config.onsubmit_callback	["tl_member","storeDateAdded"]	var/cache/prod/contao/dca/tl_member.php:119-136	
+tl_member	fields.country.options_callback	closure@var/cache/prod/contao/dca/tl_member.php:14-14	var/cache/prod/contao/dca/tl_member.php:14-14	
+tl_member	fields.disable.save_callback	["Contao\\\\Newsletter","onToggleVisibility"]	vendor/contao/newsletter-bundle/contao/classes/Newsletter.php:786-808	
+tl_member	fields.groups.options_callback	["tl_member","getActiveGroups"]	var/cache/prod/contao/dca/tl_member.php:32-42	
+tl_member	fields.language.options_callback	closure@var/cache/prod/contao/dca/tl_member.php:14-14	var/cache/prod/contao/dca/tl_member.php:14-14	
+tl_member	fields.newsletter.options_callback	["Contao\\\\Newsletter","getNewsletters"]	vendor/contao/newsletter-bundle/contao/classes/Newsletter.php:1043-1084	request
+tl_member	fields.newsletter.save_callback	["Contao\\\\Newsletter","synchronize"]	vendor/contao/newsletter-bundle/contao/classes/Newsletter.php:819-898	
+tl_member	fields.password.save_callback	["tl_member","setNewPassword"]	var/cache/prod/contao/dca/tl_member.php:99-113	
+tl_member	list.label.label_callback	["tl_member","addIcon"]	var/cache/prod/contao/dca/tl_member.php:53-66	
+tl_member	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_member	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_member	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_member	list.operations.su.button_callback	["tl_member","switchUser"]	var/cache/prod/contao/dca/tl_member.php:78-90	user
+tl_member	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_member_group	config.onbeforesubmit_callback	["contao.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_member_group	config.onbeforesubmit_callback	["contao_news.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_member_group	config.onbeforesubmit_callback	["contao_calendar.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_member_group	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_member_group	list.label.label_callback	["tl_member_group","addIcon"]	var/cache/prod/contao/dca/tl_member_group.php:31-40	
+tl_member_group	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_member_group	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_member_group	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_member_group	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_module	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_module	config.onload_callback	["tl_module","addCustomLayoutSectionReferences"]	vendor/contao/core-bundle/contao/classes/Backend.php:885-905	
+tl_module	config.onload_callback	["contao.listener.data_container.frontend_module_permissions","setDefaultType"]	vendor/contao/core-bundle/src/EventListener/DataContainer/FrontendModulePermissionsListener.php:30-45	user
+tl_module	fields.cal_calendar.options_callback	["tl_module_calendar","getCalendars"]	var/cache/prod/contao/dca/tl_module.php:368-383	user
+tl_module	fields.cal_ctemplate.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:350-352	var/cache/prod/contao/dca/tl_module.php:350-352	
+tl_module	fields.cal_format.options_callback	["tl_module_calendar","getFormats"]	var/cache/prod/contao/dca/tl_module.php:405-411	
+tl_module	fields.cal_readerModule.options_callback	["tl_module_calendar","getReaderModules"]	var/cache/prod/contao/dca/tl_module.php:389-397	
+tl_module	fields.cal_template.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:347-349	var/cache/prod/contao/dca/tl_module.php:347-349	
+tl_module	fields.com_template.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:479-481	var/cache/prod/contao/dca/tl_module.php:479-481	
+tl_module	fields.customTpl.options_callback	["contao.listener.data_container.template_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/TemplateOptionsListener.php:48-97	files
+tl_module	fields.editable.options_callback	["tl_module","getEditableMemberProperties"]	var/cache/prod/contao/dca/tl_module.php:54-65	
+tl_module	fields.faq_readerModule.options_callback	["tl_module_faq","getReaderModules"]	var/cache/prod/contao/dca/tl_module.php:193-201	
+tl_module	fields.form.options_callback	["tl_module","getForms"]	var/cache/prod/contao/dca/tl_module.php:71-86	user
+tl_module	fields.groups.options_callback	["contao.listener.data_container.member_groups","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/MemberGroupsListener.php:31-41	
+tl_module	fields.imgSize.options_callback	["contao.listener.image_size_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:31-40	user
+tl_module	fields.inColumn.options_callback	["tl_module","getLayoutSections"]	var/cache/prod/contao/dca/tl_module.php:92-109	
+tl_module	fields.list_info_layout.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:300-302	var/cache/prod/contao/dca/tl_module.php:300-302	
+tl_module	fields.list_layout.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:297-299	var/cache/prod/contao/dca/tl_module.php:297-299	
+tl_module	fields.list_table.options_callback	["tl_module_listing","getAllTables"]	var/cache/prod/contao/dca/tl_module.php:315-324	
+tl_module	fields.memberTpl.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:16-18	var/cache/prod/contao/dca/tl_module.php:16-18	
+tl_module	fields.multiSRC.load_callback	["tl_module","setMultiSrcFlags"]	var/cache/prod/contao/dca/tl_module.php:146-153	
+tl_module	fields.navigationTpl.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:14-16	var/cache/prod/contao/dca/tl_module.php:14-16	
+tl_module	fields.news_archives.options_callback	["tl_module_news","getNewsArchives"]	var/cache/prod/contao/dca/tl_module.php:239-254	user
+tl_module	fields.news_order.options_callback	["tl_module_news","getSortingOptions"]	var/cache/prod/contao/dca/tl_module.php:276-282	
+tl_module	fields.news_readerModule.options_callback	["tl_module_news","getReaderModules"]	var/cache/prod/contao/dca/tl_module.php:260-268	
+tl_module	fields.news_template.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:219-221	var/cache/prod/contao/dca/tl_module.php:219-221	
+tl_module	fields.nl_channels.options_callback	["tl_module_newsletter","getChannels"]	var/cache/prod/contao/dca/tl_module.php:444-465	user
+tl_module	fields.nl_template.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:429-431	var/cache/prod/contao/dca/tl_module.php:429-431	
+tl_module	fields.pages.load_callback	["tl_module","setPagesFlags"]	var/cache/prod/contao/dca/tl_module.php:162-169	
+tl_module	fields.rootPageDependentModules.options_callback	["contao.listener.widget.root_page_dependent_select","optionsCallback"]	vendor/contao/core-bundle/src/EventListener/Widget/RootPageDependentSelectListener.php:36-64	
+tl_module	fields.rootPageDependentModules.save_callback	["contao.listener.widget.root_page_dependent_select","saveCallback"]	vendor/contao/core-bundle/src/EventListener/Widget/RootPageDependentSelectListener.php:67-83	
+tl_module	fields.rss_template.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:20-22	var/cache/prod/contao/dca/tl_module.php:20-22	
+tl_module	fields.searchTpl.options_callback	closure@var/cache/prod/contao/dca/tl_module.php:18-20	var/cache/prod/contao/dca/tl_module.php:18-20	
+tl_module	fields.type.options_callback	["tl_module","getModules"]	var/cache/prod/contao/dca/tl_module.php:36-48	
+tl_module	fields.type.save_callback	["contao.listener.data_container.reset_custom_template","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ResetCustomTemplateListener.php:33-48	
+tl_module	list.label.group_callback	["tl_module","getGroupHeader"]	var/cache/prod/contao/dca/tl_module.php:120-126	
+tl_module	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_module	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_module	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_module	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_module	list.sorting.child_record_callback	["tl_module","listModule"]	var/cache/prod/contao/dca/tl_module.php:134-137	
+tl_news	config.onbeforesubmit_callback	["contao_news.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_news	config.ondelete_callback	["contao_news.listener.data_container.news_search","onDelete"]	vendor/contao/news-bundle/src/EventListener/DataContainer/NewsSearchListener.php:78-85	
+tl_news	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_news	config.oninvalidate_cache_tags_callback	["tl_news","addSitemapCacheInvalidationTag"]	var/cache/prod/contao/dca/tl_news.php:155-166	
+tl_news	config.onsubmit_callback	["tl_news","adjustTime"]	var/cache/prod/contao/dca/tl_news.php:140-149	
+tl_news	fields.alias.save_callback	["tl_news","generateAlias"]	var/cache/prod/contao/dca/tl_news.php:36-51	
+tl_news	fields.alias.save_callback	["contao_news.listener.data_container.news_search","onSaveAlias"]	vendor/contao/news-bundle/src/EventListener/DataContainer/NewsSearchListener.php:38-47	
+tl_news	fields.date.load_callback	["tl_news","loadDate"]	var/cache/prod/contao/dca/tl_news.php:59-62	
+tl_news	fields.robots.save_callback	["contao_news.listener.data_container.news_search","onSaveRobots"]	vendor/contao/news-bundle/src/EventListener/DataContainer/NewsSearchListener.php:50-75	
+tl_news	fields.serpPreview.eval.title_tag_callback	["tl_news","getTitleTag"]	var/cache/prod/contao/dca/tl_news.php:81-101	
+tl_news	fields.size.options_callback	["contao.listener.image_size_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:31-40	user
+tl_news	fields.source.options_callback	["tl_news","getSourceOptions"]	var/cache/prod/contao/dca/tl_news.php:109-134	user
+tl_news	fields.time.load_callback	["tl_news","loadTime"]	var/cache/prod/contao/dca/tl_news.php:70-73	
+tl_news	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_news	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_news	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_news	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_news	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_news_archive	config.oncopy_callback	["tl_news_archive","adjustPermissions"]	var/cache/prod/contao/dca/tl_news_archive.php:47-97	session,user
+tl_news_archive	config.oncreate_callback	["tl_news_archive","adjustPermissions"]	var/cache/prod/contao/dca/tl_news_archive.php:47-97	session,user
+tl_news_archive	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_news_archive	config.oninvalidate_cache_tags_callback	["tl_news_archive","addSitemapCacheInvalidationTag"]	var/cache/prod/contao/dca/tl_news_archive.php:103-110	
+tl_news_archive	config.onload_callback	["tl_news_archive","adjustDca"]	var/cache/prod/contao/dca/tl_news_archive.php:28-41	user
+tl_news_archive	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_news_archive	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_news_archive	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_news_archive	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_newsletter	fields.alias.save_callback	["tl_newsletter","generateAlias"]	var/cache/prod/contao/dca/tl_newsletter.php:73-88	
+tl_newsletter	fields.content.load_callback	["tl_newsletter","convertAbsoluteLinks"]	var/cache/prod/contao/dca/tl_newsletter.php:48-51	
+tl_newsletter	fields.content.save_callback	["tl_newsletter","convertRelativeLinks"]	var/cache/prod/contao/dca/tl_newsletter.php:59-62	
+tl_newsletter	fields.mailerTransport.options_callback	["contao.mailer.available_transports","getTransportOptions"]	vendor/contao/core-bundle/src/Mailer/AvailableTransports.php:49-64	mail
+tl_newsletter	fields.sender.load_callback	["tl_newsletter","addSenderPlaceholder"]	var/cache/prod/contao/dca/tl_newsletter.php:97-104	
+tl_newsletter	fields.senderName.load_callback	["tl_newsletter","addSenderNamePlaceholder"]	var/cache/prod/contao/dca/tl_newsletter.php:113-120	
+tl_newsletter	fields.template.options_callback	closure@var/cache/prod/contao/dca/tl_newsletter.php:14-16	var/cache/prod/contao/dca/tl_newsletter.php:14-16	mail
+tl_newsletter	list.global_operations.toggleNodes.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:108-108	
+tl_newsletter	list.sorting.child_record_callback	["tl_newsletter","listNewsletters"]	var/cache/prod/contao/dca/tl_newsletter.php:32-40	
+tl_newsletter_channel	config.oncopy_callback	["tl_newsletter_channel","adjustPermissions"]	var/cache/prod/contao/dca/tl_newsletter_channel.php:45-95	session,user
+tl_newsletter_channel	config.oncreate_callback	["tl_newsletter_channel","adjustPermissions"]	var/cache/prod/contao/dca/tl_newsletter_channel.php:45-95	session,user
+tl_newsletter_channel	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_newsletter_channel	config.onload_callback	["tl_newsletter_channel","adjustDca"]	var/cache/prod/contao/dca/tl_newsletter_channel.php:26-39	user
+tl_newsletter_channel	fields.mailerTransport.options_callback	["contao.mailer.available_transports","getTransportOptions"]	vendor/contao/core-bundle/src/Mailer/AvailableTransports.php:49-64	mail
+tl_newsletter_channel	fields.template.options_callback	closure@var/cache/prod/contao/dca/tl_newsletter_channel.php:12-14	var/cache/prod/contao/dca/tl_newsletter_channel.php:12-14	mail
+tl_newsletter_channel	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_newsletter_channel	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_channel	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_channel	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_deny_list	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_deny_list	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_deny_list	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_recipients	config.oncut_callback	["tl_newsletter_recipients","clearOptInData"]	var/cache/prod/contao/dca/tl_newsletter_recipients.php:32-35	
+tl_newsletter_recipients	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_newsletter_recipients	edit.buttons_callback	["contao_newsletter.listener.newsletter_recipients_edit_buttons","__invoke"]	vendor/contao/newsletter-bundle/src/EventListener/NewsletterRecipientsEditButtonsListener.php:24-29	
+tl_newsletter_recipients	fields.email.save_callback	["tl_newsletter_recipients","checkUniqueRecipient"]	var/cache/prod/contao/dca/tl_newsletter_recipients.php:46-53	
+tl_newsletter_recipients	fields.email.save_callback	["tl_newsletter_recipients","checkDenyList"]	var/cache/prod/contao/dca/tl_newsletter_recipients.php:64-71	
+tl_newsletter_recipients	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_recipients	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_recipients	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_recipients	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_newsletter_recipients	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_newsletter_recipients	list.sorting.child_record_callback	["tl_newsletter_recipients","listRecipient"]	var/cache/prod/contao/dca/tl_newsletter_recipients.php:79-102	mail
+tl_opt_in	config.onshow_callback	["tl_opt_in","showRelatedRecords"]	var/cache/prod/contao/dca/tl_opt_in.php:25-40	
+tl_opt_in	list.operations.resend.button_callback	["tl_opt_in","resendButton"]	var/cache/prod/contao/dca/tl_opt_in.php:68-71	
+tl_opt_in_related	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_opt_in_related	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_opt_in_related	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_page	config.onbeforesubmit_callback	["contao.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_page	config.onbeforesubmit_callback	["contao_news.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_page	config.onbeforesubmit_callback	["contao_calendar.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_page	config.oncut_callback	["tl_page","scheduleUpdate"]	var/cache/prod/contao/dca/tl_page.php:133-144	session,request
+tl_page	config.ondelete_callback	["contao.listener.data_container.page_search","onDelete"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageSearchListener.php:69-76	
+tl_page	config.ondelete_callback	["tl_page","scheduleUpdate"]	var/cache/prod/contao/dca/tl_page.php:133-144	session,request
+tl_page	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_page	config.oninvalidate_cache_tags_callback	["tl_page","addSitemapCacheInvalidationTag"]	var/cache/prod/contao/dca/tl_page.php:334-341	
+tl_page	config.onload_callback	["tl_page","adjustDca"]	var/cache/prod/contao/dca/tl_page.php:46-63	user
+tl_page	config.onload_callback	["tl_page","addBreadcrumb"]	var/cache/prod/contao/dca/tl_page.php:67-70	
+tl_page	config.onload_callback	["tl_page","setRootType"]	var/cache/prod/contao/dca/tl_page.php:76-90	request
+tl_page	config.onload_callback	["tl_page","showFallbackWarning"]	var/cache/prod/contao/dca/tl_page.php:116-122	request
+tl_page	config.onload_callback	["contao.listener.data_container.page_use_ssl_default","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageUseSslDefaultListener.php:26-34	request
+tl_page	config.onsubmit_callback	["tl_page","scheduleUpdate"]	var/cache/prod/contao/dca/tl_page.php:133-144	session,request
+tl_page	config.onsubmit_callback	["contao.listener.data_container.content_composition","generateArticleForPage"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ContentCompositionListener.php:73-132	session,user,request
+tl_page	fields.alias.save_callback	["contao.listener.data_container.page_search","onSaveAlias"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageSearchListener.php:33-42	
+tl_page	fields.alias.save_callback	["contao.listener.data_container.page_url","generateAlias"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageUrlListener.php:51-95	files
+tl_page	fields.canonicalKeepParams.load_callback	["contao.listener.data_container.disable_canonical_fields","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/DisableCanonicalFieldsListener.php:33-62	
+tl_page	fields.canonicalLink.load_callback	["contao.listener.data_container.disable_canonical_fields","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/DisableCanonicalFieldsListener.php:33-62	
+tl_page	fields.csp.save_callback	["contao.listener.data_container.csp_save_callback","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CspSaveCallbackListener.php:25-34	
+tl_page	fields.dns.load_callback	["tl_page","loadDns"]	var/cache/prod/contao/dca/tl_page.php:194-197	
+tl_page	fields.dns.save_callback	["tl_page","checkDns"]	var/cache/prod/contao/dca/tl_page.php:205-214	
+tl_page	fields.fallback.save_callback	["tl_page","checkFallback"]	var/cache/prod/contao/dca/tl_page.php:225-235	
+tl_page	fields.groups.options_callback	["contao.listener.data_container.member_groups","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/MemberGroupsListener.php:31-41	
+tl_page	fields.imgSize.options_callback	["contao.listener.image_size_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:31-40	user
+tl_page	fields.jumpTo.attributes_callback	["contao.listener.data_container.logout_page_redirect","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/LogoutPageRedirectListener.php:21-28	
+tl_page	fields.jumpTo.save_callback	["tl_page","checkJumpTo"]	var/cache/prod/contao/dca/tl_page.php:180-186	
+tl_page	fields.language.save_callback	closure@var/cache/prod/contao/dca/tl_page.php:16-22	var/cache/prod/contao/dca/tl_page.php:16-22	
+tl_page	fields.layout.options_callback	["contao.listener.data_container.layout_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/LayoutOptionsListener.php:29-41	
+tl_page	fields.mailerTransport.options_callback	["contao.mailer.available_transports","getTransportOptions"]	vendor/contao/core-bundle/src/Mailer/AvailableTransports.php:49-64	mail
+tl_page	fields.newsArchives.options_callback	["contao_news.listener.data_container.page","getAllowedArchives"]	vendor/contao/news-bundle/src/EventListener/DataContainer/PageListener.php:31-46	
+tl_page	fields.noSearch.save_callback	["contao.listener.data_container.page_search","onSaveNoSearch"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageSearchListener.php:45-54	
+tl_page	fields.robots.save_callback	["contao.listener.data_container.page_search","onSaveRobots"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageSearchListener.php:57-66	
+tl_page	fields.routeConflicts.input_field_callback	["contao.listener.data_container.page_routing","generateRouteConflicts"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageRoutingListener.php:49-102	
+tl_page	fields.routePath.input_field_callback	["contao.listener.data_container.page_routing","generateRoutePath"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageRoutingListener.php:35-46	
+tl_page	fields.serpPreview.eval.title_tag_callback	["tl_page","getTitleTag"]	var/cache/prod/contao/dca/tl_page.php:98-112	
+tl_page	fields.staticFiles.save_callback	["tl_page","checkStaticUrl"]	var/cache/prod/contao/dca/tl_page.php:243-249	
+tl_page	fields.staticPlugins.save_callback	["tl_page","checkStaticUrl"]	var/cache/prod/contao/dca/tl_page.php:243-249	
+tl_page	fields.subpageLayout.options_callback	["contao.listener.data_container.layout_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/LayoutOptionsListener.php:29-41	
+tl_page	fields.twoFactorJumpTo.save_callback	["tl_page","checkJumpTo"]	var/cache/prod/contao/dca/tl_page.php:180-186	
+tl_page	fields.type.options_callback	["contao.listener.data_container.page_type_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageTypeOptionsListener.php:36-67	
+tl_page	fields.urlPrefix.save_callback	["contao.listener.data_container.page_url","validateUrlPrefix"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageUrlListener.php:98-135	
+tl_page	fields.urlSuffix.save_callback	["contao.listener.data_container.page_url","validateUrlSuffix"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageUrlListener.php:138-161	
+tl_page	fields.validAliasCharacters.options_callback	closure@var/cache/prod/contao/dca/tl_page.php:30-32	var/cache/prod/contao/dca/tl_page.php:30-32	mail,files
+tl_page	list.label.label_callback	["tl_page","addIcon"]	var/cache/prod/contao/dca/tl_page.php:263-266	
+tl_page	list.operations.articles.button_callback	["contao.listener.data_container.content_composition","renderPageArticlesOperation"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ContentCompositionListener.php:43-67	request
+tl_page	list.operations.children.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223	
+tl_page	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_page	list.operations.copyChildren.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:228-243	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:228-243	
+tl_page	list.operations.cut.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_page	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_page	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_page	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_page	select.buttons_callback	["tl_page","addAliasButton"]	var/cache/prod/contao/dca/tl_page.php:275-328	response,session
+tl_preview_link	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_preview_link	config.onload_callback	["contao.listener.data_container.preview_link","createFromUrl"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PreviewLinkListener.php:70-128	session,user
+tl_preview_link	config.onload_callback	["contao.listener.data_container.preview_link","adjustEditView"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PreviewLinkListener.php:134-156	
+tl_preview_link	list.label.label_callback	["contao.listener.data_container.preview_link","formatColumnView"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PreviewLinkListener.php:159-170	
+tl_preview_link	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_preview_link	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_preview_link	list.operations.share.button_callback	["contao.listener.data_container.preview_link","shareOperation"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PreviewLinkListener.php:173-180	
+tl_preview_link	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_search	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_search	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_search	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_search_index	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_search_index	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_search_index	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_search_term	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_search_term	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_search_term	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_settings	config.onload_callback	["contao.listener.data_container.disable_app_configured_settings","onLoadCallback"]	vendor/contao/core-bundle/src/EventListener/DataContainer/DisableAppConfiguredSettingsListener.php:31-47	
+tl_settings	fields.allowedAttributes.load_callback	closure@var/cache/prod/contao/dca/tl_settings.php:12-24	var/cache/prod/contao/dca/tl_settings.php:12-24	mail
+tl_settings	fields.allowedAttributes.save_callback	closure@var/cache/prod/contao/dca/tl_settings.php:24-40	var/cache/prod/contao/dca/tl_settings.php:24-40	
+tl_settings	fields.timeZone.options_callback	closure@var/cache/prod/contao/dca/tl_settings.php:10-12	var/cache/prod/contao/dca/tl_settings.php:10-12	mail
+tl_settings	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_settings	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_templates	config.onload_callback	["tl_templates","addBreadcrumb"]	var/cache/prod/contao/dca/tl_templates.php:27-78	response,session,files,request
+tl_templates	fields.name.load_callback	["tl_templates","addFileLocation"]	var/cache/prod/contao/dca/tl_templates.php:385-389	
+tl_templates	list.operations.compare.button_callback	["tl_templates","compareButton"]	var/cache/prod/contao/dca/tl_templates.php:316-319	
+tl_templates	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_templates	list.operations.drag.button_callback	["tl_templates","dragFile"]	var/cache/prod/contao/dca/tl_templates.php:332-335	
+tl_templates	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_templates	list.operations.source.button_callback	["tl_templates","editSource"]	var/cache/prod/contao/dca/tl_templates.php:370-376	files
+tl_theme	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_theme	fields.templates.options_callback	["tl_theme","getTemplateFolders"]	var/cache/prod/contao/dca/tl_theme.php:45-48	files
+tl_theme	fields.templates.save_callback	["contao.listener.data_container.theme_templates","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeTemplatesListener.php:31-43	files
+tl_theme	list.global_operations.importTheme.button_callback	["tl_theme","importTheme"]	var/cache/prod/contao/dca/tl_theme.php:80-83	
+tl_theme	list.global_operations.store.button_callback	["tl_theme","themeStore"]	var/cache/prod/contao/dca/tl_theme.php:89-92	
+tl_theme	list.label.label_callback	["tl_theme","addPreviewImage"]	var/cache/prod/contao/dca/tl_theme.php:29-39	
+tl_theme	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_theme	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_theme	list.operations.exportTheme.button_callback	["tl_theme","exportTheme"]	var/cache/prod/contao/dca/tl_theme.php:105-108	
+tl_theme	list.operations.imageSizes.button_callback	["contao.listener.data_container.theme_operations","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeOperationsListener.php:29-43	
+tl_theme	list.operations.layout.button_callback	["contao.listener.data_container.theme_operations","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeOperationsListener.php:29-43	
+tl_theme	list.operations.modules.button_callback	["contao.listener.data_container.theme_operations","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeOperationsListener.php:29-43	
+tl_undo	config.onload_callback	["tl_undo","adjustDca"]	var/cache/prod/contao/dca/tl_undo.php:22-29	user
+tl_undo	config.onshow_callback	["tl_undo","showDeletedRecords"]	var/cache/prod/contao/dca/tl_undo.php:36-79	
+tl_undo	list.label.label_callback	["contao.listener.data_container.undo.label","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/Undo/LabelListener.php:36-50	
+tl_undo	list.operations.jumpToParent.button_callback	["contao.listener.data_container.undo.jump_to_parent_operation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/Undo/JumpToParentOperationListener.php:42-78	
+tl_undo	list.operations.undo.button_callback	["contao.listener.data_container.undo_operation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/Undo/UndoOperationListener.php:32-49	
+tl_user	config.onbeforesubmit_callback	["contao.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_user	config.onbeforesubmit_callback	["contao_news.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_user	config.onbeforesubmit_callback	["contao_calendar.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_user	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_user	config.onload_callback	["tl_user","handleUserProfile"]	var/cache/prod/contao/dca/tl_user.php:34-50	user,request
+tl_user	config.onload_callback	["tl_user","addTemplateWarning"]	var/cache/prod/contao/dca/tl_user.php:54-75	request
+tl_user	config.onpalette_callback	["contao.listener.data_container.user_admin_field","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/UserAdminFieldListener.php:28-48	user
+tl_user	config.onsubmit_callback	["tl_user","storeDateAdded"]	var/cache/prod/contao/dca/tl_user.php:225-238	
+tl_user	config.onsubmit_callback	["tl_user","updateCurrentUser"]	var/cache/prod/contao/dca/tl_user.php:245-251	user
+tl_user	fields.alpty.options_callback	["contao.listener.data_container.page_type_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageTypeOptionsListener.php:36-67	
+tl_user	fields.backendTheme.options_callback	closure@var/cache/prod/contao/dca/tl_user.php:12-14	var/cache/prod/contao/dca/tl_user.php:12-14	upload,request
+tl_user	fields.elements.options_callback	["tl_user","getContentElements"]	var/cache/prod/contao/dca/tl_user.php:216-219	
+tl_user	fields.elements.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user	fields.frontendModules.options_callback	["contao.listener.data_container.frontend_module_permissions","frontendModuleOptions"]	vendor/contao/core-bundle/src/EventListener/DataContainer/FrontendModulePermissionsListener.php:49-52	
+tl_user	fields.frontendModules.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user	fields.imageSizes.options_callback	closure@var/cache/prod/contao/dca/tl_user.php:14-16	var/cache/prod/contao/dca/tl_user.php:14-16	upload
+tl_user	fields.language.options_callback	closure@var/cache/prod/contao/dca/tl_user.php:12-12	var/cache/prod/contao/dca/tl_user.php:12-12	request
+tl_user	fields.modules.options_callback	["tl_user","getModules"]	var/cache/prod/contao/dca/tl_user.php:195-210	
+tl_user	fields.modules.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user	fields.session.input_field_callback	["tl_user","sessionField"]	var/cache/prod/contao/dca/tl_user.php:148-189	response,session
+tl_user	fields.themes.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user	list.label.label_callback	["tl_user","addIcon"]	var/cache/prod/contao/dca/tl_user.php:86-99	
+tl_user	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_user	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_user	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_user	list.operations.su.button_callback	["tl_user","switchUser"]	var/cache/prod/contao/dca/tl_user.php:113-140	user
+tl_user	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_user_group	config.onbeforesubmit_callback	["contao.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_user_group	config.onbeforesubmit_callback	["contao_news.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_user_group	config.onbeforesubmit_callback	["contao_calendar.listener.data_container.start_stop_validation","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51	
+tl_user_group	config.ondelete_callback	["contao.listener.data_container.record_preview","storePrecompiledRecordPreview"]	vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68	
+tl_user_group	config.onload_callback	["tl_user_group","addTemplateWarning"]	var/cache/prod/contao/dca/tl_user_group.php:27-48	request
+tl_user_group	fields.alexf.options_callback	["tl_user_group","getExcludedFields"]	var/cache/prod/contao/dca/tl_user_group.php:102-133	user
+tl_user_group	fields.alexf.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user_group	fields.alpty.options_callback	["contao.listener.data_container.page_type_options","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/PageTypeOptionsListener.php:36-67	
+tl_user_group	fields.elements.options_callback	["tl_user_group","getContentElements"]	var/cache/prod/contao/dca/tl_user_group.php:93-96	
+tl_user_group	fields.elements.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user_group	fields.frontendModules.options_callback	["contao.listener.data_container.frontend_module_permissions","frontendModuleOptions"]	vendor/contao/core-bundle/src/EventListener/DataContainer/FrontendModulePermissionsListener.php:49-52	
+tl_user_group	fields.frontendModules.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user_group	fields.imageSizes.options_callback	closure@var/cache/prod/contao/dca/tl_user_group.php:13-15	var/cache/prod/contao/dca/tl_user_group.php:13-15	
+tl_user_group	fields.modules.options_callback	["tl_user_group","getModules"]	var/cache/prod/contao/dca/tl_user_group.php:72-87	
+tl_user_group	fields.modules.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user_group	fields.themes.save_callback	["contao.listener.data_container.check_implicit_admin_save","__invoke"]	vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99	
+tl_user_group	list.label.label_callback	["tl_user_group","addIcon"]	var/cache/prod/contao/dca/tl_user_group.php:57-66	
+tl_user_group	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_user_group	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_user_group	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_user_group	list.operations.toggle.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256	
+tl_version	list.operations.copy.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_version	list.operations.delete.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	
+tl_version	list.operations.edit.button_callback	closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200	

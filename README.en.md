@@ -35,6 +35,7 @@ without explicit instruction.
 |---|---|
 | `contao:agent:content:list --page=<id\|alias> [--excerpt=200]` | Content elements of a page per article with text excerpt (read only) |
 | `contao:agent:record:update <table> <id> --operator=<label> [--dry-run]` | Update a record through the backend save path, values as JSON on stdin |
+| `contao:agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).
@@ -50,6 +51,9 @@ parameters:
 ```
 
 ## Documentation
+
+- [Inventory](docs/inventar/): Contao 5.3 and 5.7 as JSON per table, callback risks (`callback-risiken.tsv`),
+  comparison `diff-5.3-5.7.txt`; generated with `tools/inventar.sh <DDEV instance>` or `tools/inventar.sh --diff 5.3 5.7`.
 
 - [Inventory and plan](docs/bestand-und-plan.md) (German): inventory of `contao-mcp` (local and on the server),
   requirements with derived commands, open decisions, sources.

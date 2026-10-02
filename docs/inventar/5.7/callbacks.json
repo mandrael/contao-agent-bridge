@@ -1,0 +1,4208 @@
+{
+  "tl_article": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_news.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_article",
+          "adjustDca"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_article.php:32-47"
+      },
+      {
+        "callable": [
+          "tl_article",
+          "addCustomLayoutSectionReferences"
+        ],
+        "src": "vendor/contao/core-bundle/contao/classes/Backend.php:893-913"
+      },
+      {
+        "callable": [
+          "tl_page",
+          "addBreadcrumb"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:68-71"
+      }
+    ],
+    "fields.alias.save_callback": [
+      {
+        "callable": [
+          "tl_article",
+          "generateAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_article.php:84-101"
+      }
+    ],
+    "fields.customTpl.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_article.php:17-19",
+        "src": "var/cache/prod/contao/dca/tl_article.php:17-19"
+      }
+    ],
+    "fields.groups.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.member_groups",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/MemberGroupsListener.php:31-41"
+      }
+    ],
+    "fields.inColumn.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.article_column",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ArticleColumnListener.php:41-70"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_article",
+          "addIcon"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_article.php:56-73"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ],
+    "select.buttons_callback": [
+      {
+        "callable": [
+          "tl_article",
+          "addAliasButton"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_article.php:110-161"
+      }
+    ]
+  },
+  "tl_calendar": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.oninvalidate_cache_tags_callback": [
+      {
+        "callable": [
+          "tl_calendar",
+          "addSitemapCacheInvalidationTag"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar.php:29-36"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_calendar_events": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.event_search",
+          "onDelete"
+        ],
+        "src": "vendor/contao/calendar-bundle/src/EventListener/DataContainer/EventSearchListener.php:125-132"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.oninvalidate_cache_tags_callback": [
+      {
+        "callable": [
+          "tl_calendar_events",
+          "addSitemapCacheInvalidationTag"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_events.php:231-242"
+      }
+    ],
+    "config.onsubmit_callback": [
+      {
+        "callable": [
+          "tl_calendar_events",
+          "adjustTime"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_events.php:183-225"
+      }
+    ],
+    "fields.alias.save_callback": [
+      {
+        "callable": [
+          "tl_calendar_events",
+          "generateAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_events.php:35-50"
+      },
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.event_search",
+          "onSaveAlias"
+        ],
+        "src": "vendor/contao/calendar-bundle/src/EventListener/DataContainer/EventSearchListener.php:38-47"
+      }
+    ],
+    "fields.endTime.load_callback": [
+      {
+        "callable": [
+          "tl_calendar_events",
+          "loadEndTime"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_events.php:70-82"
+      }
+    ],
+    "fields.endTime.save_callback": [
+      {
+        "callable": [
+          "tl_calendar_events",
+          "setEmptyEndTime"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_events.php:91-97"
+      }
+    ],
+    "fields.robots.save_callback": [
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.event_search",
+          "onSaveRobots"
+        ],
+        "src": "vendor/contao/calendar-bundle/src/EventListener/DataContainer/EventSearchListener.php:88-122"
+      }
+    ],
+    "fields.searchIndexer.save_callback": [
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.event_search",
+          "onSaveSearchIndexer"
+        ],
+        "src": "vendor/contao/calendar-bundle/src/EventListener/DataContainer/EventSearchListener.php:50-85"
+      }
+    ],
+    "fields.serpPreview.eval.title_tag_callback": [
+      {
+        "callable": [
+          "contao_calendar.listener.title_tag",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/Widget/AbstractTitleTagCallback.php:28-47"
+      }
+    ],
+    "fields.size.options_callback": [
+      {
+        "callable": [
+          "contao.listener.image_size_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:32-41"
+      }
+    ],
+    "fields.source.options_callback": [
+      {
+        "callable": [
+          "tl_calendar_events",
+          "getSourceOptions"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_events.php:152-177"
+      }
+    ],
+    "fields.startTime.load_callback": [
+      {
+        "callable": [
+          "tl_calendar_events",
+          "loadTime"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_events.php:58-61"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_calendar_events",
+          "listEvents"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_events.php:133-144"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_calendar_feed": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_calendar_feed",
+          "checkPermission"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_feed.php:30-91"
+      },
+      {
+        "callable": [
+          "tl_calendar_feed",
+          "generateFeed"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_feed.php:127-147"
+      }
+    ],
+    "config.onsubmit_callback": [
+      {
+        "callable": [
+          "tl_calendar_feed",
+          "scheduleUpdate"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_feed.php:156-167"
+      }
+    ],
+    "fields.alias.save_callback": [
+      {
+        "callable": [
+          "tl_calendar_feed",
+          "checkFeedAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_feed.php:199-213"
+      }
+    ],
+    "fields.calendars.options_callback": [
+      {
+        "callable": [
+          "tl_calendar_feed",
+          "getAllowedCalendars"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_feed.php:173-188"
+      }
+    ],
+    "fields.imgSize.options_callback": [
+      {
+        "callable": [
+          "contao.listener.image_size_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:32-41"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": [
+          "tl_calendar_feed",
+          "copyFeed"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_feed.php:104-107"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": [
+          "tl_calendar_feed",
+          "deleteFeed"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_calendar_feed.php:120-123"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_comments": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.oninvalidate_cache_tags_callback": [
+      {
+        "callable": [
+          "tl_comments",
+          "invalidateSourceCacheTags"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_comments.php:151-160"
+      }
+    ],
+    "config.onsubmit_callback": [
+      {
+        "callable": [
+          "tl_comments",
+          "notifyOfReply"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_comments.php:29-50"
+      }
+    ],
+    "fields.published.save_callback": [
+      {
+        "callable": [
+          "tl_comments",
+          "sendNotifications"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_comments.php:74-80"
+      }
+    ],
+    "list.global_operations.toggleNodes.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_comments",
+          "listComments"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_comments.php:88-142"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_comments_notify": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_content": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_news.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "adjustDcaByType"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:50-68"
+      },
+      {
+        "callable": [
+          "tl_content",
+          "showJsLibraryHint"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:74-107"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.content_element_type",
+          "setDefault"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ContentElementTypeListener.php:31-43"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.content_element_view",
+          "adjustListView"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ContentElementViewListener.php:37-50"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.legacy_gallery_palette",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/LegacyGalleryPaletteListener.php:26-36"
+      }
+    ],
+    "config.onpalette_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.accordion",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/AccordionListener.php:22-41"
+      }
+    ],
+    "fields.articleAlias.save_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "saveArticleAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:191-197"
+      }
+    ],
+    "fields.code.load_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "setRteSyntax"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:280-321"
+      }
+    ],
+    "fields.com_template.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_content.php:451-453",
+        "src": "var/cache/prod/contao/dca/tl_content.php:451-453"
+      }
+    ],
+    "fields.cteAlias.save_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "saveAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:206-212"
+      }
+    ],
+    "fields.customTpl.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.template_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/TemplateOptionsListener.php:48-98"
+      }
+    ],
+    "fields.data.attributes_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.description_list_label",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DescriptionListLabelListener.php:26-40"
+      }
+    ],
+    "fields.form.options_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "getForms"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:234-249"
+      }
+    ],
+    "fields.galleryTpl.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_content.php:14-16",
+        "src": "var/cache/prod/contao/dca/tl_content.php:14-16"
+      }
+    ],
+    "fields.groups.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.member_groups",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/MemberGroupsListener.php:31-41"
+      }
+    ],
+    "fields.module.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.frontend_module_permissions",
+          "allowedFrontendModuleOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/FrontendModulePermissionsListener.php:55-81"
+      }
+    ],
+    "fields.multiSRC.load_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "setMultiSrcFlags"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:378-395"
+      }
+    ],
+    "fields.singleSRC.load_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "setSingleSrcFlags"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:348-369"
+      }
+    ],
+    "fields.size.options_callback": [
+      {
+        "callable": [
+          "contao.listener.image_size_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:32-41"
+      }
+    ],
+    "fields.type.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.content_element_type",
+          "getOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ContentElementTypeListener.php:46-49"
+      }
+    ],
+    "fields.type.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.reset_custom_template",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ResetCustomTemplateListener.php:33-48"
+      }
+    ],
+    "fields.vimeo.save_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "extractVimeoId"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:422-436"
+      }
+    ],
+    "fields.youtube.save_callback": [
+      {
+        "callable": [
+          "tl_content",
+          "extractYouTubeId"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_content.php:404-413"
+      }
+    ],
+    "list.global_operations.toggleNodes.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115"
+      }
+    ],
+    "list.label.group_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.content_element_view",
+          "generateGroupLabel"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ContentElementViewListener.php:63-70"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.content_element_view",
+          "generateLabel"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ContentElementViewListener.php:53-60"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_faq": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao_faq.listener.data_container.faq_search",
+          "onDelete"
+        ],
+        "src": "vendor/contao/faq-bundle/src/EventListener/DataContainer/FaqSearchListener.php:125-132"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_faq",
+          "removeMetaFields"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_faq.php:30-36"
+      }
+    ],
+    "fields.alias.save_callback": [
+      {
+        "callable": [
+          "tl_faq",
+          "generateAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_faq.php:47-62"
+      },
+      {
+        "callable": [
+          "contao_faq.listener.data_container.faq_search",
+          "onSaveAlias"
+        ],
+        "src": "vendor/contao/faq-bundle/src/EventListener/DataContainer/FaqSearchListener.php:38-47"
+      }
+    ],
+    "fields.robots.save_callback": [
+      {
+        "callable": [
+          "contao_faq.listener.data_container.faq_search",
+          "onSaveRobots"
+        ],
+        "src": "vendor/contao/faq-bundle/src/EventListener/DataContainer/FaqSearchListener.php:88-122"
+      }
+    ],
+    "fields.searchIndexer.save_callback": [
+      {
+        "callable": [
+          "contao_faq.listener.data_container.faq_search",
+          "onSaveSearchIndexer"
+        ],
+        "src": "vendor/contao/faq-bundle/src/EventListener/DataContainer/FaqSearchListener.php:50-85"
+      }
+    ],
+    "fields.serpPreview.eval.title_tag_callback": [
+      {
+        "callable": [
+          "contao_faq.listener.title_tag",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/Widget/AbstractTitleTagCallback.php:28-47"
+      }
+    ],
+    "fields.size.options_callback": [
+      {
+        "callable": [
+          "contao.listener.image_size_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:32-41"
+      }
+    ],
+    "list.global_operations.toggleNodes.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_faq",
+          "listQuestions"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_faq.php:71-75"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_faq_category": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_favorites": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.backend_favorites",
+          "loadDefaults"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/BackendFavoritesListener.php:31-47"
+      }
+    ],
+    "config.onsubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.backend_favorites",
+          "redirectBack"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/BackendFavoritesListener.php:50-57"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.copyChildren.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:256-271",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:256-271"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_files": {
+    "config.oncreate_version_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "createVersion"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:186-199"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "checkPermission"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:38-148"
+      },
+      {
+        "callable": [
+          "tl_files",
+          "addBreadcrumb"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:152-155"
+      }
+    ],
+    "config.onpalette_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "adjustPalettes"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:161-177"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.track_fields",
+          "addTextTrackFields"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/TrackFieldsListener.php:23-34"
+      }
+    ],
+    "config.onrestore_version_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "restoreVersion"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:208-230"
+      }
+    ],
+    "fields.name.load_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "addFileLocation"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:239-243"
+      }
+    ],
+    "fields.name.save_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "checkFilename"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:254-285"
+      }
+    ],
+    "fields.preview.input_field_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.file_image_preview",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/FileImagePreviewListener.php:37-82"
+      }
+    ],
+    "fields.protected.input_field_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "protectFolder"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:395-436"
+      }
+    ],
+    "fields.syncExclude.input_field_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "excludeFolder"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:446-496"
+      }
+    ],
+    "fields.textTrackLanguage.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_files.php:23-23",
+        "src": "var/cache/prod/contao/dca/tl_files.php:23-23"
+      }
+    ],
+    "fields.textTrackType.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_files.php:23-23",
+        "src": "var/cache/prod/contao/dca/tl_files.php:23-23"
+      }
+    ],
+    "list.global_operations.sync.button_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "syncFiles"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:289-294"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "canRenameFile"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:309-314"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "canRenameFile"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:309-314"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "deleteFile"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:331-351"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "editFile"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:298-305"
+      }
+    ],
+    "list.operations.show.button_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "showFile"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:378-385"
+      }
+    ],
+    "list.operations.source.button_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "editSource"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:355-374"
+      }
+    ],
+    "list.operations.upload.button_callback": [
+      {
+        "callable": [
+          "tl_files",
+          "uploadFile"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_files.php:318-327"
+      }
+    ]
+  },
+  "tl_form": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "fields.alias.save_callback": [
+      {
+        "callable": [
+          "tl_form",
+          "generateAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_form.php:36-51"
+      }
+    ],
+    "fields.customTpl.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_form.php:14-16",
+        "src": "var/cache/prod/contao/dca/tl_form.php:14-16"
+      }
+    ],
+    "fields.mailerTransport.options_callback": [
+      {
+        "callable": [
+          "contao.mailer.available_transports",
+          "getTransportOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/Mailer/AvailableTransports.php:49-64"
+      }
+    ],
+    "fields.targetTable.options_callback": [
+      {
+        "callable": [
+          "tl_form",
+          "getAllTables"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_form.php:57-74"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_form_field": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_form_field",
+          "filterFormFields"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_form_field.php:27-39"
+      }
+    ],
+    "fields.customRgxp.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.validate_custom_rgxp",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ValidateCustomRgxpListener.php:25-33"
+      }
+    ],
+    "fields.customTpl.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.template_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/TemplateOptionsListener.php:48-98"
+      }
+    ],
+    "fields.extensions.save_callback": [
+      {
+        "callable": [
+          "tl_form_field",
+          "checkExtensions"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_form_field.php:87-98"
+      }
+    ],
+    "fields.type.options_callback": [
+      {
+        "callable": [
+          "tl_form_field",
+          "getFields"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_form_field.php:104-114"
+      }
+    ],
+    "list.global_operations.toggleNodes.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_form_field",
+          "listFormFields"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_form_field.php:47-69"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_image_size": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "fields.formats.options_callback": [
+      {
+        "callable": [
+          "tl_image_size",
+          "getFormats"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_image_size.php:46-90"
+      }
+    ],
+    "fields.lazyLoading.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.lazy_loading_save_callback",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/LazyLoadingSaveCallbackListener.php:26-33"
+      }
+    ],
+    "fields.preserveMetadataFields.options_callback": [
+      {
+        "callable": [
+          "tl_image_size",
+          "getMetadataFields"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_image_size.php:98-105"
+      }
+    ],
+    "fields.sizes.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.sizes_save_callback",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/SizesSaveCallbackListener.php:26-35"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_image_size",
+          "listImageSize"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_image_size.php:29-38"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_image_size_item": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "fields.sizes.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.item_sizes_save_callback",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ItemSizesSaveCallbackListener.php:26-39"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_image_size_item",
+          "listImageSizeItem"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_image_size_item.php:30-39"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_job": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.jobs",
+          "onDeleteCallback"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/JobsListener.php:107-114"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.jobs",
+          "onLoadCallback"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/JobsListener.php:75-104"
+      }
+    ],
+    "fields.status.options_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/EnumOptionsListener.php:56-59",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/EnumOptionsListener.php:56-59"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.jobs",
+          "onLabelCallback"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/JobsListener.php:42-59"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.jobs",
+          "onChildrenCallback"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/JobsListener.php:62-72"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_layout": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_layout",
+          "resetTemplateForType"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeLayoutListener.php:86-99"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_layout",
+          "addCustomLayoutSectionReferences"
+        ],
+        "src": "vendor/contao/core-bundle/contao/classes/Backend.php:893-913"
+      }
+    ],
+    "fields.analytics.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_layout.php:18-20",
+        "src": "var/cache/prod/contao/dca/tl_layout.php:18-20"
+      }
+    ],
+    "fields.calendarfeeds.options_callback": [
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.layout_feed_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/calendar-bundle/src/EventListener/DataContainer/LayoutFeedOptionsListener.php:27-45"
+      }
+    ],
+    "fields.framework.save_callback": [
+      {
+        "callable": [
+          "tl_layout",
+          "checkFramework"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_layout.php:39-52"
+      }
+    ],
+    "fields.jquery.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_layout.php:14-16",
+        "src": "var/cache/prod/contao/dca/tl_layout.php:14-16"
+      }
+    ],
+    "fields.lightboxSize.options_callback": [
+      {
+        "callable": [
+          "contao.listener.image_size_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:32-41"
+      }
+    ],
+    "fields.modules.load_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_layout",
+          "defineAvailableSlots"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeLayoutListener.php:54-72"
+      }
+    ],
+    "fields.mootools.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_layout.php:16-18",
+        "src": "var/cache/prod/contao/dca/tl_layout.php:16-18"
+      }
+    ],
+    "fields.newsfeeds.options_callback": [
+      {
+        "callable": [
+          "contao_news.listener.data_container.layout_feed_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/news-bundle/src/EventListener/DataContainer/LayoutFeedOptionsListener.php:27-45"
+      }
+    ],
+    "fields.scripts.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_layout.php:20-22",
+        "src": "var/cache/prod/contao/dca/tl_layout.php:20-22"
+      }
+    ],
+    "fields.template.attributes_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_layout",
+          "adjustFieldsForLegacyType"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeLayoutListener.php:75-83"
+      }
+    ],
+    "fields.template.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_layout",
+          "getTemplateOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeLayoutListener.php:34-51"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_log": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_log",
+          "colorize"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_log.php:28-51"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_member": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_news.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "Contao\\Newsletter",
+          "updateAccount"
+        ],
+        "src": "vendor/contao/newsletter-bundle/contao/classes/Newsletter.php:903-1009"
+      }
+    ],
+    "config.onsubmit_callback": [
+      {
+        "callable": [
+          "tl_member",
+          "storeDateAdded"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_member.php:76-93"
+      }
+    ],
+    "fields.country.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_member.php:14-14",
+        "src": "var/cache/prod/contao/dca/tl_member.php:14-14"
+      }
+    ],
+    "fields.disable.save_callback": [
+      {
+        "callable": [
+          "Contao\\Newsletter",
+          "onToggleVisibility"
+        ],
+        "src": "vendor/contao/newsletter-bundle/contao/classes/Newsletter.php:786-808"
+      }
+    ],
+    "fields.groups.options_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/ActiveMemberGroupsListener.php:41-46",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ActiveMemberGroupsListener.php:41-46"
+      }
+    ],
+    "fields.language.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_member.php:14-14",
+        "src": "var/cache/prod/contao/dca/tl_member.php:14-14"
+      }
+    ],
+    "fields.newsletter.options_callback": [
+      {
+        "callable": [
+          "Contao\\Newsletter",
+          "getNewsletters"
+        ],
+        "src": "vendor/contao/newsletter-bundle/contao/classes/Newsletter.php:1043-1084"
+      }
+    ],
+    "fields.newsletter.save_callback": [
+      {
+        "callable": [
+          "Contao\\Newsletter",
+          "synchronize"
+        ],
+        "src": "vendor/contao/newsletter-bundle/contao/classes/Newsletter.php:819-898"
+      }
+    ],
+    "fields.password.save_callback": [
+      {
+        "callable": [
+          "tl_member",
+          "setNewPassword"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_member.php:56-70"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_member",
+          "addIcon"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_member.php:34-47"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.su.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.switch_member_operation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/SwitchMemberOperationListener.php:31-56"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_member_group": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_news.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_member_group",
+          "addIcon"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_member_group.php:32-41"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_module": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_module",
+          "addCustomLayoutSectionReferences"
+        ],
+        "src": "vendor/contao/core-bundle/contao/classes/Backend.php:893-913"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.frontend_module_permissions",
+          "setDefaultType"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/FrontendModulePermissionsListener.php:30-45"
+      }
+    ],
+    "fields.cal_calendar.options_callback": [
+      {
+        "callable": [
+          "tl_module_calendar",
+          "getCalendars"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:366-381"
+      }
+    ],
+    "fields.cal_ctemplate.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:347-349",
+        "src": "var/cache/prod/contao/dca/tl_module.php:347-349"
+      }
+    ],
+    "fields.cal_format.options_callback": [
+      {
+        "callable": [
+          "tl_module_calendar",
+          "getFormats"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:403-409"
+      }
+    ],
+    "fields.cal_readerModule.options_callback": [
+      {
+        "callable": [
+          "tl_module_calendar",
+          "getReaderModules"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:387-395"
+      }
+    ],
+    "fields.cal_template.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:344-346",
+        "src": "var/cache/prod/contao/dca/tl_module.php:344-346"
+      }
+    ],
+    "fields.com_template.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:480-482",
+        "src": "var/cache/prod/contao/dca/tl_module.php:480-482"
+      }
+    ],
+    "fields.customTpl.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.template_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/TemplateOptionsListener.php:48-98"
+      }
+    ],
+    "fields.editable.options_callback": [
+      {
+        "callable": [
+          "tl_module",
+          "getEditableMemberProperties"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:55-66"
+      }
+    ],
+    "fields.faq_readerModule.options_callback": [
+      {
+        "callable": [
+          "tl_module_faq",
+          "getReaderModules"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:185-193"
+      }
+    ],
+    "fields.form.options_callback": [
+      {
+        "callable": [
+          "tl_module",
+          "getForms"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:72-87"
+      }
+    ],
+    "fields.groups.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.member_groups",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/MemberGroupsListener.php:31-41"
+      }
+    ],
+    "fields.imgSize.options_callback": [
+      {
+        "callable": [
+          "contao.listener.image_size_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:32-41"
+      }
+    ],
+    "fields.inColumn.options_callback": [
+      {
+        "callable": [
+          "tl_module",
+          "getLayoutSections"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:93-110"
+      }
+    ],
+    "fields.list_info_layout.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:295-297",
+        "src": "var/cache/prod/contao/dca/tl_module.php:295-297"
+      }
+    ],
+    "fields.list_layout.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:292-294",
+        "src": "var/cache/prod/contao/dca/tl_module.php:292-294"
+      }
+    ],
+    "fields.list_table.options_callback": [
+      {
+        "callable": [
+          "tl_module_listing",
+          "getAllTables"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:311-320"
+      }
+    ],
+    "fields.memberTpl.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:16-18",
+        "src": "var/cache/prod/contao/dca/tl_module.php:16-18"
+      }
+    ],
+    "fields.multiSRC.load_callback": [
+      {
+        "callable": [
+          "tl_module",
+          "setMultiSrcFlags"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:136-143"
+      }
+    ],
+    "fields.navigationTpl.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:14-16",
+        "src": "var/cache/prod/contao/dca/tl_module.php:14-16"
+      }
+    ],
+    "fields.news_archives.options_callback": [
+      {
+        "callable": [
+          "tl_module_news",
+          "getNewsArchives"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:233-248"
+      }
+    ],
+    "fields.news_order.options_callback": [
+      {
+        "callable": [
+          "tl_module_news",
+          "getSortingOptions"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:270-276"
+      }
+    ],
+    "fields.news_readerModule.options_callback": [
+      {
+        "callable": [
+          "tl_module_news",
+          "getReaderModules"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:254-262"
+      }
+    ],
+    "fields.news_template.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:212-214",
+        "src": "var/cache/prod/contao/dca/tl_module.php:212-214"
+      }
+    ],
+    "fields.nl_channels.options_callback": [
+      {
+        "callable": [
+          "tl_module_newsletter",
+          "getChannels"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:444-465"
+      }
+    ],
+    "fields.nl_template.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:428-430",
+        "src": "var/cache/prod/contao/dca/tl_module.php:428-430"
+      }
+    ],
+    "fields.pages.load_callback": [
+      {
+        "callable": [
+          "tl_module",
+          "setPagesFlags"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:152-159"
+      }
+    ],
+    "fields.rootPageDependentModules.options_callback": [
+      {
+        "callable": [
+          "contao.listener.widget.root_page_dependent_select",
+          "optionsCallback"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/Widget/RootPageDependentSelectListener.php:38-75"
+      }
+    ],
+    "fields.rss_template.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:20-22",
+        "src": "var/cache/prod/contao/dca/tl_module.php:20-22"
+      }
+    ],
+    "fields.searchTpl.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_module.php:18-20",
+        "src": "var/cache/prod/contao/dca/tl_module.php:18-20"
+      }
+    ],
+    "fields.type.options_callback": [
+      {
+        "callable": [
+          "tl_module",
+          "getModules"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:37-49"
+      }
+    ],
+    "fields.type.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.reset_custom_template",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ResetCustomTemplateListener.php:33-48"
+      }
+    ],
+    "list.label.group_callback": [
+      {
+        "callable": [
+          "tl_module",
+          "getGroupHeader"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_module.php:121-127"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_news": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao_news.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao_news.listener.data_container.news_search",
+          "onDelete"
+        ],
+        "src": "vendor/contao/news-bundle/src/EventListener/DataContainer/NewsSearchListener.php:125-132"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.oninvalidate_cache_tags_callback": [
+      {
+        "callable": [
+          "tl_news",
+          "addSitemapCacheInvalidationTag"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_news.php:128-139"
+      }
+    ],
+    "config.onsubmit_callback": [
+      {
+        "callable": [
+          "tl_news",
+          "adjustTime"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_news.php:113-122"
+      }
+    ],
+    "fields.alias.save_callback": [
+      {
+        "callable": [
+          "tl_news",
+          "generateAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_news.php:37-52"
+      },
+      {
+        "callable": [
+          "contao_news.listener.data_container.news_search",
+          "onSaveAlias"
+        ],
+        "src": "vendor/contao/news-bundle/src/EventListener/DataContainer/NewsSearchListener.php:38-47"
+      }
+    ],
+    "fields.date.load_callback": [
+      {
+        "callable": [
+          "tl_news",
+          "loadDate"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_news.php:60-63"
+      }
+    ],
+    "fields.robots.save_callback": [
+      {
+        "callable": [
+          "contao_news.listener.data_container.news_search",
+          "onSaveRobots"
+        ],
+        "src": "vendor/contao/news-bundle/src/EventListener/DataContainer/NewsSearchListener.php:88-122"
+      }
+    ],
+    "fields.searchIndexer.save_callback": [
+      {
+        "callable": [
+          "contao_news.listener.data_container.news_search",
+          "onSaveSearchIndexer"
+        ],
+        "src": "vendor/contao/news-bundle/src/EventListener/DataContainer/NewsSearchListener.php:50-85"
+      }
+    ],
+    "fields.serpPreview.eval.title_tag_callback": [
+      {
+        "callable": [
+          "contao_news.listener.title_tag",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/Widget/AbstractTitleTagCallback.php:28-47"
+      }
+    ],
+    "fields.size.options_callback": [
+      {
+        "callable": [
+          "contao.listener.image_size_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:32-41"
+      }
+    ],
+    "fields.source.options_callback": [
+      {
+        "callable": [
+          "tl_news",
+          "getSourceOptions"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_news.php:82-107"
+      }
+    ],
+    "fields.time.load_callback": [
+      {
+        "callable": [
+          "tl_news",
+          "loadTime"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_news.php:71-74"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_news_archive": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.oninvalidate_cache_tags_callback": [
+      {
+        "callable": [
+          "tl_news_archive",
+          "addSitemapCacheInvalidationTag"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_news_archive.php:31-38"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_newsletter": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "fields.alias.save_callback": [
+      {
+        "callable": [
+          "tl_newsletter",
+          "generateAlias"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter.php:69-84"
+      }
+    ],
+    "fields.content.load_callback": [
+      {
+        "callable": [
+          "tl_newsletter",
+          "convertAbsoluteLinks"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter.php:44-47"
+      }
+    ],
+    "fields.content.save_callback": [
+      {
+        "callable": [
+          "tl_newsletter",
+          "convertRelativeLinks"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter.php:55-58"
+      }
+    ],
+    "fields.mailerTransport.options_callback": [
+      {
+        "callable": [
+          "contao.mailer.available_transports",
+          "getTransportOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/Mailer/AvailableTransports.php:49-64"
+      }
+    ],
+    "fields.sender.load_callback": [
+      {
+        "callable": [
+          "tl_newsletter",
+          "addSenderPlaceholder"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter.php:93-100"
+      }
+    ],
+    "fields.senderName.load_callback": [
+      {
+        "callable": [
+          "tl_newsletter",
+          "addSenderNamePlaceholder"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter.php:109-116"
+      }
+    ],
+    "fields.template.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_newsletter.php:14-16",
+        "src": "var/cache/prod/contao/dca/tl_newsletter.php:14-16"
+      }
+    ],
+    "list.global_operations.toggleNodes.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_newsletter",
+          "listNewsletters"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter.php:33-36"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_newsletter_channel": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "fields.mailerTransport.options_callback": [
+      {
+        "callable": [
+          "contao.mailer.available_transports",
+          "getTransportOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/Mailer/AvailableTransports.php:49-64"
+      }
+    ],
+    "fields.template.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_newsletter_channel.php:12-14",
+        "src": "var/cache/prod/contao/dca/tl_newsletter_channel.php:12-14"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_newsletter_deny_list": {
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_newsletter_recipients": {
+    "config.oncut_callback": [
+      {
+        "callable": [
+          "tl_newsletter_recipients",
+          "clearOptInData"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter_recipients.php:33-36"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "edit.buttons_callback": [
+      {
+        "callable": [
+          "contao_newsletter.listener.newsletter_recipients_edit_buttons",
+          "__invoke"
+        ],
+        "src": "vendor/contao/newsletter-bundle/src/EventListener/NewsletterRecipientsEditButtonsListener.php:24-29"
+      }
+    ],
+    "fields.email.save_callback": [
+      {
+        "callable": [
+          "tl_newsletter_recipients",
+          "checkUniqueRecipient"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter_recipients.php:47-54"
+      },
+      {
+        "callable": [
+          "tl_newsletter_recipients",
+          "checkDenyList"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter_recipients.php:65-72"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_newsletter_recipients",
+          "listRecipient"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_newsletter_recipients.php:80-103"
+      }
+    ],
+    "list.operations.block.button_callback": [
+      {
+        "callable": [
+          "contao_newsletter.listener.block_recipient",
+          "onButton"
+        ],
+        "src": "vendor/contao/newsletter-bundle/src/EventListener/BlockRecipientListener.php:47-52"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_opt_in": {
+    "config.onshow_callback": [
+      {
+        "callable": [
+          "tl_opt_in",
+          "showRelatedRecords"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_opt_in.php:26-41"
+      }
+    ],
+    "list.operations.resend.button_callback": [
+      {
+        "callable": [
+          "tl_opt_in",
+          "resendButton"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_opt_in.php:61-67"
+      }
+    ]
+  },
+  "tl_opt_in_related": {
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_page": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_news.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.oncut_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "scheduleUpdate"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:102-113"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_search",
+          "onDelete"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageSearchListener.php:69-76"
+      },
+      {
+        "callable": [
+          "tl_page",
+          "scheduleUpdate"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:102-113"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.oninvalidate_cache_tags_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "addSitemapCacheInvalidationTag"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:303-310"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "adjustDca"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:47-64"
+      },
+      {
+        "callable": [
+          "tl_page",
+          "addBreadcrumb"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:68-71"
+      },
+      {
+        "callable": [
+          "tl_page",
+          "setRootType"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:77-91"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.page_use_ssl_default",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageUseSslDefaultListener.php:26-34"
+      },
+      {
+        "callable": [
+          "contao.listener.language_fallback_warning",
+          "onPageLoad"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/LanguageFallbackWarningListener.php:40-49"
+      }
+    ],
+    "config.onsubmit_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "scheduleUpdate"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:102-113"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.content_composition",
+          "generateArticleForPage"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ContentCompositionListener.php:78-137"
+      }
+    ],
+    "fields.alias.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_search",
+          "onSaveAlias"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageSearchListener.php:33-42"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.page_url",
+          "generateAlias"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageUrlListener.php:51-95"
+      }
+    ],
+    "fields.canonicalKeepParams.load_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.disable_canonical_fields",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DisableCanonicalFieldsListener.php:32-58"
+      }
+    ],
+    "fields.canonicalLink.load_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.disable_canonical_fields",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DisableCanonicalFieldsListener.php:32-58"
+      }
+    ],
+    "fields.csp.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.csp_save_callback",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CspSaveCallbackListener.php:25-34"
+      }
+    ],
+    "fields.dns.load_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "loadDns"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:163-166"
+      }
+    ],
+    "fields.dns.save_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "checkDns"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:174-183"
+      }
+    ],
+    "fields.eventCalendars.options_callback": [
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.page",
+          "getAllowedCalendars"
+        ],
+        "src": "vendor/contao/calendar-bundle/src/EventListener/DataContainer/PageListener.php:31-46"
+      }
+    ],
+    "fields.fallback.save_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "checkFallback"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:194-204"
+      }
+    ],
+    "fields.groups.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.member_groups",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/MemberGroupsListener.php:31-41"
+      }
+    ],
+    "fields.imgSize.options_callback": [
+      {
+        "callable": [
+          "contao.listener.image_size_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/ImageSizeOptionsListener.php:32-41"
+      }
+    ],
+    "fields.jumpTo.attributes_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.logout_page_redirect",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/LogoutPageRedirectListener.php:21-28"
+      }
+    ],
+    "fields.jumpTo.save_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "checkJumpTo"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:149-155"
+      }
+    ],
+    "fields.language.save_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_page.php:16-22",
+        "src": "var/cache/prod/contao/dca/tl_page.php:16-22"
+      }
+    ],
+    "fields.layout.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.layout_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/LayoutOptionsListener.php:29-52"
+      }
+    ],
+    "fields.mailerTransport.options_callback": [
+      {
+        "callable": [
+          "contao.mailer.available_transports",
+          "getTransportOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/Mailer/AvailableTransports.php:49-64"
+      }
+    ],
+    "fields.newsArchives.options_callback": [
+      {
+        "callable": [
+          "contao_news.listener.data_container.page",
+          "getAllowedArchives"
+        ],
+        "src": "vendor/contao/news-bundle/src/EventListener/DataContainer/PageListener.php:31-46"
+      }
+    ],
+    "fields.robots.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_search",
+          "onSaveRobots"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageSearchListener.php:57-66"
+      }
+    ],
+    "fields.routeConflicts.input_field_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_routing",
+          "generateRouteConflicts"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageRoutingListener.php:49-102"
+      }
+    ],
+    "fields.routePath.input_field_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_routing",
+          "generateRoutePath"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageRoutingListener.php:35-46"
+      }
+    ],
+    "fields.searchIndexer.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_search",
+          "onSaveSearchIndexer"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageSearchListener.php:45-54"
+      }
+    ],
+    "fields.serpPreview.eval.title_tag_callback": [
+      {
+        "callable": [
+          "contao.listener.widget.title_tag",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/Widget/AbstractTitleTagCallback.php:28-47"
+      }
+    ],
+    "fields.staticFiles.save_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "checkStaticUrl"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:212-218"
+      }
+    ],
+    "fields.staticPlugins.save_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "checkStaticUrl"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:212-218"
+      }
+    ],
+    "fields.subpageLayout.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.layout_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/LayoutOptionsListener.php:29-52"
+      }
+    ],
+    "fields.twoFactorJumpTo.save_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "checkJumpTo"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:149-155"
+      }
+    ],
+    "fields.type.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_type_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageTypeOptionsListener.php:36-67"
+      }
+    ],
+    "fields.urlPrefix.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_url",
+          "validateUrlPrefix"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageUrlListener.php:98-143"
+      }
+    ],
+    "fields.urlSuffix.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_url",
+          "validateUrlSuffix"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageUrlListener.php:146-169"
+      }
+    ],
+    "fields.validAliasCharacters.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_page.php:30-32",
+        "src": "var/cache/prod/contao/dca/tl_page.php:30-32"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "addIcon"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:232-235"
+      }
+    ],
+    "list.operations.articles.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.content_composition",
+          "renderPageArticlesOperation"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ContentCompositionListener.php:47-72"
+      }
+    ],
+    "list.operations.children.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:233-251"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.copyChildren.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:256-271",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:256-271"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ],
+    "select.buttons_callback": [
+      {
+        "callable": [
+          "tl_page",
+          "addAliasButton"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_page.php:244-297"
+      }
+    ]
+  },
+  "tl_preview_link": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.preview_link",
+          "createFromUrl"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PreviewLinkListener.php:76-107"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.preview_link",
+          "adjustEditView"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PreviewLinkListener.php:113-135"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.preview_link",
+          "formatColumnView"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PreviewLinkListener.php:138-149"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.share.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.preview_link",
+          "shareOperation"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PreviewLinkListener.php:152-170"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_search": {
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_search_index": {
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_search_term": {
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_settings": {
+    "config.onload_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.disable_app_configured_settings",
+          "onLoadCallback"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DisableAppConfiguredSettingsListener.php:31-52"
+      }
+    ],
+    "fields.allowedAttributes.load_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_settings.php:12-24",
+        "src": "var/cache/prod/contao/dca/tl_settings.php:12-24"
+      }
+    ],
+    "fields.allowedAttributes.save_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_settings.php:24-40",
+        "src": "var/cache/prod/contao/dca/tl_settings.php:24-40"
+      }
+    ],
+    "fields.timeZone.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_settings.php:10-12",
+        "src": "var/cache/prod/contao/dca/tl_settings.php:10-12"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  },
+  "tl_templates": {
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_templates",
+          "addBreadcrumb"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_templates.php:35-86"
+      },
+      {
+        "callable": [
+          "contao.listener.data_container.legacy_templates",
+          "addInfoMessage"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/LegacyTemplatesListener.php:32-47"
+      }
+    ],
+    "fields.name.load_callback": [
+      {
+        "callable": [
+          "tl_templates",
+          "addFileLocation"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_templates.php:347-351"
+      }
+    ],
+    "list.operations.compare.button_callback": [
+      {
+        "callable": [
+          "tl_templates",
+          "compareButton"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_templates.php:285-293"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": [
+          "tl_templates",
+          "disableTwigFiles"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_templates.php:297-303"
+      }
+    ],
+    "list.operations.cut.button_callback": [
+      {
+        "callable": [
+          "tl_templates",
+          "disableTwigFiles"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_templates.php:297-303"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.source.button_callback": [
+      {
+        "callable": [
+          "tl_templates",
+          "editSource"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_templates.php:329-338"
+      }
+    ]
+  },
+  "tl_theme": {
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "fields.templates.options_callback": [
+      {
+        "callable": [
+          "tl_theme",
+          "getTemplateFolders"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_theme.php:46-49"
+      }
+    ],
+    "fields.templates.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_templates",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeTemplatesListener.php:31-43"
+      }
+    ],
+    "list.global_operations.importTheme.button_callback": [
+      {
+        "callable": [
+          "tl_theme",
+          "importTheme"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_theme.php:73-78"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_theme",
+          "addPreviewImage"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_theme.php:30-40"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.elements.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_operations",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeOperationsListener.php:30-45"
+      }
+    ],
+    "list.operations.exportTheme.button_callback": [
+      {
+        "callable": [
+          "tl_theme",
+          "exportTheme"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_theme.php:82-87"
+      }
+    ],
+    "list.operations.imageSizes.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_operations",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeOperationsListener.php:30-45"
+      }
+    ],
+    "list.operations.layout.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_operations",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeOperationsListener.php:30-45"
+      }
+    ],
+    "list.operations.modules.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.theme_operations",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/ThemeOperationsListener.php:30-45"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_undo": {
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_undo",
+          "adjustDca"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_undo.php:23-30"
+      }
+    ],
+    "config.onshow_callback": [
+      {
+        "callable": [
+          "tl_undo",
+          "showDeletedRecords"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_undo.php:37-78"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.undo.label",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/Undo/LabelListener.php:36-50"
+      }
+    ],
+    "list.operations.jumpToParent.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.undo.jump_to_parent_operation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/Undo/JumpToParentOperationListener.php:42-78"
+      }
+    ],
+    "list.operations.undo.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.undo_operation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/Undo/UndoOperationListener.php:32-49"
+      }
+    ]
+  },
+  "tl_user": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_news.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_user",
+          "handleUserProfile"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user.php:31-47"
+      },
+      {
+        "callable": [
+          "tl_user",
+          "addTemplateWarning"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user.php:51-72"
+      }
+    ],
+    "config.onpalette_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.user_admin_field",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/UserAdminFieldListener.php:28-48"
+      }
+    ],
+    "config.onsubmit_callback": [
+      {
+        "callable": [
+          "tl_user",
+          "storeDateAdded"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user.php:181-194"
+      },
+      {
+        "callable": [
+          "tl_user",
+          "updateCurrentUser"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user.php:201-207"
+      }
+    ],
+    "fields.alpty.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_type_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageTypeOptionsListener.php:36-67"
+      }
+    ],
+    "fields.backendTheme.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_user.php:12-14",
+        "src": "var/cache/prod/contao/dca/tl_user.php:12-14"
+      }
+    ],
+    "fields.cud.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.cud_permission",
+          "getCudOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CudPermissionListener.php:59-72"
+      }
+    ],
+    "fields.elements.options_callback": [
+      {
+        "callable": [
+          "tl_user",
+          "getContentElements"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user.php:172-175"
+      }
+    ],
+    "fields.elements.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "fields.frontendModules.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.frontend_module_permissions",
+          "frontendModuleOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/FrontendModulePermissionsListener.php:49-52"
+      }
+    ],
+    "fields.frontendModules.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "fields.imageSizes.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_user.php:14-16",
+        "src": "var/cache/prod/contao/dca/tl_user.php:14-16"
+      }
+    ],
+    "fields.language.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_user.php:12-12",
+        "src": "var/cache/prod/contao/dca/tl_user.php:12-12"
+      }
+    ],
+    "fields.modules.options_callback": [
+      {
+        "callable": [
+          "tl_user",
+          "getModules"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user.php:151-166"
+      }
+    ],
+    "fields.modules.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "fields.session.input_field_callback": [
+      {
+        "callable": [
+          "tl_user",
+          "sessionField"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user.php:104-145"
+      }
+    ],
+    "fields.themes.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_user",
+          "addIcon"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user.php:83-96"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.su.button_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.switch_user_operation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/SwitchUserOperationListener.php:31-58"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_user_group": {
+    "config.onbeforesubmit_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_news.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      },
+      {
+        "callable": [
+          "contao_calendar.listener.data_container.start_stop_validation",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/StartStopValidationListener.php:32-51"
+      }
+    ],
+    "config.ondelete_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.record_preview",
+          "storePrecompiledRecordPreview"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/RecordPreviewListener.php:50-68"
+      }
+    ],
+    "config.onload_callback": [
+      {
+        "callable": [
+          "tl_user_group",
+          "addTemplateWarning"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user_group.php:28-49"
+      }
+    ],
+    "fields.alexf.options_callback": [
+      {
+        "callable": [
+          "tl_user_group",
+          "getExcludedFields"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user_group.php:103-134"
+      }
+    ],
+    "fields.alexf.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "fields.alpty.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.page_type_options",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/PageTypeOptionsListener.php:36-67"
+      }
+    ],
+    "fields.cud.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.cud_permission",
+          "getCudOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CudPermissionListener.php:59-72"
+      }
+    ],
+    "fields.elements.options_callback": [
+      {
+        "callable": [
+          "tl_user_group",
+          "getContentElements"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user_group.php:94-97"
+      }
+    ],
+    "fields.elements.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "fields.frontendModules.options_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.frontend_module_permissions",
+          "frontendModuleOptions"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/FrontendModulePermissionsListener.php:49-52"
+      }
+    ],
+    "fields.frontendModules.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "fields.imageSizes.options_callback": [
+      {
+        "callable": "closure@var/cache/prod/contao/dca/tl_user_group.php:13-15",
+        "src": "var/cache/prod/contao/dca/tl_user_group.php:13-15"
+      }
+    ],
+    "fields.modules.options_callback": [
+      {
+        "callable": [
+          "tl_user_group",
+          "getModules"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user_group.php:73-88"
+      }
+    ],
+    "fields.modules.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "fields.themes.save_callback": [
+      {
+        "callable": [
+          "contao.listener.data_container.check_implicit_admin_save",
+          "__invoke"
+        ],
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/CheckImplicitAdminSaveListener.php:61-99"
+      }
+    ],
+    "list.label.label_callback": [
+      {
+        "callable": [
+          "tl_user_group",
+          "addIcon"
+        ],
+        "src": "var/cache/prod/contao/dca/tl_user_group.php:58-67"
+      }
+    ],
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.toggle.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284"
+      }
+    ],
+    "list.operations.versions.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329"
+      }
+    ]
+  },
+  "tl_version": {
+    "list.operations.copy.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.delete.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ],
+    "list.operations.edit.button_callback": [
+      {
+        "callable": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "src": "vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228"
+      }
+    ]
+  }
+}

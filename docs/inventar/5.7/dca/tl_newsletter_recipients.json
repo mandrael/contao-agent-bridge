@@ -1,0 +1,220 @@
+{
+  "config": {
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "oncut_callback": [
+      [
+        "tl_newsletter_recipients",
+        "clearOptInData"
+      ]
+    ],
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "permissions": [
+      "create",
+      "update",
+      "delete"
+    ],
+    "ptable": "tl_newsletter_channel",
+    "sql": {
+      "keys": {
+        "active": "index",
+        "email": "index",
+        "id": "primary",
+        "pid,email": "unique",
+        "tstamp": "index"
+      }
+    }
+  },
+  "edit": {
+    "buttons_callback": [
+      [
+        "contao_newsletter.listener.newsletter_recipients_edit_buttons",
+        "__invoke"
+      ]
+    ]
+  },
+  "fields": {
+    "active": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      },
+      "toggle": true
+    },
+    "addedOn": {
+      "eval": {
+        "doNotCopy": true,
+        "rgxp": "datim"
+      },
+      "filter": true,
+      "flag": 8,
+      "sorting": true,
+      "sql": {
+        "default": "",
+        "length": 10,
+        "platformOptions": {
+          "collation": "ascii_bin"
+        },
+        "type": "string"
+      }
+    },
+    "email": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "rgxp": "email",
+        "tl_class": "w50"
+      },
+      "flag": 1,
+      "inputType": "text",
+      "save_callback": [
+        [
+          "tl_newsletter_recipients",
+          "checkUniqueRecipient"
+        ],
+        [
+          "tl_newsletter_recipients",
+          "checkDenyList"
+        ]
+      ],
+      "search": true,
+      "sorting": true,
+      "sql": {
+        "length": 255,
+        "notnull": false,
+        "type": "string"
+      }
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "pid": {
+      "foreignKey": "tl_newsletter_channel.title",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "1": "-",
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select",
+        "prefetch": true,
+        "primary": true
+      },
+      "import": {
+        "class": "header_css_import",
+        "href": "key=import"
+      }
+    },
+    "label": {
+      "fields": [
+        "email"
+      ],
+      "format": "%s",
+      "label_callback": [
+        "tl_newsletter_recipients",
+        "listRecipient"
+      ]
+    },
+    "operations": {
+      "0": "-",
+      "block": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": [
+          "contao_newsletter.listener.block_recipient",
+          "onButton"
+        ],
+        "href": "key=block",
+        "icon": "bundles/contaonewsletter/block.svg",
+        "method": "POST"
+      },
+      "copy": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=paste&amp;mode=copy",
+        "icon": "copy.svg",
+        "method": "POST"
+      },
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg",
+        "method": "POST"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "edit": {
+        "attributes": "data-contao--deeplink-target=\"primary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=edit",
+        "icon": "edit.svg",
+        "prefetch": true,
+        "primary": true,
+        "showInHeader": true
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      },
+      "toggle": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "href": "act=toggle&amp;field=active",
+        "icon": "visible.svg",
+        "primary": true,
+        "showInHeader": false
+      },
+      "versions": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "href": "act=edit&versions=1",
+        "icon": "diff.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "email",
+      "fields": [
+        "email"
+      ],
+      "headerFields": [
+        "title",
+        "jumpTo",
+        "tstamp",
+        "sender"
+      ],
+      "mode": 4,
+      "panelLayout": "search,filter,sort,limit"
+    }
+  },
+  "palettes": {
+    "default": "{email_legend},email,active"
+  }
+}

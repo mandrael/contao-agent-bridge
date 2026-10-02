@@ -1,0 +1,190 @@
+{
+  "config": {
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "ptable": "tl_image_size",
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "pid": "index",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "densities": {
+      "eval": {
+        "helpwizard": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "explanation": "imageSizeDensities",
+      "inputType": "text",
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "height": {
+      "eval": {
+        "nospace": true,
+        "rgxp": "digit",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "int(10) NULL"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "invisible": {
+      "filter": true,
+      "inputType": "checkbox",
+      "reverseToggle": true,
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "media": {
+      "eval": {
+        "decodeEntities": true,
+        "maxlength": 255,
+        "tl_class": "long"
+      },
+      "inputType": "text",
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "pid": {
+      "foreignKey": "tl_image_size.name",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "resizeMode": {
+      "eval": {
+        "helpwizard": true,
+        "tl_class": "clr w50"
+      },
+      "inputType": "select",
+      "options": [
+        "proportional",
+        "box",
+        "crop"
+      ],
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "sizes": {
+      "eval": {
+        "decodeEntities": true,
+        "helpwizard": true,
+        "maxlength": 255,
+        "tl_class": "clr"
+      },
+      "explanation": "imageSizeDensities",
+      "inputType": "text",
+      "save_callback": [
+        [
+          "contao.listener.data_container.item_sizes_save_callback",
+          "__invoke"
+        ]
+      ],
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "sorting": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "width": {
+      "eval": {
+        "nospace": true,
+        "rgxp": "digit",
+        "tl_class": "clr w50"
+      },
+      "inputType": "text",
+      "sql": "int(10) NULL"
+    },
+    "zoom": {
+      "eval": {
+        "nospace": true,
+        "rgxp": "prcnt",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "int(10) NULL"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      }
+    },
+    "operations": {
+      "copy": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=paste&amp;mode=copy",
+        "icon": "copy.svg"
+      },
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      },
+      "toggle": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256",
+        "href": "act=toggle&amp;field=invisible",
+        "icon": "visible.svg",
+        "showInHeader": false
+      }
+    },
+    "sorting": {
+      "child_record_callback": [
+        "tl_image_size_item",
+        "listImageSizeItem"
+      ],
+      "fields": [
+        "sorting"
+      ],
+      "headerFields": [
+        "name",
+        "tstamp",
+        "width",
+        "height",
+        "resizeMode",
+        "zoom"
+      ],
+      "mode": 4,
+      "panelLayout": "limit"
+    }
+  },
+  "palettes": {
+    "default": "{title_legend},media,width,height,resizeMode,zoom;{source_legend},densities,sizes;{visibility_legend:hide},invisible"
+  }
+}

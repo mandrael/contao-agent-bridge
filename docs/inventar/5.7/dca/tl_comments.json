@@ -1,0 +1,281 @@
+{
+  "config": {
+    "closed": true,
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "notCopyable": true,
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "oninvalidate_cache_tags_callback": [
+      [
+        "tl_comments",
+        "invalidateSourceCacheTags"
+      ]
+    ],
+    "onsubmit_callback": [
+      [
+        "tl_comments",
+        "notifyOfReply"
+      ]
+    ],
+    "permissions": [
+      "create",
+      "update",
+      "delete"
+    ],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "published": "index",
+        "source,parent,published": "index"
+      }
+    }
+  },
+  "fields": {
+    "addReply": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "author": {
+      "default": "closure@var/cache/prod/contao/dca/tl_comments.php:14-14",
+      "eval": {
+        "chosen": true,
+        "doNotCopy": true,
+        "includeBlankOption": true,
+        "mandatory": true,
+        "tl_class": "w50"
+      },
+      "foreignKey": "tl_user.name",
+      "inputType": "select",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "comment": {
+      "eval": {
+        "mandatory": true,
+        "rte": "tinyMCE"
+      },
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "date": {
+      "eval": {
+        "rgxp": "datim"
+      },
+      "filter": true,
+      "flag": 8,
+      "sorting": true,
+      "sql": {
+        "default": "",
+        "length": 10,
+        "platformOptions": {
+          "collation": "ascii_bin"
+        },
+        "type": "string"
+      }
+    },
+    "email": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "rgxp": "email",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "ip": {
+      "sql": "varchar(64) NOT NULL default ''"
+    },
+    "member": {
+      "eval": {
+        "chosen": true,
+        "doNotCopy": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "foreignKey": "tl_member.CONCAT(firstname,\" \",lastname)",
+      "inputType": "select",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "name": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 64,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(64) NOT NULL default ''"
+    },
+    "notified": {
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "notifiedReply": {
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "parent": {
+      "filter": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "published": {
+      "eval": {
+        "doNotCopy": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "save_callback": [
+        [
+          "tl_comments",
+          "sendNotifications"
+        ]
+      ],
+      "sorting": true,
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      },
+      "toggle": true
+    },
+    "reply": {
+      "eval": {
+        "rte": "tinyMCE",
+        "tl_class": "clr"
+      },
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "source": {
+      "filter": true,
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "website": {
+      "eval": {
+        "decodeEntities": true,
+        "maxlength": 128,
+        "rgxp": "httpurl",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(128) NOT NULL default ''"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select",
+        "prefetch": true,
+        "primary": true
+      },
+      "toggleNodes": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultGlobalOperationsListener.php:115-115",
+        "listAttributes": " style=\"display:none\"",
+        "primary": true,
+        "showOnSelect": true
+      }
+    },
+    "label": {
+      "fields": [
+        "name"
+      ],
+      "format": "%s",
+      "label_callback": [
+        "tl_comments",
+        "listComments"
+      ]
+    },
+    "operations": {
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "edit": {
+        "attributes": "data-contao--deeplink-target=\"primary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=edit",
+        "icon": "edit.svg",
+        "prefetch": true,
+        "primary": true,
+        "showInHeader": true
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      },
+      "toggle": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:276-284",
+        "href": "act=toggle&amp;field=published",
+        "icon": "visible.svg",
+        "primary": true,
+        "showInHeader": false
+      },
+      "versions": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:315-329",
+        "href": "act=edit&versions=1",
+        "icon": "diff.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "comment",
+      "fields": [
+        "date"
+      ],
+      "limitHeight": 104,
+      "mode": 2,
+      "panelLayout": "search,filter,sort,limit"
+    }
+  },
+  "palettes": {
+    "__selector__": [
+      "addReply"
+    ],
+    "default": "{author_legend},name,member,email,website;{comment_legend},comment;{reply_legend},addReply;{publish_legend},published"
+  },
+  "subpalettes": {
+    "addReply": "author,reply"
+  }
+}

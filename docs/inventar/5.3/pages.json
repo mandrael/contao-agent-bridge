@@ -1,0 +1,17 @@
+{
+  "types": [
+    "error_401",
+    "error_403",
+    "error_404",
+    "error_503",
+    "redirect",
+    "root",
+    "news_feed"
+  ],
+  "unroutable": [
+    "error_401",
+    "error_403",
+    "error_404",
+    "error_503"
+  ]
+}

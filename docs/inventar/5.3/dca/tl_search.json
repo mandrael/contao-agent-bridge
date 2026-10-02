@@ -1,0 +1,81 @@
+{
+  "config": {
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "pid,checksum": "unique",
+        "tstamp": "index",
+        "url": "unique"
+      }
+    }
+  },
+  "fields": {
+    "checksum": {
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "filesize": {
+      "sql": "double NOT NULL default 0"
+    },
+    "groups": {
+      "sql": "blob NULL"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "language": {
+      "sql": "varchar(5) NOT NULL default ''"
+    },
+    "meta": {
+      "sql": "mediumtext NULL"
+    },
+    "pid": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "protected": {
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "text": {
+      "sql": "mediumtext NULL"
+    },
+    "title": {
+      "sql": "text NULL"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "url": {
+      "sql": "varchar(2048) COLLATE ascii_bin NOT NULL default ''"
+    },
+    "vectorLength": {
+      "sql": "double NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": [],
+    "operations": {
+      "copy": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=copy",
+        "icon": "copy.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      }
+    }
+  }
+}

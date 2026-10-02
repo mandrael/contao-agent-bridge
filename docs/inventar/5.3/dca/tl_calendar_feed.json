@@ -1,0 +1,245 @@
+{
+  "config": {
+    "backlink": "do=calendar",
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "markAsCopy": "title",
+    "oncopy_callback": [
+      [
+        "tl_calendar_feed",
+        "adjustPermissions"
+      ]
+    ],
+    "oncreate_callback": [
+      [
+        "tl_calendar_feed",
+        "adjustPermissions"
+      ]
+    ],
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "tl_calendar_feed",
+        "checkPermission"
+      ],
+      [
+        "tl_calendar_feed",
+        "generateFeed"
+      ]
+    ],
+    "onsubmit_callback": [
+      [
+        "tl_calendar_feed",
+        "scheduleUpdate"
+      ]
+    ],
+    "sql": {
+      "keys": {
+        "alias": "index",
+        "id": "primary",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "alias": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "rgxp": "alias",
+        "tl_class": "w50 clr",
+        "unique": true
+      },
+      "inputType": "text",
+      "save_callback": [
+        [
+          "tl_calendar_feed",
+          "checkFeedAlias"
+        ]
+      ],
+      "search": true,
+      "sql": "varchar(255) BINARY NOT NULL default ''"
+    },
+    "calendars": {
+      "eval": {
+        "mandatory": true,
+        "multiple": true
+      },
+      "inputType": "checkbox",
+      "options_callback": [
+        "tl_calendar_feed",
+        "getAllowedCalendars"
+      ],
+      "relation": {
+        "load": "lazy",
+        "table": "tl_calendar_feed",
+        "type": "hasMany"
+      },
+      "search": true,
+      "sql": "blob NULL"
+    },
+    "description": {
+      "eval": {
+        "style": "height:60px",
+        "tl_class": "clr"
+      },
+      "inputType": "textarea",
+      "search": true,
+      "sql": "text NULL"
+    },
+    "feedBase": {
+      "default": "closure@var/cache/prod/contao/dca/tl_calendar_feed.php:12-12",
+      "eval": {
+        "decodeEntities": true,
+        "maxlength": 255,
+        "rgxp": "httpurl",
+        "tl_class": "w50",
+        "trailingSlash": true
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "format": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "filter": true,
+      "inputType": "select",
+      "options": {
+        "atom": "Atom",
+        "rss": "RSS 2.0"
+      },
+      "sql": "varchar(32) NOT NULL default 'rss'"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "imgSize": {
+      "eval": {
+        "helpwizard": true,
+        "includeBlankOption": true,
+        "nospace": true,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "imageSize",
+      "options_callback": [
+        "contao.listener.image_size_options",
+        "__invoke"
+      ],
+      "sql": {
+        "customSchemaOptions": {
+          "collation": "ascii_bin"
+        },
+        "default": "",
+        "length": 255,
+        "type": "string"
+      }
+    },
+    "language": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 32,
+        "tl_class": "w50"
+      },
+      "filter": true,
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "maxItems": {
+      "eval": {
+        "mandatory": true,
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 25"
+    },
+    "source": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "source_teaser",
+        "source_text"
+      ],
+      "sql": "varchar(32) NOT NULL default 'source_teaser'"
+    },
+    "title": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      }
+    },
+    "label": {
+      "fields": [
+        "title"
+      ],
+      "format": "%s"
+    },
+    "operations": {
+      "copy": {
+        "button_callback": [
+          "tl_calendar_feed",
+          "copyFeed"
+        ],
+        "href": "act=copy",
+        "icon": "copy.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": [
+          "tl_calendar_feed",
+          "deleteFeed"
+        ],
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "title",
+      "fields": [
+        "title"
+      ],
+      "flag": 1,
+      "mode": 1,
+      "panelLayout": "filter;search,limit"
+    }
+  },
+  "palettes": {
+    "default": "{title_legend},title,alias,language;{calendars_legend},calendars;{config_legend},format,source,maxItems,feedBase,description;{image_legend:hide},imgSize"
+  }
+}

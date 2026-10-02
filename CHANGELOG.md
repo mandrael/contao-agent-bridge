@@ -13,3 +13,5 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - `contao:agent:record:update <table> <id> --operator=<label> [--dry-run]`: ändert einen Datensatz über den
   Speicherweg des Backends (Validierung, Callbacks, Versionen, Protokoll, Cache-Tags); Werte als JSON über stdin,
   Rechte des Backend-Benutzers, der dem Operator serverseitig zugeordnet ist (`contao_agent_cli.operators`).
+- `contao:agent:inventory` und `tools/inventar.sh`: Inventar der Contao-Bausteine (Typen, Module, Hooks, DCA, Callbacks
+  mit Fundstelle) für 5.3 und 5.7 unter `docs/inventar/`, Versionsvergleich und Callback-Risiken.

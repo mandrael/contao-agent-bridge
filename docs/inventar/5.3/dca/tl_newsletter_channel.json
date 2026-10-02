@@ -1,0 +1,179 @@
+{
+  "config": {
+    "ctable": [
+      "tl_newsletter",
+      "tl_newsletter_recipients"
+    ],
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "markAsCopy": "title",
+    "oncopy_callback": [
+      [
+        "tl_newsletter_channel",
+        "adjustPermissions"
+      ]
+    ],
+    "oncreate_callback": [
+      [
+        "tl_newsletter_channel",
+        "adjustPermissions"
+      ]
+    ],
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "tl_newsletter_channel",
+        "adjustDca"
+      ]
+    ],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "tstamp": "index"
+      }
+    },
+    "switchToEdit": true
+  },
+  "fields": {
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "jumpTo": {
+      "eval": {
+        "fieldType": "radio",
+        "tl_class": "clr"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "mailerTransport": {
+      "eval": {
+        "includeBlankOption": true,
+        "tl_class": "w33"
+      },
+      "inputType": "select",
+      "options_callback": [
+        "contao.mailer.available_transports",
+        "getTransportOptions"
+      ],
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "sender": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "rgxp": "email",
+        "tl_class": "w33"
+      },
+      "filter": true,
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "senderName": {
+      "eval": {
+        "decodeEntities": true,
+        "maxlength": 128,
+        "tl_class": "w33"
+      },
+      "flag": 11,
+      "inputType": "text",
+      "search": true,
+      "sorting": true,
+      "sql": "varchar(128) NOT NULL default ''"
+    },
+    "template": {
+      "eval": {
+        "chosen": true,
+        "includeBlankOption": true,
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options_callback": "closure@var/cache/prod/contao/dca/tl_newsletter_channel.php:12-14",
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "title": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      }
+    },
+    "label": {
+      "fields": [
+        "title"
+      ],
+      "format": "%s"
+    },
+    "operations": {
+      "children": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223",
+        "href": "table=tl_newsletter",
+        "icon": "children.svg"
+      },
+      "copy": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=copy",
+        "icon": "copy.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "recipients": {
+        "href": "table=tl_newsletter_recipients",
+        "icon": "mgroup.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "title",
+      "fields": [
+        "title"
+      ],
+      "flag": 1,
+      "mode": 1,
+      "panelLayout": "search,limit"
+    }
+  },
+  "palettes": {
+    "default": "{title_legend},title,jumpTo;{template_legend:hide},template;{sender_legend},sender,senderName,mailerTransport"
+  }
+}

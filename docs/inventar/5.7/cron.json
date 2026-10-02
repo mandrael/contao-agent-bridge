@@ -1,0 +1,46 @@
+[
+  {
+    "interval": "* * * * *",
+    "name": "Contao\\CoreBundle\\Cron\\Cron::updateMinutelyCliCron"
+  },
+  {
+    "interval": "* * * * *",
+    "name": "contao.cron.supervise_workers"
+  },
+  {
+    "interval": "@hourly",
+    "name": "contao.cron.purge_expired_altcha_challenges"
+  },
+  {
+    "interval": "@hourly",
+    "name": "contao.cron.purge_expired_data::onHourly"
+  },
+  {
+    "interval": "@daily",
+    "name": "contao.cron.purge_jobs"
+  },
+  {
+    "interval": "@daily",
+    "name": "contao.cron.purge_opt_in_tokens"
+  },
+  {
+    "interval": "@daily",
+    "name": "contao.cron.purge_preview_links"
+  },
+  {
+    "interval": "@daily",
+    "name": "contao.cron.purge_registrations"
+  },
+  {
+    "interval": "@daily",
+    "name": "contao.cron.purge_temp_folder"
+  },
+  {
+    "interval": "@daily",
+    "name": "contao_newsletter.cron.purge_subscriptions"
+  },
+  {
+    "interval": "@daily",
+    "name": "contao_comments.cron.purge_subscriptions"
+  }
+]

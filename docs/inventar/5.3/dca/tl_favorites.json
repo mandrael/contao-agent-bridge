@@ -1,0 +1,123 @@
+{
+  "config": {
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "notCopyable": true,
+    "notCreatable": true,
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "contao.listener.data_container.backend_favorites",
+        "__invoke"
+      ]
+    ],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "pid,user": "index",
+        "tstamp": "index",
+        "url": "index"
+      }
+    }
+  },
+  "fields": {
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "pid": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "sorting": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "title": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "exclude": false,
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "url": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 1022,
+        "readonly": true,
+        "rgxp": "url",
+        "tl_class": "w50"
+      },
+      "exclude": false,
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(2048) NOT NULL default ''"
+    },
+    "user": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      },
+      "toggleNodes": {
+        "attributes": " data-contao--toggle-nodes-target=\"operation\" data-action=\"contao--toggle-nodes#toggleAll keydown@window->contao--toggle-nodes#keypress keyup@window->contao--toggle-nodes#keypress\"",
+        "class": "header_toggle",
+        "href": "ptg=all",
+        "showOnSelect": true
+      }
+    },
+    "label": {
+      "fields": [
+        "title"
+      ],
+      "format": "%s"
+    },
+    "operations": {
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      }
+    },
+    "sorting": {
+      "icon": "favorites.svg",
+      "mode": 5,
+      "rootPaste": true,
+      "showRootTrails": true
+    }
+  },
+  "palettes": {
+    "default": "{url_legend},title,url"
+  }
+}

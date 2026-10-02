@@ -1,0 +1,183 @@
+{
+  "config": {
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "onbeforesubmit_callback": [
+      [
+        "contao.listener.data_container.start_stop_validation",
+        "__invoke"
+      ],
+      [
+        "contao_news.listener.data_container.start_stop_validation",
+        "__invoke"
+      ],
+      [
+        "contao_calendar.listener.data_container.start_stop_validation",
+        "__invoke"
+      ]
+    ],
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "sql": {
+      "keys": {
+        "disable,start,stop": "index",
+        "id": "primary",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "disable": {
+      "filter": true,
+      "inputType": "checkbox",
+      "reverseToggle": true,
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "jumpTo": {
+      "eval": {
+        "fieldType": "radio",
+        "mandatory": true,
+        "tl_class": "clr"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "name": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50",
+        "unique": true
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "redirect": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "start": {
+      "eval": {
+        "datepicker": true,
+        "rgxp": "datim",
+        "tl_class": "w50 wizard"
+      },
+      "inputType": "text",
+      "sql": {
+        "default": "",
+        "length": 10,
+        "platformOptions": {
+          "collation": "ascii_bin"
+        },
+        "type": "string"
+      }
+    },
+    "stop": {
+      "eval": {
+        "datepicker": true,
+        "rgxp": "datim",
+        "tl_class": "w50 wizard"
+      },
+      "inputType": "text",
+      "sql": {
+        "default": "",
+        "length": 10,
+        "platformOptions": {
+          "collation": "ascii_bin"
+        },
+        "type": "string"
+      }
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      }
+    },
+    "label": {
+      "fields": [
+        "name"
+      ],
+      "format": "%s",
+      "label_callback": [
+        "tl_member_group",
+        "addIcon"
+      ]
+    },
+    "operations": {
+      "copy": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=copy",
+        "icon": "copy.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      },
+      "toggle": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:248-256",
+        "href": "act=toggle&amp;field=disable",
+        "icon": "visible.svg",
+        "showInHeader": false
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "name",
+      "fields": [
+        "name"
+      ],
+      "flag": 1,
+      "mode": 1,
+      "panelLayout": "filter;search,limit"
+    }
+  },
+  "palettes": {
+    "__selector__": [
+      "redirect"
+    ],
+    "default": "{title_legend},name;{redirect_legend:hide},redirect;{account_legend},disable,start,stop"
+  },
+  "subpalettes": {
+    "redirect": "jumpTo"
+  }
+}

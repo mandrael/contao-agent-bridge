@@ -1,0 +1,266 @@
+{
+  "config": {
+    "ctable": [
+      "tl_calendar_events"
+    ],
+    "dataContainer": "Contao\\DC_Table",
+    "enableVersioning": true,
+    "markAsCopy": "title",
+    "oncopy_callback": [
+      [
+        "tl_calendar",
+        "adjustPermissions"
+      ]
+    ],
+    "oncreate_callback": [
+      [
+        "tl_calendar",
+        "adjustPermissions"
+      ]
+    ],
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "oninvalidate_cache_tags_callback": [
+      [
+        "tl_calendar",
+        "addSitemapCacheInvalidationTag"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "tl_calendar",
+        "adjustDca"
+      ],
+      [
+        "tl_calendar",
+        "generateFeed"
+      ]
+    ],
+    "onsubmit_callback": [
+      [
+        "tl_calendar",
+        "scheduleUpdate"
+      ]
+    ],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "tstamp": "index"
+      }
+    },
+    "switchToEdit": true
+  },
+  "fields": {
+    "allowComments": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "bbcode": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "disableCaptcha": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "groups": {
+      "eval": {
+        "mandatory": true,
+        "multiple": true
+      },
+      "foreignKey": "tl_member_group.name",
+      "inputType": "checkbox",
+      "relation": {
+        "load": "lazy",
+        "type": "hasMany"
+      },
+      "sql": "blob NULL"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "jumpTo": {
+      "eval": {
+        "fieldType": "radio",
+        "mandatory": true,
+        "tl_class": "clr"
+      },
+      "foreignKey": "tl_page.title",
+      "inputType": "pageTree",
+      "relation": {
+        "load": "lazy",
+        "type": "hasOne"
+      },
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "moderate": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "notify": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "select",
+      "options": [
+        "notify_admin",
+        "notify_author",
+        "notify_both"
+      ],
+      "sql": "varchar(32) NOT NULL default 'notify_admin'"
+    },
+    "perPage": {
+      "eval": {
+        "rgxp": "natural",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "protected": {
+      "eval": {
+        "submitOnChange": true
+      },
+      "filter": true,
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "requireLogin": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "inputType": "checkbox",
+      "sql": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "sortOrder": {
+      "eval": {
+        "tl_class": "w50 clr"
+      },
+      "inputType": "select",
+      "options": [
+        "ascending",
+        "descending"
+      ],
+      "sql": "varchar(32) NOT NULL default 'ascending'"
+    },
+    "title": {
+      "eval": {
+        "basicEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      },
+      "feeds": {
+        "button_callback": [
+          "tl_calendar",
+          "manageFeeds"
+        ],
+        "class": "header_rss",
+        "href": "table=tl_calendar_feed"
+      }
+    },
+    "label": {
+      "fields": [
+        "title"
+      ],
+      "format": "%s"
+    },
+    "operations": {
+      "children": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:205-223",
+        "href": "table=tl_calendar_events",
+        "icon": "children.svg"
+      },
+      "copy": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=copy",
+        "icon": "copy.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg"
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "title",
+      "fields": [
+        "title"
+      ],
+      "flag": 1,
+      "mode": 1,
+      "panelLayout": "filter;search,limit"
+    }
+  },
+  "palettes": {
+    "__selector__": [
+      "protected",
+      "allowComments"
+    ],
+    "default": "{title_legend},title,jumpTo;{protected_legend:hide},protected;{comments_legend:hide},allowComments"
+  },
+  "subpalettes": {
+    "allowComments": "notify,sortOrder,perPage,moderate,bbcode,requireLogin,disableCaptcha",
+    "protected": "groups"
+  }
+}

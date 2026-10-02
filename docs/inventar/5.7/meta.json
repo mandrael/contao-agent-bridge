@@ -1,0 +1,14 @@
+{
+  "bundles": [
+    "contao/calendar-bundle",
+    "contao/comments-bundle",
+    "contao/faq-bundle",
+    "contao/listing-bundle",
+    "contao/news-bundle",
+    "contao/newsletter-bundle",
+    "mandrael/contao-agent-cli"
+  ],
+  "contao": "5.7.13",
+  "php": "8.4",
+  "symfony": "v7.4.20"
+}

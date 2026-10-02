@@ -1,0 +1,295 @@
+{
+  "config": {
+    "dataContainer": "Contao\\DC_Folder",
+    "databaseAssisted": true,
+    "editableFileTypes": "css,csv,html,ini,js,json,less,md,scss,svg,svgz,ts,txt,xliff,xml,yml,yaml",
+    "enableVersioning": true,
+    "oncreate_version_callback": [
+      [
+        "tl_files",
+        "createVersion"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "tl_files",
+        "checkPermission"
+      ],
+      [
+        "tl_files",
+        "addBreadcrumb"
+      ]
+    ],
+    "onpalette_callback": [
+      [
+        "tl_files",
+        "adjustPalettes"
+      ]
+    ],
+    "onrestore_version_callback": [
+      [
+        "tl_files",
+        "restoreVersion"
+      ]
+    ],
+    "sql": {
+      "keys": {
+        "extension": "index",
+        "id": "primary",
+        "path": "index",
+        "pid": "index",
+        "tstamp": "index",
+        "uuid": "unique"
+      }
+    },
+    "uploadPath": "files"
+  },
+  "fields": {
+    "extension": {
+      "sql": "varchar(16) BINARY NOT NULL default ''"
+    },
+    "found": {
+      "sql": {
+        "default": true,
+        "type": "boolean"
+      }
+    },
+    "hash": {
+      "sql": "varchar(32) NOT NULL default ''"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "importantPartHeight": {
+      "eval": {
+        "nospace": true,
+        "rgxp": "digit",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "DOUBLE unsigned NOT NULL default 0"
+    },
+    "importantPartWidth": {
+      "eval": {
+        "nospace": true,
+        "rgxp": "digit",
+        "tl_class": "w50 clr"
+      },
+      "inputType": "text",
+      "sql": "DOUBLE unsigned NOT NULL default 0"
+    },
+    "importantPartX": {
+      "eval": {
+        "nospace": true,
+        "rgxp": "digit",
+        "tl_class": "w50 clr"
+      },
+      "inputType": "text",
+      "sql": "DOUBLE unsigned NOT NULL default 0"
+    },
+    "importantPartY": {
+      "eval": {
+        "nospace": true,
+        "rgxp": "digit",
+        "tl_class": "w50"
+      },
+      "inputType": "text",
+      "sql": "DOUBLE unsigned NOT NULL default 0"
+    },
+    "lastModified": {
+      "sql": "int(13) unsigned NULL default NULL"
+    },
+    "meta": {
+      "eval": {
+        "allowHtml": true,
+        "metaFields": {
+          "alt": "maxlength=\"255\"",
+          "caption": {
+            "basicEntities": true,
+            "type": "textarea"
+          },
+          "license": {
+            "attributes": "maxlength=\"255\"",
+            "dcaPicker": true,
+            "rgxp": "#(^$|^{{link_url::.+$|^https?://.+$)#",
+            "rgxpErrMsg": null
+          },
+          "link": {
+            "attributes": "maxlength=\"2048\"",
+            "dcaPicker": true
+          },
+          "title": "maxlength=\"255\""
+        },
+        "multiple": true
+      },
+      "inputType": "metaWizard",
+      "sql": "blob NULL"
+    },
+    "name": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50",
+        "versionize": false
+      },
+      "inputType": "text",
+      "load_callback": [
+        [
+          "tl_files",
+          "addFileLocation"
+        ]
+      ],
+      "save_callback": [
+        [
+          "tl_files",
+          "checkFilename"
+        ]
+      ],
+      "sql": "varchar(255) BINARY NOT NULL default ''"
+    },
+    "path": {
+      "eval": {
+        "unique": true,
+        "versionize": false
+      },
+      "sql": "varchar(1022) BINARY NOT NULL default ''"
+    },
+    "pid": {
+      "sql": "binary(16) NULL"
+    },
+    "preview": {
+      "exclude": false,
+      "input_field_callback": [
+        "contao.listener.data_container.file_image_preview",
+        "__invoke"
+      ]
+    },
+    "protected": {
+      "eval": {
+        "tl_class": "w50 clr"
+      },
+      "input_field_callback": [
+        "tl_files",
+        "protectFolder"
+      ]
+    },
+    "syncExclude": {
+      "eval": {
+        "tl_class": "w50"
+      },
+      "input_field_callback": [
+        "tl_files",
+        "excludeFolder"
+      ]
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "type": {
+      "sql": "varchar(16) NOT NULL default ''"
+    },
+    "uuid": {
+      "sql": "binary(16) NULL"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      },
+      "sync": {
+        "button_callback": [
+          "tl_files",
+          "syncFiles"
+        ],
+        "class": "header_sync",
+        "href": "act=sync"
+      },
+      "toggleNodes": {
+        "attributes": " data-contao--toggle-nodes-target=\"operation\" data-action=\"contao--toggle-nodes#toggleAll keydown@window->contao--toggle-nodes#keypress keyup@window->contao--toggle-nodes#keypress\"",
+        "class": "header_toggle",
+        "href": "tg=all",
+        "showOnSelect": true
+      }
+    },
+    "operations": {
+      "copy": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": [
+          "tl_files",
+          "copyFile"
+        ],
+        "href": "act=paste&amp;mode=copy",
+        "icon": "copy.svg"
+      },
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": [
+          "tl_files",
+          "cutFile"
+        ],
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": [
+          "tl_files",
+          "deleteFile"
+        ],
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "drag": {
+        "attributes": "class=\"drag-handle\" aria-hidden=\"true\"",
+        "button_callback": [
+          "tl_files",
+          "dragFile"
+        ],
+        "icon": "drag.svg"
+      },
+      "edit": {
+        "button_callback": [
+          "tl_files",
+          "editFile"
+        ],
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "show": {
+        "button_callback": [
+          "tl_files",
+          "showFile"
+        ],
+        "href": "act=show",
+        "icon": "show.svg"
+      },
+      "source": {
+        "button_callback": [
+          "tl_files",
+          "editSource"
+        ],
+        "href": "act=source",
+        "icon": "editor.svg"
+      },
+      "upload": {
+        "button_callback": [
+          "tl_files",
+          "uploadFile"
+        ],
+        "href": "act=move&amp;mode=2",
+        "icon": "new.svg"
+      }
+    },
+    "sorting": {
+      "panelLayout": "search",
+      "showRootTrails": true
+    }
+  },
+  "palettes": {
+    "default": "preview,name,protected,syncExclude,importantPartX,importantPartY,importantPartWidth,importantPartHeight;meta"
+  }
+}

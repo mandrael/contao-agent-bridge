@@ -1,0 +1,507 @@
+[
+  {
+    "description": "Internal command to provide shell completion suggestions",
+    "hidden": true,
+    "name": "_complete"
+  },
+  {
+    "description": "Display information about the current project",
+    "hidden": false,
+    "name": "about"
+  },
+  {
+    "description": "Install bundle's web assets under a public directory",
+    "hidden": false,
+    "name": "assets:install"
+  },
+  {
+    "description": "Clear the cache",
+    "hidden": false,
+    "name": "cache:clear"
+  },
+  {
+    "description": "Clear cache pools",
+    "hidden": false,
+    "name": "cache:pool:clear"
+  },
+  {
+    "description": "Delete an item from a cache pool",
+    "hidden": false,
+    "name": "cache:pool:delete"
+  },
+  {
+    "description": "Invalidate cache tags for all or a specific pool",
+    "hidden": false,
+    "name": "cache:pool:invalidate-tags"
+  },
+  {
+    "description": "List available cache pools",
+    "hidden": false,
+    "name": "cache:pool:list"
+  },
+  {
+    "description": "Prune cache pools",
+    "hidden": false,
+    "name": "cache:pool:prune"
+  },
+  {
+    "description": "Warm up an empty cache",
+    "hidden": false,
+    "name": "cache:warmup"
+  },
+  {
+    "description": "Dump the shell completion script",
+    "hidden": false,
+    "name": "completion"
+  },
+  {
+    "description": "Dump the default configuration for an extension",
+    "hidden": false,
+    "name": "config:dump-reference"
+  },
+  {
+    "description": "Lists the content elements of a page as JSON.",
+    "hidden": false,
+    "name": "contao:agent:content:list"
+  },
+  {
+    "description": "Dumps the Contao building blocks of this installation as JSON (read only).",
+    "hidden": false,
+    "name": "contao:agent:inventory"
+  },
+  {
+    "description": "Updates a record through the backend save path (values as JSON object on stdin).",
+    "hidden": false,
+    "name": "contao:agent:record:update"
+  },
+  {
+    "description": "Runs automator tasks on the command line.",
+    "hidden": false,
+    "name": "contao:automator"
+  },
+  {
+    "description": "Creates a new database backup.",
+    "hidden": false,
+    "name": "contao:backup:create"
+  },
+  {
+    "description": "Lists the existing database backups.",
+    "hidden": false,
+    "name": "contao:backup:list"
+  },
+  {
+    "description": "Restores a database backup.",
+    "hidden": false,
+    "name": "contao:backup:restore"
+  },
+  {
+    "description": "",
+    "hidden": true,
+    "name": "contao:backup:stream-content"
+  },
+  {
+    "description": "Crawls the Contao root pages with the desired subscribers.",
+    "hidden": false,
+    "name": "contao:crawl"
+  },
+  {
+    "description": "Runs cron jobs on the command line.",
+    "hidden": false,
+    "name": "contao:cron"
+  },
+  {
+    "description": "Lists all available cron jobs and their intervals.",
+    "hidden": false,
+    "name": "contao:cron:list"
+  },
+  {
+    "description": "Synchronizes the registered DBAFS with the virtual filesystem.",
+    "hidden": false,
+    "name": "contao:filesync"
+  },
+  {
+    "description": "Installs the required Contao directories.",
+    "hidden": false,
+    "name": "contao:install"
+  },
+  {
+    "description": "Changes the state of the system maintenance mode.",
+    "hidden": false,
+    "name": "contao:maintenance-mode"
+  },
+  {
+    "description": "Executes migrations and updates the database schema.",
+    "hidden": false,
+    "name": "contao:migrate"
+  },
+  {
+    "description": "Resizes deferred images that have not been processed yet.",
+    "hidden": false,
+    "name": "contao:resize-images"
+  },
+  {
+    "description": "Sets up a Contao Managed Edition. This command will be run when executing the \"contao-setup\" binary.",
+    "hidden": false,
+    "name": "contao:setup"
+  },
+  {
+    "description": "Supervises the Contao workers.",
+    "hidden": false,
+    "name": "contao:supervise-workers"
+  },
+  {
+    "description": "Symlinks the public resources into the public directory.",
+    "hidden": false,
+    "name": "contao:symlinks"
+  },
+  {
+    "description": "Create a new Contao back end user.",
+    "hidden": false,
+    "name": "contao:user:create"
+  },
+  {
+    "description": "Lists Contao back end users.",
+    "hidden": false,
+    "name": "contao:user:list"
+  },
+  {
+    "description": "Changes the password of a Contao back end user.",
+    "hidden": false,
+    "name": "contao:user:password"
+  },
+  {
+    "description": "Executes arbitrary SQL directly from the command line.",
+    "hidden": false,
+    "name": "dbal:run-sql"
+  },
+  {
+    "description": "List classes/interfaces you can use for autowiring",
+    "hidden": false,
+    "name": "debug:autowiring"
+  },
+  {
+    "description": "Dump the current configuration for an extension",
+    "hidden": false,
+    "name": "debug:config"
+  },
+  {
+    "description": "Display current services for an application",
+    "hidden": false,
+    "name": "debug:container"
+  },
+  {
+    "description": "Displays the Contao template hierarchy.",
+    "hidden": false,
+    "name": "debug:contao-twig"
+  },
+  {
+    "description": "Dumps the DCA configuration for a table.",
+    "hidden": false,
+    "name": "debug:dca"
+  },
+  {
+    "description": "List all dotenv files with variables and values",
+    "hidden": false,
+    "name": "debug:dotenv"
+  },
+  {
+    "description": "Display configured listeners for an application",
+    "hidden": false,
+    "name": "debug:event-dispatcher"
+  },
+  {
+    "description": "Display information about your security firewall(s)",
+    "hidden": false,
+    "name": "debug:firewall"
+  },
+  {
+    "description": "Displays the fragment controller configuration.",
+    "hidden": false,
+    "name": "debug:fragments"
+  },
+  {
+    "description": "List messages you can dispatch using the message buses",
+    "hidden": false,
+    "name": "debug:messenger"
+  },
+  {
+    "description": "Displays the page controller configuration.",
+    "hidden": false,
+    "name": "debug:pages"
+  },
+  {
+    "description": "Displays the Contao Manager plugin configurations.",
+    "hidden": false,
+    "name": "debug:plugins"
+  },
+  {
+    "description": "Display current routes for an application",
+    "hidden": false,
+    "name": "debug:router"
+  },
+  {
+    "description": "Display translation messages information",
+    "hidden": false,
+    "name": "debug:translation"
+  },
+  {
+    "description": "Show a list of twig functions, filters, globals and tests",
+    "hidden": false,
+    "name": "debug:twig"
+  },
+  {
+    "description": "Clear a second-level cache collection region",
+    "hidden": false,
+    "name": "doctrine:cache:clear-collection-region"
+  },
+  {
+    "description": "Clear a second-level cache entity region",
+    "hidden": false,
+    "name": "doctrine:cache:clear-entity-region"
+  },
+  {
+    "description": "Clear all metadata cache of the various cache drivers",
+    "hidden": false,
+    "name": "doctrine:cache:clear-metadata"
+  },
+  {
+    "description": "Clear all query cache of the various cache drivers",
+    "hidden": false,
+    "name": "doctrine:cache:clear-query"
+  },
+  {
+    "description": "Clear a second-level cache query region",
+    "hidden": false,
+    "name": "doctrine:cache:clear-query-region"
+  },
+  {
+    "description": "Clear all result cache of the various cache drivers",
+    "hidden": false,
+    "name": "doctrine:cache:clear-result"
+  },
+  {
+    "description": "Creates the configured database",
+    "hidden": false,
+    "name": "doctrine:database:create"
+  },
+  {
+    "description": "Drops the configured database",
+    "hidden": false,
+    "name": "doctrine:database:drop"
+  },
+  {
+    "description": "Verify that Doctrine is properly configured for a production environment",
+    "hidden": false,
+    "name": "doctrine:ensure-production-settings"
+  },
+  {
+    "description": "Convert mapping information between supported formats",
+    "hidden": false,
+    "name": "doctrine:mapping:convert"
+  },
+  {
+    "description": "Display information about mapped objects",
+    "hidden": false,
+    "name": "doctrine:mapping:describe"
+  },
+  {
+    "description": "Imports mapping information from an existing database",
+    "hidden": false,
+    "name": "doctrine:mapping:import"
+  },
+  {
+    "description": "Show basic information about all mapped entities",
+    "hidden": false,
+    "name": "doctrine:mapping:info"
+  },
+  {
+    "description": "Executes arbitrary DQL directly from the command line",
+    "hidden": false,
+    "name": "doctrine:query:dql"
+  },
+  {
+    "description": "Executes arbitrary SQL directly from the command line.",
+    "hidden": false,
+    "name": "doctrine:query:sql"
+  },
+  {
+    "description": "Processes the schema and either create it directly on EntityManager Storage Connection or generate the SQL output",
+    "hidden": false,
+    "name": "doctrine:schema:create"
+  },
+  {
+    "description": "Drop the complete database schema of EntityManager Storage Connection or generate the corresponding SQL output",
+    "hidden": false,
+    "name": "doctrine:schema:drop"
+  },
+  {
+    "description": "Executes (or dumps) the SQL needed to update the database schema to match the current mapping metadata",
+    "hidden": false,
+    "name": "doctrine:schema:update"
+  },
+  {
+    "description": "Validate the mapping files",
+    "hidden": false,
+    "name": "doctrine:schema:validate"
+  },
+  {
+    "description": "Compile .env files to .env.local.php",
+    "hidden": false,
+    "name": "dotenv:dump"
+  },
+  {
+    "description": "Clear the HTTP cache.",
+    "hidden": false,
+    "name": "fos:httpcache:clear"
+  },
+  {
+    "description": "Invalidate cached paths on all configured caching proxies",
+    "hidden": false,
+    "name": "fos:httpcache:invalidate:path"
+  },
+  {
+    "description": "Invalidate everything matching a regular expression on all configured caching proxies",
+    "hidden": false,
+    "name": "fos:httpcache:invalidate:regex"
+  },
+  {
+    "description": "Invalidate cached content matching the specified tags on all configured caching proxies",
+    "hidden": false,
+    "name": "fos:httpcache:invalidate:tag"
+  },
+  {
+    "description": "Refresh paths on all configured caching proxies",
+    "hidden": false,
+    "name": "fos:httpcache:refresh:path"
+  },
+  {
+    "description": "Display help for a command",
+    "hidden": false,
+    "name": "help"
+  },
+  {
+    "description": "Ensure that arguments injected into services match type declarations",
+    "hidden": false,
+    "name": "lint:container"
+  },
+  {
+    "description": "Lint a Twig template and outputs encountered errors",
+    "hidden": false,
+    "name": "lint:twig"
+  },
+  {
+    "description": "Lint an XLIFF file and outputs encountered errors",
+    "hidden": false,
+    "name": "lint:xliff"
+  },
+  {
+    "description": "Lint a YAML file and outputs encountered errors",
+    "hidden": false,
+    "name": "lint:yaml"
+  },
+  {
+    "description": "List commands",
+    "hidden": false,
+    "name": "list"
+  },
+  {
+    "description": "Test Mailer transports by sending an email",
+    "hidden": false,
+    "name": "mailer:test"
+  },
+  {
+    "description": "Consume messages",
+    "hidden": false,
+    "name": "messenger:consume"
+  },
+  {
+    "description": "Remove given messages from the failure transport",
+    "hidden": false,
+    "name": "messenger:failed:remove"
+  },
+  {
+    "description": "Retry one or more messages from the failure transport",
+    "hidden": false,
+    "name": "messenger:failed:retry"
+  },
+  {
+    "description": "Show one or more messages from the failure transport",
+    "hidden": false,
+    "name": "messenger:failed:show"
+  },
+  {
+    "description": "Prepare the required infrastructure for the transport",
+    "hidden": false,
+    "name": "messenger:setup-transports"
+  },
+  {
+    "description": "Show the message count for one or more transports",
+    "hidden": false,
+    "name": "messenger:stats"
+  },
+  {
+    "description": "Stop workers after their current message",
+    "hidden": false,
+    "name": "messenger:stop-workers"
+  },
+  {
+    "description": "Help debug routes by simulating a path info match",
+    "hidden": false,
+    "name": "router:match"
+  },
+  {
+    "description": "Decrypt all secrets and stores them in the local vault",
+    "hidden": false,
+    "name": "secrets:decrypt-to-local"
+  },
+  {
+    "description": "Encrypt all local secrets to the vault",
+    "hidden": false,
+    "name": "secrets:encrypt-from-local"
+  },
+  {
+    "description": "Generate new encryption keys",
+    "hidden": false,
+    "name": "secrets:generate-keys"
+  },
+  {
+    "description": "List all secrets",
+    "hidden": false,
+    "name": "secrets:list"
+  },
+  {
+    "description": "Remove a secret from the vault",
+    "hidden": false,
+    "name": "secrets:remove"
+  },
+  {
+    "description": "Set a secret in the vault",
+    "hidden": false,
+    "name": "secrets:set"
+  },
+  {
+    "description": "Hash a user password",
+    "hidden": false,
+    "name": "security:hash-password"
+  },
+  {
+    "description": "Installs the skeleton files of the manager bundle.",
+    "hidden": false,
+    "name": "skeleton:install"
+  },
+  {
+    "description": "Extract missing translations keys from code to translation files",
+    "hidden": false,
+    "name": "translation:extract"
+  },
+  {
+    "description": "Pull translations from a given provider.",
+    "hidden": false,
+    "name": "translation:pull"
+  },
+  {
+    "description": "Push translations to a given provider.",
+    "hidden": false,
+    "name": "translation:push"
+  }
+]

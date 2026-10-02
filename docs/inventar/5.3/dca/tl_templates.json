@@ -1,0 +1,105 @@
+{
+  "config": {
+    "closed": true,
+    "dataContainer": "Contao\\DC_Folder",
+    "editableFileTypes": "html5,twig",
+    "onload_callback": [
+      [
+        "tl_templates",
+        "addBreadcrumb"
+      ]
+    ],
+    "uploadPath": "templates"
+  },
+  "fields": {
+    "name": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 64,
+        "spaceToUnderscore": true,
+        "tl_class": "w50"
+      },
+      "exclude": false,
+      "inputType": "text",
+      "load_callback": [
+        [
+          "tl_templates",
+          "addFileLocation"
+        ]
+      ]
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select"
+      },
+      "new": {
+        "class": "header_new_folder",
+        "href": "act=paste&amp;mode=create"
+      },
+      "new_tpl": {
+        "class": "header_new",
+        "href": "key=new_tpl"
+      },
+      "toggleNodes": {
+        "attributes": " data-contao--toggle-nodes-target=\"operation\" data-action=\"contao--toggle-nodes#toggleAll keydown@window->contao--toggle-nodes#keypress keyup@window->contao--toggle-nodes#keypress\"",
+        "class": "header_toggle",
+        "href": "tg=all",
+        "showOnSelect": true
+      }
+    },
+    "operations": {
+      "compare": {
+        "button_callback": [
+          "tl_templates",
+          "compareButton"
+        ],
+        "href": "key=compare",
+        "icon": "diffTemplate.svg"
+      },
+      "copy": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "href": "act=paste&amp;mode=copy",
+        "icon": "copy.svg"
+      },
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=delete",
+        "icon": "delete.svg"
+      },
+      "drag": {
+        "attributes": "class=\"drag-handle\" aria-hidden=\"true\"",
+        "button_callback": [
+          "tl_templates",
+          "dragFile"
+        ],
+        "icon": "drag.svg"
+      },
+      "edit": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:196-200",
+        "href": "act=edit",
+        "icon": "edit.svg"
+      },
+      "source": {
+        "button_callback": [
+          "tl_templates",
+          "editSource"
+        ],
+        "href": "act=source",
+        "icon": "editor.svg"
+      }
+    }
+  },
+  "palettes": {
+    "default": "name"
+  }
+}

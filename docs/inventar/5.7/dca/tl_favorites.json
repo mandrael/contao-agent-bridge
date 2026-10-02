@@ -1,0 +1,151 @@
+{
+  "config": {
+    "backendSearchIgnore": true,
+    "dataContainer": "Contao\\DC_Table",
+    "ondelete_callback": [
+      [
+        "contao.listener.data_container.record_preview",
+        "storePrecompiledRecordPreview"
+      ]
+    ],
+    "onload_callback": [
+      [
+        "contao.listener.data_container.backend_favorites",
+        "loadDefaults"
+      ]
+    ],
+    "onsubmit_callback": [
+      [
+        "contao.listener.data_container.backend_favorites",
+        "redirectBack"
+      ]
+    ],
+    "permissions": [],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "pid,user": "index",
+        "tstamp": "index",
+        "url": "index"
+      }
+    }
+  },
+  "fields": {
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "pid": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "sorting": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "title": {
+      "eval": {
+        "mandatory": true,
+        "maxlength": 255,
+        "tl_class": "w50"
+      },
+      "exclude": false,
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "tstamp": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "url": {
+      "eval": {
+        "decodeEntities": true,
+        "mandatory": true,
+        "maxlength": 2048,
+        "rgxp": "url",
+        "tl_class": "w50"
+      },
+      "exclude": false,
+      "inputType": "text",
+      "search": true,
+      "sql": "varchar(2048) NOT NULL default ''"
+    },
+    "user": {
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": {
+      "all": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" accesskey=\"e\"",
+        "class": "header_edit_all",
+        "href": "act=select",
+        "prefetch": true,
+        "primary": true
+      },
+      "toggleNodes": {
+        "attributes": " data-contao--toggle-nodes-target=\"operation\" data-action=\"contao--toggle-nodes#toggleAll:prevent keydown@window->contao--toggle-nodes#keypress keyup@window->contao--toggle-nodes#keypress\"",
+        "class": "header_toggle",
+        "href": "ptg=all",
+        "primary": true,
+        "showOnSelect": true
+      }
+    },
+    "label": {
+      "fields": [
+        "title"
+      ],
+      "format": "%s"
+    },
+    "operations": {
+      "copy": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=paste&amp;mode=copy",
+        "icon": "copy.svg",
+        "method": "POST"
+      },
+      "copyChildren": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:256-271",
+        "href": "act=paste&amp;mode=copy&amp;children=1",
+        "icon": "copychildren.svg",
+        "method": "POST"
+      },
+      "cut": {
+        "attributes": "data-action=\"contao--scroll-offset#store\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=paste&amp;mode=cut",
+        "icon": "cut.svg",
+        "method": "POST"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "edit": {
+        "attributes": "data-contao--deeplink-target=\"primary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=edit",
+        "icon": "edit.svg",
+        "prefetch": true,
+        "primary": true,
+        "showInHeader": true
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    },
+    "sorting": {
+      "mode": 5,
+      "rootPaste": true,
+      "showRootTrails": true
+    }
+  },
+  "palettes": {
+    "default": "{url_legend},title,url"
+  }
+}

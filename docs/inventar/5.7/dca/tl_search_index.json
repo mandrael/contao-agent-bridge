@@ -1,0 +1,54 @@
+{
+  "config": {
+    "sql": {
+      "keys": {
+        "pid": "index",
+        "termId,pid": "primary"
+      }
+    }
+  },
+  "fields": {
+    "pid": {
+      "sql": "int(10) unsigned NOT NULL"
+    },
+    "relevance": {
+      "sql": "smallint(5) unsigned NOT NULL"
+    },
+    "termId": {
+      "sql": "int(10) unsigned NOT NULL"
+    }
+  },
+  "list": {
+    "global_operations": [],
+    "operations": {
+      "copy": {
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=copy",
+        "icon": "copy.svg",
+        "method": "POST"
+      },
+      "delete": {
+        "attributes": "data-action=\"contao--scroll-offset#store\" onclick=\"if(!confirm(''))return false\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=delete",
+        "icon": "delete.svg",
+        "method": "DELETE"
+      },
+      "edit": {
+        "attributes": "data-contao--deeplink-target=\"primary\"",
+        "button_callback": "closure@vendor/contao/core-bundle/src/EventListener/DataContainer/DefaultOperationsListener.php:224-228",
+        "href": "act=edit",
+        "icon": "edit.svg",
+        "prefetch": true,
+        "primary": true,
+        "showInHeader": true
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      }
+    }
+  }
+}

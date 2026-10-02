@@ -1,0 +1,698 @@
+{
+  "_contao_backend_search.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\SearchController",
+      "_scope": "backend"
+    },
+    "method": "GET|POST",
+    "path": "/contao/search"
+  },
+  "_contao_jobs.download": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\JobsController::downloadJobAttachment",
+      "_scope": "backend"
+    },
+    "method": "GET",
+    "path": "/contao/jobs/download/{jobUuid}/{identifier}"
+  },
+  "_contao_jobs_pending.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\JobsController::latestJobsAction",
+      "_scope": "backend"
+    },
+    "method": "GET",
+    "path": "/contao/jobs/pending"
+  },
+  "_contao_template_studio_annotations_data.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\TemplateStudioController::annotationsData",
+      "_scope": "backend"
+    },
+    "method": "GET",
+    "path": "/contao/template-studio-annotations-data"
+  },
+  "_contao_template_studio_block_info.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\TemplateStudioController::blockInfo",
+      "_scope": "backend"
+    },
+    "method": "GET",
+    "path": "/contao/template-studio-block-info"
+  },
+  "_contao_template_studio_editor_tab.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\TemplateStudioController::editorTab",
+      "_scope": "backend"
+    },
+    "method": "GET",
+    "path": "/contao/template-studio/resource/{identifier}"
+  },
+  "_contao_template_studio_follow.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\TemplateStudioController::follow",
+      "_scope": "backend"
+    },
+    "method": "GET",
+    "path": "/contao/template-studio-follow"
+  },
+  "_contao_template_studio_operation.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\TemplateStudioController::operation",
+      "_scope": "backend"
+    },
+    "method": "POST",
+    "path": "/contao/template-studio/resource/{identifier}"
+  },
+  "_contao_template_studio_select_theme.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\TemplateStudioController::selectTheme",
+      "_scope": "backend"
+    },
+    "method": "POST",
+    "path": "/contao/template-studio/select_theme"
+  },
+  "_contao_template_studio_tree.stream": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\TemplateStudioController::tree",
+      "_scope": "backend"
+    },
+    "method": "GET",
+    "path": "/contao/template-studio-tree"
+  },
+  "contao_backend": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::mainAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao"
+  },
+  "contao_backend_alerts": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::alertsAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/alerts"
+  },
+  "contao_backend_confirm": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::confirmAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/confirm"
+  },
+  "contao_backend_fallback": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::backendFallback",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/{parameters}"
+  },
+  "contao_backend_favorites": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\FavoriteController",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/_favorites"
+  },
+  "contao_backend_help": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::helpAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/help"
+  },
+  "contao_backend_login": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::loginAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/login"
+  },
+  "contao_backend_login_link": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::loginAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/login-link"
+  },
+  "contao_backend_logout": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::logoutAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/logout"
+  },
+  "contao_backend_password": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::passwordAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/password"
+  },
+  "contao_backend_picker": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::pickerAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/picker"
+  },
+  "contao_backend_popup": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\BackendController::popupAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/popup"
+  },
+  "contao_backend_preview": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\PreviewController",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/preview"
+  },
+  "contao_backend_redirect": {
+    "defaults": {
+      "_controller": "Symfony\\Bundle\\FrameworkBundle\\Controller\\RedirectController::redirectAction",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/"
+  },
+  "contao_backend_switch": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\PreviewSwitchController",
+      "_scope": "backend"
+    },
+    "method": "ANY",
+    "path": "/contao/preview_switch"
+  },
+  "contao_core_altcha__invoke": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\AltchaController",
+      "_scope": null
+    },
+    "method": "ANY",
+    "path": "/_contao/altcha_challenge"
+  },
+  "contao_core_cspreporter__invoke": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\CspReporterController",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/_contao/csp/report/{page}"
+  },
+  "contao_core_favicon__invoke": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\FaviconController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/favicon.ico"
+  },
+  "contao_core_robotstxt__invoke": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\RobotsTxtController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/robots.txt"
+  },
+  "contao_core_sitemap__invoke": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\SitemapController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/sitemap.xml"
+  },
+  "contao_frontend_captcha": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\CaptchaController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/_contao/captcha/{_locale}"
+  },
+  "contao_frontend_check_cookies": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\FrontendController::checkCookiesAction",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/_contao/check_cookies"
+  },
+  "contao_frontend_cron": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\FrontendController::cronAction",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/_contao/cron"
+  },
+  "contao_frontend_logout": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\FrontendController::logoutAction",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/_contao/logout"
+  },
+  "contao_frontend_request_token_script": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\FrontendController::requestTokenScriptAction",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/_contao/request_token_script"
+  },
+  "contao_frontend_share": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\FrontendController::shareAction",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/_contao/share"
+  },
+  "contao_images": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\ImagesController",
+      "_scope": null
+    },
+    "method": "ANY",
+    "path": "/assets/images/{path}"
+  },
+  "contao_preview_link": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\PreviewLinkController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/_contao/preview/{id}"
+  },
+  "contao_template_studio": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Backend\\TemplateStudioController",
+      "_scope": "backend"
+    },
+    "method": "GET",
+    "path": "/contao/template-studio"
+  },
+  "tl_page.1": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RootPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/contao-offical-demo{!parameters}.html"
+  },
+  "tl_page.1.root": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RootPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/"
+  },
+  "tl_page.12": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/your-data-has-been-saved{!parameters}.html"
+  },
+  "tl_page.14": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/search{!parameters}.html"
+  },
+  "tl_page.18": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/confirmation{!parameters}.html"
+  },
+  "tl_page.19.error_404": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\ErrorPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/{_url_fragment}"
+  },
+  "tl_page.2": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/index{!parameters}.html"
+  },
+  "tl_page.2.root": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/"
+  },
+  "tl_page.20": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/lost-password{!parameters}.html"
+  },
+  "tl_page.28": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/misc{!parameters}.html"
+  },
+  "tl_page.31": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/top-menu-folder{!parameters}.html"
+  },
+  "tl_page.32": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/sitemap{!parameters}.html"
+  },
+  "tl_page.34": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/login{!parameters}.html"
+  },
+  "tl_page.41": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/feed{!parameters}.html"
+  },
+  "tl_page.43": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/my-account{!parameters}.html"
+  },
+  "tl_page.44": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\LogoutPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/logout.html"
+  },
+  "tl_page.45": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/newsletter-item{!parameters}.html"
+  },
+  "tl_page.48": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/content-elements{!parameters}.html"
+  },
+  "tl_page.49": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/modules{!parameters}.html"
+  },
+  "tl_page.50": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/about-contao{!parameters}.html"
+  },
+  "tl_page.51": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/text-elements{!parameters}.html"
+  },
+  "tl_page.52": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/accordion{!parameters}.html"
+  },
+  "tl_page.53": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/content-slider{!parameters}.html"
+  },
+  "tl_page.54": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/link-elements{!parameters}.html"
+  },
+  "tl_page.55": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/media-elements{!parameters}.html"
+  },
+  "tl_page.56": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/file-elements{!parameters}.html"
+  },
+  "tl_page.57": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/include-elements{!parameters}.html"
+  },
+  "tl_page.58": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/news{!parameters}.html"
+  },
+  "tl_page.59": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/events{!parameters}.html"
+  },
+  "tl_page.60": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/faq{!parameters}.html"
+  },
+  "tl_page.61": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/newsletter{!parameters}.html"
+  },
+  "tl_page.62": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/applications{!parameters}.html"
+  },
+  "tl_page.63": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/navigation{!parameters}.html"
+  },
+  "tl_page.64": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/user{!parameters}.html"
+  },
+  "tl_page.66": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/miscellaneous{!parameters}.html"
+  },
+  "tl_page.67": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/members-area{!parameters}.html"
+  },
+  "tl_page.70": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/event-detail{!parameters}.html"
+  },
+  "tl_page.72": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RedirectPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/github.html"
+  },
+  "tl_page.73": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/element-group{!parameters}.html"
+  },
+  "tl_page.8": {
+    "defaults": {
+      "_controller": "Contao\\CoreBundle\\Controller\\Page\\RegularPageController",
+      "_scope": "frontend"
+    },
+    "method": "ANY",
+    "path": "/news-detail{!parameters}.html"
+  },
+  "webauthn.controller.creation.request.contao_backend_add_authenticator": {
+    "defaults": {
+      "_controller": "webauthn.controller.creation.request.contao_backend_add_authenticator",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/contao/webauthn/add/options"
+  },
+  "webauthn.controller.creation.request.contao_frontend_add_authenticator": {
+    "defaults": {
+      "_controller": "webauthn.controller.creation.request.contao_frontend_add_authenticator",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/_contao/webauthn/add/options"
+  },
+  "webauthn.controller.creation.response.contao_backend_add_authenticator": {
+    "defaults": {
+      "_controller": "webauthn.controller.creation.response.contao_backend_add_authenticator",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/contao/webauthn/add/result"
+  },
+  "webauthn.controller.creation.response.contao_frontend_add_authenticator": {
+    "defaults": {
+      "_controller": "webauthn.controller.creation.response.contao_frontend_add_authenticator",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/_contao/webauthn/add/result"
+  },
+  "webauthn.controller.security.contao_backend.request.options": {
+    "defaults": {
+      "_controller": "webauthn.controller.security.contao_backend.request.options",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/_contao/webauthn/backend/login/options"
+  },
+  "webauthn.controller.security.contao_backend.request.result": {
+    "defaults": {
+      "_controller": "webauthn.controller.security.contao_backend.request.result",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/_contao/webauthn/backend/login/result"
+  },
+  "webauthn.controller.security.contao_frontend.request.options": {
+    "defaults": {
+      "_controller": "webauthn.controller.security.contao_frontend.request.options",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/_contao/webauthn/frontend/login/options"
+  },
+  "webauthn.controller.security.contao_frontend.request.result": {
+    "defaults": {
+      "_controller": "webauthn.controller.security.contao_frontend.request.result",
+      "_scope": null
+    },
+    "method": "POST",
+    "path": "/_contao/webauthn/frontend/login/result"
+  }
+}

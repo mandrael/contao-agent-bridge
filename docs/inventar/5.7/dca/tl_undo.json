@@ -1,0 +1,121 @@
+{
+  "config": {
+    "backendSearchIgnore": true,
+    "closed": true,
+    "dataContainer": "Contao\\DC_Table",
+    "notCopyable": true,
+    "notDeletable": true,
+    "notEditable": true,
+    "onload_callback": [
+      [
+        "tl_undo",
+        "adjustDca"
+      ]
+    ],
+    "onshow_callback": [
+      [
+        "tl_undo",
+        "showDeletedRecords"
+      ]
+    ],
+    "permissions": [],
+    "sql": {
+      "keys": {
+        "id": "primary",
+        "pid": "index",
+        "tstamp": "index"
+      }
+    }
+  },
+  "fields": {
+    "affectedRows": {
+      "sql": "smallint(5) unsigned NOT NULL default 0"
+    },
+    "data": {
+      "eval": {
+        "doNotShow": true
+      },
+      "search": true,
+      "sql": "mediumblob NULL"
+    },
+    "fromTable": {
+      "filter": true,
+      "sorting": true,
+      "sql": "varchar(255) NOT NULL default ''"
+    },
+    "id": {
+      "sql": "int(10) unsigned NOT NULL auto_increment"
+    },
+    "pid": {
+      "filter": true,
+      "foreignKey": "tl_user.username",
+      "relation": {
+        "load": "lazy",
+        "type": "belongsTo"
+      },
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    },
+    "preview": {
+      "eval": {
+        "doNotShow": true
+      },
+      "sql": "mediumblob NULL"
+    },
+    "query": {
+      "sql": "text NULL"
+    },
+    "tstamp": {
+      "flag": 6,
+      "sorting": true,
+      "sql": "int(10) unsigned NOT NULL default 0"
+    }
+  },
+  "list": {
+    "global_operations": [],
+    "label": {
+      "fields": [
+        "tstamp",
+        "pid",
+        "fromTable",
+        "query"
+      ],
+      "label_callback": [
+        "contao.listener.data_container.undo.label",
+        "__invoke"
+      ]
+    },
+    "operations": {
+      "jumpToParent": {
+        "button_callback": [
+          "contao.listener.data_container.undo.jump_to_parent_operation",
+          "__invoke"
+        ],
+        "icon": "parent.svg"
+      },
+      "show": {
+        "href": "act=show",
+        "icon": "show.svg",
+        "method": "GET",
+        "prefetch": false
+      },
+      "undo": {
+        "button_callback": [
+          "contao.listener.data_container.undo_operation",
+          "__invoke"
+        ],
+        "href": "&amp;act=undo",
+        "icon": "undo.svg",
+        "method": "POST"
+      }
+    },
+    "sorting": {
+      "defaultSearchField": "data",
+      "fields": [
+        "tstamp DESC"
+      ],
+      "mode": 2,
+      "panelLayout": "search,filter,sort,limit"
+    }
+  }
+}

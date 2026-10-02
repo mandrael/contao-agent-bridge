@@ -1,0 +1,460 @@
+{
+  "BE_FFL": {
+    "checkbox": "Contao\\CheckBox",
+    "checkboxWizard": "Contao\\CheckBoxWizard",
+    "chmod": "Contao\\ChmodTable",
+    "cud": "Contao\\CudTable",
+    "fileTree": "Contao\\FileTree",
+    "fileUpload": "Contao\\Upload",
+    "imageSize": "Contao\\ImageSize",
+    "inputUnit": "Contao\\InputUnit",
+    "keyValueWizard": "Contao\\KeyValueWizard",
+    "listWizard": "Contao\\ListWizard",
+    "metaWizard": "Contao\\MetaWizard",
+    "moduleWizard": "Contao\\ModuleWizard",
+    "optionWizard": "Contao\\OptionWizard",
+    "pageTree": "Contao\\PageTree",
+    "password": "Contao\\Password",
+    "picker": "Contao\\Picker",
+    "radio": "Contao\\RadioButton",
+    "radioTable": "Contao\\RadioTable",
+    "rootPageDependentSelect": "Contao\\RootPageDependentSelect",
+    "rowWizard": "Contao\\RowWizard",
+    "sectionWizard": "Contao\\SectionWizard",
+    "select": "Contao\\SelectMenu",
+    "serpPreview": "Contao\\SerpPreview",
+    "tableWizard": "Contao\\TableWizard",
+    "text": "Contao\\TextField",
+    "textarea": "Contao\\TextArea",
+    "timePeriod": "Contao\\TimePeriod",
+    "trbl": "Contao\\TrblField"
+  },
+  "BE_MOD": {
+    "accounts": {
+      "debug": {
+        "disable": [
+          "Contao\\ManagerBundle\\Controller\\DebugController",
+          "disableAction"
+        ],
+        "disablePermissionChecks": true,
+        "enable": [
+          "Contao\\ManagerBundle\\Controller\\DebugController",
+          "enableAction"
+        ],
+        "hideInNavigation": true
+      },
+      "favorites": {
+        "disablePermissionChecks": true,
+        "hideInNavigation": true,
+        "tables": [
+          "tl_favorites"
+        ]
+      },
+      "group": {
+        "tables": [
+          "tl_user_group"
+        ]
+      },
+      "login": {
+        "disablePermissionChecks": true,
+        "hideInNavigation": true,
+        "tables": [
+          "tl_user"
+        ]
+      },
+      "member": {
+        "tables": [
+          "tl_member"
+        ]
+      },
+      "mgroup": {
+        "tables": [
+          "tl_member_group"
+        ]
+      },
+      "security": {
+        "callback": "Contao\\ModuleTwoFactor",
+        "disablePermissionChecks": true,
+        "hideInNavigation": true
+      },
+      "user": {
+        "tables": [
+          "tl_user"
+        ]
+      }
+    },
+    "content": {
+      "article": {
+        "list": [
+          "Contao\\CoreBundle\\Controller\\Backend\\CsvImportController",
+          "importListWizardAction"
+        ],
+        "ptables": [
+          "tl_page"
+        ],
+        "table": [
+          "Contao\\CoreBundle\\Controller\\Backend\\CsvImportController",
+          "importTableWizardAction"
+        ],
+        "tables": [
+          "tl_article",
+          "tl_content"
+        ]
+      },
+      "calendar": {
+        "list": [
+          "Contao\\CoreBundle\\Controller\\Backend\\CsvImportController",
+          "importListWizardAction"
+        ],
+        "table": [
+          "Contao\\CoreBundle\\Controller\\Backend\\CsvImportController",
+          "importTableWizardAction"
+        ],
+        "tables": [
+          "tl_calendar",
+          "tl_calendar_events",
+          "tl_content"
+        ]
+      },
+      "comments": {
+        "stylesheet": "bundles/contaocomments/comments.min.css",
+        "tables": [
+          "tl_comments"
+        ]
+      },
+      "faq": {
+        "tables": [
+          "tl_faq_category",
+          "tl_faq"
+        ]
+      },
+      "files": {
+        "tables": [
+          "tl_files"
+        ]
+      },
+      "form": {
+        "option": [
+          "Contao\\CoreBundle\\Controller\\Backend\\CsvImportController",
+          "importOptionWizardAction"
+        ],
+        "tables": [
+          "tl_form",
+          "tl_form_field"
+        ]
+      },
+      "news": {
+        "list": [
+          "Contao\\CoreBundle\\Controller\\Backend\\CsvImportController",
+          "importListWizardAction"
+        ],
+        "table": [
+          "Contao\\CoreBundle\\Controller\\Backend\\CsvImportController",
+          "importTableWizardAction"
+        ],
+        "tables": [
+          "tl_news_archive",
+          "tl_news",
+          "tl_content"
+        ]
+      },
+      "newsletter": {
+        "block": [
+          "contao_newsletter.listener.block_recipient",
+          "blockRecipient"
+        ],
+        "import": [
+          "Contao\\Newsletter",
+          "importRecipients"
+        ],
+        "send": [
+          "Contao\\Newsletter",
+          "send"
+        ],
+        "stylesheet": "bundles/contaonewsletter/newsletter.min.css",
+        "tables": [
+          "tl_newsletter_channel",
+          "tl_newsletter",
+          "tl_newsletter_recipients"
+        ]
+      },
+      "page": {
+        "tables": [
+          "tl_page"
+        ]
+      }
+    },
+    "design": {
+      "themes": {
+        "exportTheme": [
+          "Contao\\Theme",
+          "exportTheme"
+        ],
+        "importTheme": [
+          "Contao\\Theme",
+          "importTheme"
+        ],
+        "tables": [
+          "tl_theme",
+          "tl_module",
+          "tl_layout",
+          "tl_image_size",
+          "tl_image_size_item",
+          "tl_content"
+        ]
+      },
+      "tpl_editor": {
+        "compare": [
+          "tl_templates",
+          "compareTemplate"
+        ],
+        "new_tpl": [
+          "tl_templates",
+          "addNewTemplate"
+        ],
+        "tables": [
+          "tl_templates"
+        ]
+      }
+    },
+    "system": {
+      "jobs": {
+        "disablePermissionChecks": true,
+        "hideInNavigation": true,
+        "tables": [
+          "tl_job"
+        ]
+      },
+      "log": {
+        "tables": [
+          "tl_log"
+        ]
+      },
+      "maintenance": {
+        "callback": "Contao\\ModuleMaintenance"
+      },
+      "opt_in": {
+        "resend": [
+          "tl_opt_in",
+          "resendToken"
+        ],
+        "tables": [
+          "tl_opt_in"
+        ]
+      },
+      "preview_link": {
+        "tables": [
+          "tl_preview_link"
+        ]
+      },
+      "settings": {
+        "tables": [
+          "tl_settings"
+        ]
+      },
+      "undo": {
+        "disablePermissionChecks": true,
+        "tables": [
+          "tl_undo"
+        ]
+      }
+    }
+  },
+  "FE_MOD": {
+    "application": {
+      "comments": "Contao\\ModuleComments",
+      "form": "Contao\\Form",
+      "listing": "Contao\\ModuleListing",
+      "search": "Contao\\ModuleSearch"
+    },
+    "events": {
+      "calendar": "Contao\\ModuleCalendar",
+      "eventlist": "Contao\\ModuleEventlist",
+      "eventmenu": "Contao\\ModuleEventMenu",
+      "eventreader": "Contao\\ModuleEventReader"
+    },
+    "faq": {
+      "faqlist": "Contao\\ModuleFaqList",
+      "faqpage": "Contao\\ModuleFaqPage",
+      "faqreader": "Contao\\ModuleFaqReader"
+    },
+    "miscellaneous": {
+      "articlelist": "Contao\\ModuleArticleList",
+      "feed_reader": "Contao\\ModuleProxy",
+      "html": "Contao\\ModuleHtml",
+      "randomImage": "Contao\\ModuleRandomImage",
+      "root_page_dependent_modules": "Contao\\ModuleProxy",
+      "rssReader": "Contao\\ModuleRssReader",
+      "template": "Contao\\ModuleProxy",
+      "unfiltered_html": "Contao\\ModuleProxy"
+    },
+    "navigationMenu": {
+      "articlenav": "Contao\\ModuleArticlenav",
+      "booknav": "Contao\\ModuleBooknav",
+      "breadcrumb": "Contao\\ModuleBreadcrumb",
+      "customnav": "Contao\\ModuleCustomnav",
+      "navigation": "Contao\\ModuleNavigation",
+      "quicklink": "Contao\\ModuleQuicklink",
+      "quicknav": "Contao\\ModuleQuicknav",
+      "sitemap": "Contao\\ModuleSitemap"
+    },
+    "news": {
+      "newsarchive": "Contao\\ModuleNewsArchive",
+      "newslist": "Contao\\ModuleNewsList",
+      "newsmenu": "Contao\\ModuleNewsMenu",
+      "newsreader": "Contao\\ModuleNewsReader"
+    },
+    "newsletter": {
+      "newsletterlist": "Contao\\ModuleNewsletterList",
+      "newsletterreader": "Contao\\ModuleNewsletterReader",
+      "subscribe": "Contao\\ModuleSubscribe",
+      "unsubscribe": "Contao\\ModuleUnsubscribe"
+    },
+    "user": {
+      "changePassword": "Contao\\ModuleChangePassword",
+      "closeAccount": "Contao\\ModuleCloseAccount",
+      "login": "Contao\\ModuleLogin",
+      "lostPassword": "Contao\\ModuleLostPassword",
+      "personalData": "Contao\\ModulePersonalData",
+      "registration": "Contao\\ModuleRegistration",
+      "two_factor": "Contao\\ModuleProxy"
+    }
+  },
+  "TL_CROP": null,
+  "TL_CTE": {
+    "files": {
+      "download": "Contao\\ContentProxy",
+      "downloads": "Contao\\ContentProxy"
+    },
+    "includes": {
+      "alias": "Contao\\ContentAlias",
+      "article": "Contao\\ContentArticle",
+      "comments": "Contao\\ContentComments",
+      "form": "Contao\\Form",
+      "module": "Contao\\ContentModule",
+      "teaser": "Contao\\ContentProxy",
+      "template": "Contao\\ContentProxy"
+    },
+    "legacy": {
+      "accordionSingle": "Contao\\ContentAccordion",
+      "accordionStart": "Contao\\ContentAccordionStart",
+      "accordionStop": "Contao\\ContentAccordionStop",
+      "sliderStart": "Contao\\ContentSliderStart",
+      "sliderStop": "Contao\\ContentSliderStop"
+    },
+    "links": {
+      "hyperlink": "Contao\\ContentProxy",
+      "toplink": "Contao\\ContentProxy"
+    },
+    "media": {
+      "gallery": "Contao\\ContentProxy",
+      "image": "Contao\\ContentProxy",
+      "player": "Contao\\ContentProxy",
+      "vimeo": "Contao\\ContentProxy",
+      "youtube": "Contao\\ContentProxy"
+    },
+    "miscellaneous": {
+      "accordion": "Contao\\ContentProxy",
+      "element_group": "Contao\\ContentProxy",
+      "swiper": "Contao\\ContentProxy"
+    },
+    "texts": {
+      "code": "Contao\\ContentProxy",
+      "description_list": "Contao\\ContentProxy",
+      "headline": "Contao\\ContentProxy",
+      "html": "Contao\\ContentProxy",
+      "list": "Contao\\ContentProxy",
+      "markdown": "Contao\\ContentProxy",
+      "table": "Contao\\ContentProxy",
+      "text": "Contao\\ContentProxy",
+      "unfiltered_html": "Contao\\ContentProxy"
+    },
+    "user": {
+      "change_password": "Contao\\ContentProxy",
+      "close_account": "Contao\\ContentProxy",
+      "login": "Contao\\ContentProxy",
+      "manage_passkeys": "Contao\\ContentProxy",
+      "two_factor": "Contao\\ContentProxy"
+    }
+  },
+  "TL_FFL": {
+    "altcha": "Contao\\FormAltcha",
+    "captcha": "Contao\\FormCaptcha",
+    "checkbox": "Contao\\FormCheckbox",
+    "explanation": "Contao\\FormExplanation",
+    "fieldsetStart": "Contao\\FormFieldsetStart",
+    "fieldsetStop": "Contao\\FormFieldsetStop",
+    "hidden": "Contao\\FormHidden",
+    "html": "Contao\\FormHtml",
+    "password": "Contao\\FormPassword",
+    "radio": "Contao\\FormRadio",
+    "range": "Contao\\FormRange",
+    "select": "Contao\\FormSelect",
+    "submit": "Contao\\FormSubmit",
+    "text": "Contao\\FormText",
+    "textarea": "Contao\\FormTextarea",
+    "upload": "Contao\\FormUpload"
+  },
+  "TL_MODELS": {
+    "tl_article": "Contao\\ArticleModel",
+    "tl_calendar": "Contao\\CalendarModel",
+    "tl_calendar_events": "Contao\\CalendarEventsModel",
+    "tl_calendar_feed": "Contao\\CalendarFeedModel",
+    "tl_comments": "Contao\\CommentsModel",
+    "tl_comments_notify": "Contao\\CommentsNotifyModel",
+    "tl_content": "Contao\\ContentModel",
+    "tl_faq": "Contao\\FaqModel",
+    "tl_faq_category": "Contao\\FaqCategoryModel",
+    "tl_files": "Contao\\FilesModel",
+    "tl_form": "Contao\\FormModel",
+    "tl_form_field": "Contao\\FormFieldModel",
+    "tl_image_size": "Contao\\ImageSizeModel",
+    "tl_image_size_item": "Contao\\ImageSizeItemModel",
+    "tl_layout": "Contao\\LayoutModel",
+    "tl_member": "Contao\\MemberModel",
+    "tl_member_group": "Contao\\MemberGroupModel",
+    "tl_module": "Contao\\ModuleModel",
+    "tl_news": "Contao\\NewsModel",
+    "tl_news_archive": "Contao\\NewsArchiveModel",
+    "tl_newsletter": "Contao\\NewsletterModel",
+    "tl_newsletter_channel": "Contao\\NewsletterChannelModel",
+    "tl_newsletter_deny_list": "Contao\\NewsletterDenyListModel",
+    "tl_newsletter_recipients": "Contao\\NewsletterRecipientsModel",
+    "tl_opt_in": "Contao\\OptInModel",
+    "tl_page": "Contao\\PageModel",
+    "tl_theme": "Contao\\ThemeModel",
+    "tl_user": "Contao\\UserModel",
+    "tl_user_group": "Contao\\UserGroupModel"
+  },
+  "TL_PERMISSIONS": [
+    "faqs",
+    "news",
+    "calendars",
+    "newsletters"
+  ],
+  "TL_PTY": {
+    "error_401": "Contao\\PageError401",
+    "error_403": "Contao\\PageError403",
+    "error_404": "Contao\\PageError404",
+    "forward": "Contao\\PageForward",
+    "logout": "Contao\\PageLogout",
+    "redirect": "Contao\\PageRedirect",
+    "regular": "Contao\\PageRegular"
+  },
+  "TL_WRAPPERS": {
+    "separator": [],
+    "single": [
+      "accordionSingle"
+    ],
+    "start": [
+      "accordionStart",
+      "sliderStart",
+      "fieldsetStart"
+    ],
+    "stop": [
+      "accordionStop",
+      "sliderStop",
+      "fieldsetStop"
+    ]
+  }
+}

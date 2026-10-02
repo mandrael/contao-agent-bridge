@@ -1,0 +1,442 @@
+{
+  "tl_article": {
+    "ctable": [
+      "tl_content"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 19,
+    "loadError": null,
+    "mode": 6,
+    "ptable": "tl_page",
+    "versioning": true
+  },
+  "tl_calendar": {
+    "ctable": [
+      "tl_calendar_events"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 14,
+    "loadError": null,
+    "mode": 1,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_calendar_events": {
+    "ctable": [
+      "tl_content"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 48,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_calendar",
+    "versioning": true
+  },
+  "tl_calendar_feed": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 12,
+    "loadError": null,
+    "mode": 1,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_comments": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 17,
+    "loadError": null,
+    "mode": 2,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_comments_notify": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 10,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_content": {
+    "ctable": [
+      "tl_content"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": true,
+    "fields": 106,
+    "loadError": null,
+    "mode": 4,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_faq": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 27,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_faq_category",
+    "versioning": true
+  },
+  "tl_faq_category": {
+    "ctable": [
+      "tl_faq"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 13,
+    "loadError": null,
+    "mode": 1,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_favorites": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 7,
+    "loadError": null,
+    "mode": 5,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_files": {
+    "ctable": null,
+    "driver": "Contao\\DC_Folder",
+    "dynamicPtable": false,
+    "fields": 21,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_form": {
+    "ctable": [
+      "tl_form_field"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 22,
+    "loadError": null,
+    "mode": 1,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_form_field": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 46,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_form",
+    "versioning": true
+  },
+  "tl_image_size": {
+    "ctable": [
+      "tl_image_size_item"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 17,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_theme",
+    "versioning": true
+  },
+  "tl_image_size_item": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 12,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_image_size",
+    "versioning": true
+  },
+  "tl_job": {
+    "ctable": [
+      "tl_job"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 12,
+    "loadError": null,
+    "mode": 1,
+    "ptable": "tl_job",
+    "versioning": false
+  },
+  "tl_layout": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 38,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_theme",
+    "versioning": true
+  },
+  "tl_log": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 10,
+    "loadError": null,
+    "mode": 2,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_member": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 36,
+    "loadError": null,
+    "mode": 2,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_member_group": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 8,
+    "loadError": null,
+    "mode": 1,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_module": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 113,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_theme",
+    "versioning": true
+  },
+  "tl_news": {
+    "ctable": [
+      "tl_content"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 40,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_news_archive",
+    "versioning": true
+  },
+  "tl_news_archive": {
+    "ctable": [
+      "tl_news"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 14,
+    "loadError": null,
+    "mode": 1,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_newsletter": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 18,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_newsletter_channel",
+    "versioning": true
+  },
+  "tl_newsletter_channel": {
+    "ctable": [
+      "tl_newsletter",
+      "tl_newsletter_recipients"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 8,
+    "loadError": null,
+    "mode": 1,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_newsletter_deny_list": {
+    "ctable": null,
+    "driver": null,
+    "dynamicPtable": false,
+    "fields": 3,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_newsletter_recipients": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 6,
+    "loadError": null,
+    "mode": 4,
+    "ptable": "tl_newsletter_channel",
+    "versioning": true
+  },
+  "tl_opt_in": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 10,
+    "loadError": null,
+    "mode": 2,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_opt_in_related": {
+    "ctable": null,
+    "driver": null,
+    "dynamicPtable": false,
+    "fields": 4,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_page": {
+    "ctable": [
+      "tl_article"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 81,
+    "loadError": null,
+    "mode": 5,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_preview_link": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 9,
+    "loadError": null,
+    "mode": 2,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_search": {
+    "ctable": null,
+    "driver": null,
+    "dynamicPtable": false,
+    "fields": 13,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_search_index": {
+    "ctable": null,
+    "driver": null,
+    "dynamicPtable": false,
+    "fields": 3,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_search_term": {
+    "ctable": null,
+    "driver": null,
+    "dynamicPtable": false,
+    "fields": 3,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_settings": {
+    "ctable": null,
+    "driver": "Contao\\DC_File",
+    "dynamicPtable": false,
+    "fields": 20,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_templates": {
+    "ctable": null,
+    "driver": "Contao\\DC_Folder",
+    "dynamicPtable": false,
+    "fields": 1,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_theme": {
+    "ctable": [
+      "tl_module",
+      "tl_layout",
+      "tl_image_size",
+      "tl_content"
+    ],
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 7,
+    "loadError": null,
+    "mode": 2,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_undo": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 8,
+    "loadError": null,
+    "mode": 2,
+    "ptable": null,
+    "versioning": false
+  },
+  "tl_user": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 49,
+    "loadError": null,
+    "mode": 2,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_user_group": {
+    "ctable": null,
+    "driver": "Contao\\DC_Table",
+    "dynamicPtable": false,
+    "fields": 25,
+    "loadError": null,
+    "mode": 1,
+    "ptable": null,
+    "versioning": true
+  },
+  "tl_version": {
+    "ctable": null,
+    "driver": null,
+    "dynamicPtable": false,
+    "fields": 11,
+    "loadError": null,
+    "mode": null,
+    "ptable": null,
+    "versioning": false
+  }
+}
