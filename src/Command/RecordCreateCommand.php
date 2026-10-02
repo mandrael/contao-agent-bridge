@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\Service\RecordWriter;
+use Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 
-#[AsCommand('contao:agent:record:create', 'Creates a record at a position and saves it through the backend save path (values as JSON object on stdin).')]
+#[AsCommand('agent:record:create', 'Creates a record at a position and saves it through the backend save path (values as JSON object on stdin).')]
 class RecordCreateCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly RecordWriter $writer)

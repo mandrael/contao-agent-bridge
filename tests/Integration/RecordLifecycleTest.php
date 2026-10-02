@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Tests\Integration;
+namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
  * M4: Lebenszyklus eines Inhaltselements über den Backend-Speicherweg (Contao-Demo, Seite "content-elements").
@@ -26,7 +26,7 @@ class RecordLifecycleTest extends IntegrationTestCase
     protected function tearDown(): void
     {
         foreach ($this->created as $id) {
-            $this->console(['contao:agent:record:delete', 'tl_content', (string) $id, '--operator=it-admin']);
+            $this->console(['agent:record:delete', 'tl_content', (string) $id, '--operator=it-admin']);
         }
 
         parent::tearDown();
@@ -39,7 +39,7 @@ class RecordLifecycleTest extends IntegrationTestCase
         // Anlegen zwischen A und B, sofort gespeichert (tstamp > 0) und mit Version.
         $this->http(self::PAGE);
         [$exit, $json] = $this->console(
-            ['contao:agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'],
+            ['agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'],
             ['type' => 'text', 'headline' => ['value' => $this->marker, 'unit' => 'h2'], 'text' => '<p>'.$this->marker.'</p>'],
         );
         $this->assertSame(0, $exit, json_encode($json));
@@ -55,37 +55,37 @@ class RecordLifecycleTest extends IntegrationTestCase
         $this->assertStringContainsString($this->marker, $this->http(self::PAGE)[1], 'New element must be visible in the frontend');
 
         // Ausblenden und Einblenden über das Umschaltfeld, jeweils mit Version.
-        [$exit, $json] = $this->console(['contao:agent:record:visibility', 'tl_content', (string) $id, '--hide', '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:record:visibility', 'tl_content', (string) $id, '--hide', '--operator=it-admin']);
         $this->assertSame([0, ['invisible'], 2], [$exit, $json['changed'], $json['version']]);
         $this->assertStringNotContainsString($this->marker, $this->http(self::PAGE)[1], 'Hidden element must disappear from the frontend');
 
-        [$exit, $json] = $this->console(['contao:agent:record:visibility', 'tl_content', (string) $id, '--show', '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:record:visibility', 'tl_content', (string) $id, '--show', '--operator=it-admin']);
         $this->assertSame([0, 3], [$exit, $json['version']]);
         $fingerprint = $json['fingerprint'];
 
         // Verschieben vor A.
-        [$exit, $json] = $this->console(['contao:agent:record:move', 'tl_content', (string) $id, '--before='.$a, '--operator=it-admin', '--if-match='.$fingerprint]);
+        [$exit, $json] = $this->console(['agent:record:move', 'tl_content', (string) $id, '--before='.$a, '--operator=it-admin', '--if-match='.$fingerprint]);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertLessThan($this->sorting($a), $this->sorting($id));
 
         // Veralteter Fingerabdruck: Konflikt, nichts geändert.
         $before = $this->sql("SELECT * FROM tl_content WHERE id = $id");
-        [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_content', (string) $id, '--operator=it-admin', '--if-match='.$fingerprint], ['cssID' => ['', 'x']]);
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_content', (string) $id, '--operator=it-admin', '--if-match='.$fingerprint], ['cssID' => ['', 'x']]);
         $this->assertSame([4, 'conflict'], [$exit, $json['code']]);
         $this->assertSame($before, $this->sql("SELECT * FROM tl_content WHERE id = $id"));
 
         // Version 2 (ausgeblendet) wiederherstellen.
-        [$exit, $json] = $this->console(['contao:agent:version:restore', 'tl_content', (string) $id, '2', '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:version:restore', 'tl_content', (string) $id, '2', '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame('1', $this->sqlValue("SELECT invisible FROM tl_content WHERE id = $id"));
 
-        [, $json] = $this->console(['contao:agent:version:list', 'tl_content', (string) $id]);
+        [, $json] = $this->console(['agent:version:list', 'tl_content', (string) $id]);
         $this->assertSame([1, 2, 3], array_column($json['versions'], 'version'));
         $this->assertSame([2], array_column(array_filter($json['versions'], static fn ($v) => $v['active']), 'version'));
 
         // Löschen, Seite ohne das Element neu cachen, mit Original-ID wiederherstellen: es erscheint wieder.
-        $this->console(['contao:agent:record:visibility', 'tl_content', (string) $id, '--show', '--operator=it-admin']);
-        [$exit, $json] = $this->console(['contao:agent:record:delete', 'tl_content', (string) $id, '--operator=it-admin']);
+        $this->console(['agent:record:visibility', 'tl_content', (string) $id, '--show', '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:record:delete', 'tl_content', (string) $id, '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
         $undoId = $json['undo_id'];
         $this->assertSame('0', $this->sqlValue("SELECT COUNT(*) FROM tl_content WHERE id = $id"));
@@ -93,7 +93,7 @@ class RecordLifecycleTest extends IntegrationTestCase
         $this->warmCache(self::PAGE);
         $this->assertStringNotContainsString($this->marker, $this->http(self::PAGE)[1]);
 
-        [$exit, $json] = $this->console(['contao:agent:undo', (string) $undoId, '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:undo', (string) $undoId, '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame(['tl_content' => [$id]], $json['restored']);
         $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_content WHERE id = $id"));
@@ -106,7 +106,7 @@ class RecordLifecycleTest extends IntegrationTestCase
         $before = $this->traces($a);
         $this->warmCache(self::PAGE);
 
-        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin', '--dry-run'], ['type' => 'text', 'text' => '<p>dry</p>']);
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin', '--dry-run'], ['type' => 'text', 'text' => '<p>dry</p>']);
 
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame([true, false, null], [$json['dry_run'], $json['created'], $json['id']]);
@@ -120,23 +120,23 @@ class RecordLifecycleTest extends IntegrationTestCase
         $max = $this->sqlValue('SELECT MAX(id) FROM tl_content');
 
         // Ausgelassenes Pflichtfeld: Das Backend-Formular würde es leer mitschicken und ablehnen.
-        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'], ['type' => 'text']);
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'], ['type' => 'text']);
         $this->assertSame([2, 'validation', 'mandatory'], [$exit, $json['code'], $json['fields']['text'] ?? null], json_encode($json));
 
         // Pflichtverweis ohne Auswahl steht auf 0; der Picker im Backend lehnt das ab.
-        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'], ['type' => 'alias']);
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'], ['type' => 'alias']);
         $this->assertSame([2, 'validation', 'mandatory'], [$exit, $json['code'], $json['fields']['cteAlias'] ?? null], json_encode($json));
 
         // Geschlossene Tabelle: Contao legt nichts an.
-        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_undo', '--into=1', '--operator=it-admin'], ['fromTable' => 'tl_content']);
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_undo', '--into=1', '--operator=it-admin'], ['fromTable' => 'tl_content']);
         $this->assertSame([3, 'denied'], [$exit, $json['code']], json_encode($json));
 
         // Elterntabelle, die nicht zum Backend-Modul passt (Archiv statt News).
-        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--into=1', '--ptable=tl_news_archive', '--operator=it-admin'], ['type' => 'text', 'text' => '<p>x</p>']);
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_content', '--into=1', '--ptable=tl_news_archive', '--operator=it-admin'], ['type' => 'text', 'text' => '<p>x</p>']);
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code']], json_encode($json));
 
         // Tabelle ohne Elternspalte: keine Position möglich.
-        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_log', '--into=1', '--operator=it-admin'], ['text' => 'x']);
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_log', '--into=1', '--operator=it-admin'], ['text' => 'x']);
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code']], json_encode($json));
 
         $this->assertSame($max, $this->sqlValue('SELECT MAX(id) FROM tl_content'));
@@ -147,17 +147,17 @@ class RecordLifecycleTest extends IntegrationTestCase
         [$a, $b] = $this->firstTwoElements();
         $sorting = $this->sorting($a);
 
-        [$exit, $json] = $this->console(['contao:agent:record:move', 'tl_content', (string) $a, '--after='.$a, '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:record:move', 'tl_content', (string) $a, '--after='.$a, '--operator=it-admin']);
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code']]);
 
-        [$exit, $json] = $this->console(['contao:agent:record:move', 'tl_content', (string) $a, '--after='.$b, '--operator=it-norights']);
+        [$exit, $json] = $this->console(['agent:record:move', 'tl_content', (string) $a, '--after='.$b, '--operator=it-norights']);
         $this->assertSame([3, 'denied'], [$exit, $json['code']]);
         $this->assertSame($sorting, $this->sorting($a));
 
         // Seite in die eigene Unterseite: Contao erkennt den Zirkelbezug, nichts wird verschoben.
         [$page, $child] = $this->sql("SELECT p.id, c.id FROM tl_page p JOIN tl_page c ON c.pid = p.id WHERE p.type = 'regular' ORDER BY p.id, c.sorting LIMIT 1")[0];
         $parent = $this->sqlValue("SELECT pid FROM tl_page WHERE id = $page");
-        [$exit, $json] = $this->console(['contao:agent:record:move', 'tl_page', $page, '--into='.$child, '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:record:move', 'tl_page', $page, '--into='.$child, '--operator=it-admin']);
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code']], json_encode($json));
         $this->assertSame($parent, $this->sqlValue("SELECT pid FROM tl_page WHERE id = $page"));
     }
@@ -168,12 +168,12 @@ class RecordLifecycleTest extends IntegrationTestCase
         $featured = $this->sqlValue("SELECT featured FROM tl_news WHERE id = $news");
 
         // tl_news hat zwei Umschaltfelder; featured steht vor published.
-        [$exit, $json] = $this->console(['contao:agent:record:visibility', 'tl_news', (string) $news, '--hide', '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:record:visibility', 'tl_news', (string) $news, '--hide', '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
         [$published, $stillFeatured] = $this->sql("SELECT published, featured FROM tl_news WHERE id = $news")[0];
         $this->assertSame([false, $featured], [(bool) $published, $stillFeatured]);
 
-        [$exit, $json] = $this->console(['contao:agent:record:visibility', 'tl_news', (string) $news, '--show', '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:record:visibility', 'tl_news', (string) $news, '--show', '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame(['1', $featured], $this->sql("SELECT published, featured FROM tl_news WHERE id = $news")[0]);
     }
@@ -183,11 +183,11 @@ class RecordLifecycleTest extends IntegrationTestCase
         $news = (int) $this->sqlValue("SELECT id FROM tl_news WHERE published = '1' ORDER BY id LIMIT 1");
         $before = $this->sql("SELECT (SELECT COUNT(*) FROM tl_news WHERE id = $news), (SELECT COUNT(*) FROM tl_content WHERE ptable = 'tl_news' AND pid = $news)");
 
-        [$exit, $json] = $this->console(['contao:agent:record:delete', 'tl_news', (string) $news, '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:record:delete', 'tl_news', (string) $news, '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
 
         // Die Cache-Callbacks der News (Sitemap) brauchen den wiederhergestellten Datensatz.
-        [$exit, $json] = $this->console(['contao:agent:undo', (string) $json['undo_id'], '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:undo', (string) $json['undo_id'], '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame($before, $this->sql("SELECT (SELECT COUNT(*) FROM tl_news WHERE id = $news), (SELECT COUNT(*) FROM tl_content WHERE ptable = 'tl_news' AND pid = $news)"));
     }
@@ -195,23 +195,23 @@ class RecordLifecycleTest extends IntegrationTestCase
     public function testUndoGuards(): void
     {
         [$a] = $this->firstTwoElements();
-        [, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'], ['type' => 'text', 'text' => '<p>'.$this->marker.'</p>']);
+        [, $json] = $this->console(['agent:record:create', 'tl_content', '--after='.$a, '--operator=it-admin'], ['type' => 'text', 'text' => '<p>'.$this->marker.'</p>']);
         $id = $this->created[] = $json['id'];
-        [, $json] = $this->console(['contao:agent:record:delete', 'tl_content', (string) $id, '--operator=it-admin']);
+        [, $json] = $this->console(['agent:record:delete', 'tl_content', (string) $id, '--operator=it-admin']);
         $undoId = $json['undo_id'];
 
         // Fremder Eintrag: Wiederherstellen darf nur, wer gelöscht hat, oder ein Admin.
-        [$exit, $json] = $this->console(['contao:agent:undo', (string) $undoId, '--operator=it-editor']);
+        [$exit, $json] = $this->console(['agent:undo', (string) $undoId, '--operator=it-editor']);
         $this->assertSame([3, 'denied'], [$exit, $json['code']]);
 
         // Original-ID inzwischen vergeben: Konflikt, der Undo-Eintrag bleibt.
         $this->sql("INSERT INTO tl_content (id, pid, ptable, type) VALUES ($id, 0, 'tl_article', 'text')");
-        [$exit, $json] = $this->console(['contao:agent:undo', (string) $undoId, '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:undo', (string) $undoId, '--operator=it-admin']);
         $this->sql("DELETE FROM tl_content WHERE id = $id");
         $this->assertSame([4, 'conflict'], [$exit, $json['code']], json_encode($json));
         $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_undo WHERE id = $undoId"));
 
-        [$exit, $json] = $this->console(['contao:agent:undo', (string) $undoId, '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:undo', (string) $undoId, '--operator=it-admin']);
         $this->assertSame(0, $exit, json_encode($json));
 
         // Backend-Benutzer bleiben auch über tl_undo gesperrt.
@@ -219,7 +219,7 @@ class RecordLifecycleTest extends IntegrationTestCase
         $data = addslashes(serialize(['tl_user' => [['id' => 999999, 'username' => $this->marker]]]));
         $this->sql("INSERT INTO tl_undo (pid, tstamp, fromTable, query, affectedRows, data) VALUES ($agent, UNIX_TIMESTAMP(), 'tl_user', '', 1, '$data')");
         $userUndo = (string) $this->sqlValue('SELECT MAX(id) FROM tl_undo');
-        [$exit, $json] = $this->console(['contao:agent:undo', $userUndo, '--operator=it-admin']);
+        [$exit, $json] = $this->console(['agent:undo', $userUndo, '--operator=it-admin']);
         $this->sql("DELETE FROM tl_undo WHERE id = $userUndo");
         $this->assertSame([3, 'denied'], [$exit, $json['code']], json_encode($json));
         $this->assertSame('0', $this->sqlValue('SELECT COUNT(*) FROM tl_user WHERE id = 999999'));
@@ -230,7 +230,7 @@ class RecordLifecycleTest extends IntegrationTestCase
         $news = (int) $this->sqlValue('SELECT id FROM tl_news ORDER BY id LIMIT 1');
         $last = $this->sqlValue("SELECT MAX(sorting) FROM tl_content WHERE ptable = 'tl_news' AND pid = $news") ?? '0';
 
-        [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', '--into='.$news, '--ptable=tl_news', '--operator=it-editor'], ['type' => 'text', 'text' => '<p>'.$this->marker.'</p>']);
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_content', '--into='.$news, '--ptable=tl_news', '--operator=it-editor'], ['type' => 'text', 'text' => '<p>'.$this->marker.'</p>']);
 
         $this->assertSame(0, $exit, json_encode($json));
         $id = $this->created[] = $json['id'];
@@ -239,9 +239,9 @@ class RecordLifecycleTest extends IntegrationTestCase
         $this->assertStringContainsString('do=news', (string) $this->sqlValue("SELECT editUrl FROM tl_version WHERE fromTable = 'tl_content' AND pid = $id"));
 
         // Die eigene Löschung darf der Redakteur wiederherstellen.
-        [$exit, $json] = $this->console(['contao:agent:record:delete', 'tl_content', (string) $id, '--operator=it-editor']);
+        [$exit, $json] = $this->console(['agent:record:delete', 'tl_content', (string) $id, '--operator=it-editor']);
         $this->assertSame(0, $exit, json_encode($json));
-        [$exit, $json] = $this->console(['contao:agent:undo', (string) $json['undo_id'], '--operator=it-editor']);
+        [$exit, $json] = $this->console(['agent:undo', (string) $json['undo_id'], '--operator=it-editor']);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_content WHERE id = $id"));
     }
@@ -251,7 +251,7 @@ class RecordLifecycleTest extends IntegrationTestCase
         [$a] = $this->firstTwoElements();
 
         foreach ([[], ['--after='.$a, '--before='.$a], ['--into=abc']] as $options) {
-            [$exit, $json] = $this->console(['contao:agent:record:create', 'tl_content', ...$options, '--operator=it-admin'], ['type' => 'text']);
+            [$exit, $json] = $this->console(['agent:record:create', 'tl_content', ...$options, '--operator=it-admin'], ['type' => 'text']);
             $this->assertSame([2, 'invalid_input'], [$exit, $json['code']], implode(' ', $options));
         }
     }

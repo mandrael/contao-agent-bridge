@@ -36,7 +36,7 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$instance"
 console() { ddev exec contao-console "$@" --no-ansi; }
 
-console contao:agent:inventory > "$tmp/inventory.json"
+console agent:inventory > "$tmp/inventory.json"
 jq -e '.status == "ok"' "$tmp/inventory.json" > /dev/null
 
 version="$(jq -r '.meta.contao' "$tmp/inventory.json" | cut -d. -f1,2)"

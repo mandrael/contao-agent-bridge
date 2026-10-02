@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Service\RecordWriter;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
-#[AsCommand('contao:agent:record:visibility', 'Shows or hides a record (invisible/published toggle field of the table).')]
+#[AsCommand('agent:record:visibility', 'Shows or hides a record (invisible/published toggle field of the table).')]
 class RecordVisibilityCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly RecordWriter $writer)

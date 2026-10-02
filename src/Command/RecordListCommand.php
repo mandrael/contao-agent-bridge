@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Service\RecordReader;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Service\RecordReader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
-#[AsCommand('contao:agent:record:list', 'Lists records of a table with equality filters (read only).')]
+#[AsCommand('agent:record:list', 'Lists records of a table with equality filters (read only).')]
 class RecordListCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly RecordReader $reader)

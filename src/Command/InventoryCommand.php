@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
 use Composer\InstalledVersions;
 use Contao\Controller;
@@ -18,7 +18,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Backend-Module, Seitentypen, Fragmente, Hooks, DCA aller Tabellen samt Callbacks. Nur lesend, ohne Request
  * (statische DCA), ohne Zeitstempel, damit sich Stände von 5.3 und 5.7 vergleichen lassen.
  */
-#[AsCommand('contao:agent:inventory', 'Dumps the Contao building blocks of this installation as JSON (read only).')]
+#[AsCommand('agent:inventory', 'Dumps the Contao building blocks of this installation as JSON (read only).')]
 class InventoryCommand extends AbstractAgentCommand
 {
     private const GLOBALS = ['TL_CTE', 'FE_MOD', 'TL_FFL', 'BE_FFL', 'BE_MOD', 'TL_PTY', 'TL_WRAPPERS', 'TL_MODELS', 'TL_PERMISSIONS', 'TL_CROP'];

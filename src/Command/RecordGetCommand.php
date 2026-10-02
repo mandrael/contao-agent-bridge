@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\Service\Describer;
-use Mandrael\ContaoAgentCliBundle\Service\RecordReader;
+use Mandrael\ContaoAgentBridgeBundle\Service\Describer;
+use Mandrael\ContaoAgentBridgeBundle\Service\RecordReader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
-#[AsCommand('contao:agent:record:get', 'Reads a record in the format record:create and record:update accept, with fingerprint (read only).')]
+#[AsCommand('agent:record:get', 'Reads a record in the format record:create and record:update accept, with fingerprint (read only).')]
 class RecordGetCommand extends AbstractAgentCommand
 {
     public function __construct(

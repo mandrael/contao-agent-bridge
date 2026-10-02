@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Service;
+namespace Mandrael\ContaoAgentBridgeBundle\Service;
 
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Doctrine\DBAL\Connection;
@@ -15,7 +15,7 @@ use Doctrine\DBAL\Connection;
  */
 class LogReader
 {
-    private const AGENT_PREFIX = 'contao-agent-cli/';
+    private const AGENT_PREFIX = 'contao-agent-bridge/';
 
     // Parameter- und Schlüsselnamen mit geheimen Werten (Teilwort genügt, z. B. api_key, client_secret, PHPSESSID, connect.sid).
     private const SECRET_NAME = '[\w.-]*(?:token|secret|key|hash|sig|auth|bearer|jwt|sess|sid|csrf|xsrf|code|pass|pw|nonce|ticket|state|otp|credential)[\w.-]*|rt';
@@ -29,7 +29,7 @@ class LogReader
     private const STRICT_NAME = '[\w.-]*(?:token|secret|password|passwd|api[_-]?key|jwt|credential)[\w.-]*';
 
     /**
-     * @param array<string, string> $operators Operator-Etikett => Backend-Benutzer (contao_agent_cli.operators)
+     * @param array<string, string> $operators Operator-Etikett => Backend-Benutzer (agent_bridge.operators)
      */
     public function __construct(
         private readonly Connection $connection,

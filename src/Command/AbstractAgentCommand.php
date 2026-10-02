@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -24,7 +24,7 @@ abstract class AbstractAgentCommand extends Command
 
     protected function addWriteOptions(bool $dryRun = true, bool $ifMatch = true): static
     {
-        $this->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Operator label, mapped to a backend user by contao_agent_cli.operators');
+        $this->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Operator label, mapped to a backend user by agent_bridge.operators');
 
         if ($dryRun) {
             $this->addOption('dry-run', null, InputOption::VALUE_NONE, 'Validate through the save path without saving anything');

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Service;
+namespace Mandrael\ContaoAgentBridgeBundle\Service;
 
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Command\ContentListCommand;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Command\ContentListCommand;
 
 /**
  * Veranstaltungen nach Kalender, Ort und Zeitraum. Auswahl wie CalendarEventsModel::findCurrentByPid(), wiederkehrende

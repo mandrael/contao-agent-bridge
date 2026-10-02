@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Service\LogReader;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Service\LogReader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
-#[AsCommand('contao:agent:log:list', 'Lists system log entries, newest first, with tokens and addresses redacted (read only).')]
+#[AsCommand('agent:log:list', 'Lists system log entries, newest first, with tokens and addresses redacted (read only).')]
 class LogListCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly LogReader $reader)

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\Service\PageAnchors;
+use Mandrael\ContaoAgentBridgeBundle\Service\PageAnchors;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 
-#[AsCommand('contao:agent:page:anchors', 'Lists the anchors (HTML IDs) of a page for deep links (read only).')]
+#[AsCommand('agent:page:anchors', 'Lists the anchors (HTML IDs) of a page for deep links (read only).')]
 class PageAnchorsCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly PageAnchors $anchors)

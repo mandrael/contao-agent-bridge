@@ -10,6 +10,86 @@
     "name": "about"
   },
   {
+    "description": "Lists the content elements of a page as JSON.",
+    "hidden": false,
+    "name": "agent:content:list"
+  },
+  {
+    "description": "Describes allowed types and the fields of a palette with input format and options (read only).",
+    "hidden": false,
+    "name": "agent:describe"
+  },
+  {
+    "description": "Finds events by calendar, place and period, recurring events resolved (read only).",
+    "hidden": false,
+    "name": "agent:event:search"
+  },
+  {
+    "description": "Dumps the Contao building blocks of this installation as JSON (read only).",
+    "hidden": false,
+    "name": "agent:inventory"
+  },
+  {
+    "description": "Lists system log entries, newest first, with tokens and addresses redacted (read only).",
+    "hidden": false,
+    "name": "agent:log:list"
+  },
+  {
+    "description": "Lists the anchors (HTML IDs) of a page for deep links (read only).",
+    "hidden": false,
+    "name": "agent:page:anchors"
+  },
+  {
+    "description": "Creates a record at a position and saves it through the backend save path (values as JSON object on stdin).",
+    "hidden": false,
+    "name": "agent:record:create"
+  },
+  {
+    "description": "Deletes a record with its children like the backend; returns the undo ID.",
+    "hidden": false,
+    "name": "agent:record:delete"
+  },
+  {
+    "description": "Reads a record in the format record:create and record:update accept, with fingerprint (read only).",
+    "hidden": false,
+    "name": "agent:record:get"
+  },
+  {
+    "description": "Lists records of a table with equality filters (read only).",
+    "hidden": false,
+    "name": "agent:record:list"
+  },
+  {
+    "description": "Moves a record to another position like cut and paste in the backend.",
+    "hidden": false,
+    "name": "agent:record:move"
+  },
+  {
+    "description": "Updates a record through the backend save path (values as JSON object on stdin).",
+    "hidden": false,
+    "name": "agent:record:update"
+  },
+  {
+    "description": "Shows or hides a record (invisible/published toggle field of the table).",
+    "hidden": false,
+    "name": "agent:record:visibility"
+  },
+  {
+    "description": "Restores deleted records from an undo entry with their original IDs.",
+    "hidden": false,
+    "name": "agent:undo"
+  },
+  {
+    "description": "Lists the stored versions of a record (read only).",
+    "hidden": false,
+    "name": "agent:version:list"
+  },
+  {
+    "description": "Restores a stored version of a record like the backend version menu.",
+    "hidden": false,
+    "name": "agent:version:restore"
+  },
+  {
     "description": "Install bundle's web assets under a public directory",
     "hidden": false,
     "name": "assets:install"
@@ -58,21 +138,6 @@
     "description": "Dump the default configuration for an extension",
     "hidden": false,
     "name": "config:dump-reference"
-  },
-  {
-    "description": "Lists the content elements of a page as JSON.",
-    "hidden": false,
-    "name": "contao:agent:content:list"
-  },
-  {
-    "description": "Dumps the Contao building blocks of this installation as JSON (read only).",
-    "hidden": false,
-    "name": "contao:agent:inventory"
-  },
-  {
-    "description": "Updates a record through the backend save path (values as JSON object on stdin).",
-    "hidden": false,
-    "name": "contao:agent:record:update"
   },
   {
     "description": "Runs automator tasks on the command line.",

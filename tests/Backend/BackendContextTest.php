@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Tests\Backend;
+namespace Mandrael\ContaoAgentBridgeBundle\Tests\Backend;
 
 use Contao\BackendUser;
 use Contao\CoreBundle\Csrf\ContaoCsrfTokenManager;
 use Contao\CoreBundle\Csrf\MemoryTokenStorage;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Routing\ScopeMatcher;
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Backend\BackendContext;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Bundle\SecurityBundle\Security\FirewallConfig;
@@ -23,7 +23,7 @@ class BackendContextTest extends TestCase
 {
     public function testUnknownOperatorIsDenied(): void
     {
-        $this->expectExceptionObject(new AgentException('denied', 'Operator "nobody" is not allowed (contao_agent_cli.operators).'));
+        $this->expectExceptionObject(new AgentException('denied', 'Operator "nobody" is not allowed (agent_bridge.operators).'));
 
         $this->context('contao_backend')->enter('nobody', []);
     }
@@ -45,7 +45,7 @@ class BackendContextTest extends TestCase
 
         $this->assertSame('backend', $request->attributes->get('_scope'));
         $this->assertSame('article', $request->query->get('do'));
-        $this->assertSame('contao-agent-cli/claude', $request->headers->get('User-Agent'));
+        $this->assertSame('contao-agent-bridge/claude', $request->headers->get('User-Agent'));
         $this->assertSame('contao_backend', $request->getSession()->getBag('contao_backend')->getName());
     }
 

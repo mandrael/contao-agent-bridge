@@ -1,56 +1,58 @@
 [Deutsch](README.md) · **English**
 
-# Contao Agent CLI
+# Agent Bridge for Contao
 
 Console commands for Contao that let AI agents (Claude Code, Codex via SSH) **read and write content
 safely**: through Contao itself instead of raw SQL, with versioning, backend log, DCA checks and
 callbacks. Every response is JSON.
 
-**Status: early development.** Read, update, create, move, delete with undo and versions available,
-more commands to follow (plan: `docs/plan.md`).
-Private repository (`mandrael/contao-agent-cli`); no publication and no Packagist registration
+**Status: before the first release.** Reading, exploring, updating, creating, moving, deleting with undo and
+versions as well as task commands are done and tested against the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`,
+limits in `docs/grenzen.md`). Next: modules for extensions (RSCE, Booking, Notification Center) and MCP access as a
+separate package.
+Private repository (`mandrael/contao-agent-bridge`); no publication and no Packagist registration
 without explicit instruction.
 
 ---
 
 ## Goals
 
-- **Target versions:** Contao 5.3 and 5.7 (LTS); 4.13 only if it works without significant effort.
+- **Target versions:** Contao 5.3 and 5.7 (LTS).
 - **Read:** events by location/calendar/period, content elements of a page with text excerpt, anchor targets.
 - **Write through Contao:** show/hide content elements, write serialized fields (`headline`, `cssID`)
   correctly, insert elements at a given position, maintain records in bundle tables.
-- **Safety net:** backup with `ROLLBACK.md` before writing, clear the HTTP cache after writing,
-  check the page after writing.
+- **Safety net:** versions and undo like the backend, targeted HTTP cache invalidation, dry run (`--dry-run`) and
+  protection against lost updates (`--if-match`).
 - **No SQL/shell/PHP endpoint** and no unchecked mass assignment of DCA fields.
 
 ## Relation to other projects
 
 - **`contao-mcp`** (private, `mandrael/contao-mcp`): predecessor with research, roadmap and staging infrastructure
-  for an MCP server. It contains no Contao code. `contao-agent-cli` adopts its principles
-  (write contract, rollback) and replaces the
-  MCP server with console commands over SSH. `contao-mcp` remains unchanged.
+  for an MCP server. It contains no Contao code. `contao-agent-bridge` adopts its principles
+  (write contract, rollback) and starts with
+  console commands over SSH; MCP access will follow as a separate package on the same core. `contao-mcp` remains unchanged.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `contao:agent:content:list --page=<id\|alias> [--excerpt=200]` | Content elements of a page per article with text excerpt (read only) |
-| `contao:agent:record:update <table> <id> --operator=<label> [--dry-run]` | Update a record through the backend save path, values as JSON on stdin |
-| `contao:agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Create a record and save it right away (like “New” and “Save” in the backend), values as JSON on stdin |
-| `contao:agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Move a record (like “Cut” and “Paste”) |
-| `contao:agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Show or hide a record, with version |
-| `contao:agent:record:delete <table> <id> --operator=<label>` | Delete a record, restorable via `undo_id` |
-| `contao:agent:undo <undo-id> --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
-| `contao:agent:version:list <table> <id>` | Stored versions of a record (read only) |
-| `contao:agent:version:restore <table> <id> <version> --operator=<label>` | Restore a version (like the backend version menu) |
-| `contao:agent:describe --types --operator=<label>` | Content element, module and form field types the user may use (read only) |
-| `contao:agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only) |
-| `contao:agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` only the editable fields of the active palette (read only) |
-| `contao:agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
-| `contao:agent:event:search [--calendar=<ids>] [--place=<text>] [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] [--published] [--with-content]` | Events by calendar, place (location or address) and period, recurring events resolved like on the website (read only) |
-| `contao:agent:page:anchors <id\|alias>` | Anchors of a page (articles, content elements with CSS ID) with a ready link `{{link_url::<id>}}#<anchor>`, duplicate IDs reported (read only) |
-| `contao:agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=YYYY-MM-DD] [--search=] [--limit=50]` | System log, newest first, tokens in URLs and e-mail and IP addresses redacted (read only) |
-| `contao:agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
+| `agent:content:list --page=<id\|alias> [--excerpt=200]` | Content elements of a page per article with text excerpt (read only) |
+| `agent:record:update <table> <id> --operator=<label> [--dry-run]` | Update a record through the backend save path, values as JSON on stdin |
+| `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Create a record and save it right away (like “New” and “Save” in the backend), values as JSON on stdin |
+| `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Move a record (like “Cut” and “Paste”) |
+| `agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Show or hide a record, with version |
+| `agent:record:delete <table> <id> --operator=<label>` | Delete a record, restorable via `undo_id` |
+| `agent:undo <undo-id> --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
+| `agent:version:list <table> <id>` | Stored versions of a record (read only) |
+| `agent:version:restore <table> <id> <version> --operator=<label>` | Restore a version (like the backend version menu) |
+| `agent:describe --types --operator=<label>` | Content element, module and form field types the user may use (read only) |
+| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only) |
+| `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` only the editable fields of the active palette (read only) |
+| `agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
+| `agent:event:search [--calendar=<ids>] [--place=<text>] [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] [--published] [--with-content]` | Events by calendar, place (location or address) and period, recurring events resolved like on the website (read only) |
+| `agent:page:anchors <id\|alias>` | Anchors of a page (articles, content elements with CSS ID) with a ready link `{{link_url::<id>}}#<anchor>`, duplicate IDs reported (read only) |
+| `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=YYYY-MM-DD] [--search=] [--limit=50]` | System log, newest first, tokens in URLs and e-mail and IP addresses redacted (read only) |
+| `agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
 
 Positions: `--into` appends to the end of the children of `<pid>`, `--after` places behind, `--before` in front of the sibling.
 Tables without parent records (e.g. `tl_member`, `tl_theme`, `tl_form`) are created without a position option.
@@ -65,13 +67,13 @@ columns without an input field (tokens, log URLs); `tl_user`, `tl_user_group`, `
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).
 
-Example: `echo '{"headline":{"value":"New","unit":"h2"}}' | vendor/bin/contao-console contao:agent:record:update tl_content 42 --operator=claude`
+Example: `echo '{"headline":{"value":"New","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 
 Write commands need a mapping operator → backend user in the Contao installation (`config/config.yaml`):
 
 ```yaml
 parameters:
-    contao_agent_cli.operators:
+    agent_bridge.operators:
         claude: redaktion-agent
 ```
 

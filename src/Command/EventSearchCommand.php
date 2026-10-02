@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Service\EventSearch;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Service\EventSearch;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
-#[AsCommand('contao:agent:event:search', 'Finds events by calendar, place and period, recurring events resolved (read only).')]
+#[AsCommand('agent:event:search', 'Finds events by calendar, place and period, recurring events resolved (read only).')]
 class EventSearchCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly EventSearch $search)

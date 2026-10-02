@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle;
+namespace Mandrael\ContaoAgentBridgeBundle;
 
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 
-class MandraelContaoAgentCliBundle extends Bundle
+class MandraelContaoAgentBridgeBundle extends Bundle
 {
     public function getPath(): string
     {

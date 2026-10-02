@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle;
+namespace Mandrael\ContaoAgentBridgeBundle;
 
 /**
  * Fachlicher Fehler mit stabilem Code für die JSON-Ausgabe.

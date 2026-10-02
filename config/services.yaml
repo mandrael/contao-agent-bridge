@@ -1,40 +1,40 @@
 parameters:
     # Operator-Etikett => Backend-Benutzername. Leer = jeder Schreibzugriff wird verweigert.
     # In der Contao-Installation überschreiben (config/config.yaml, parameters).
-    contao_agent_cli.operators: {}
+    agent_bridge.operators: {}
 
 services:
     _defaults:
         autoconfigure: true
         autowire: true
 
-    Mandrael\ContaoAgentCliBundle\:
+    Mandrael\ContaoAgentBridgeBundle\:
         resource: '../src/*'
         exclude:
-            - '../src/MandraelContaoAgentCliBundle.php'
+            - '../src/MandraelContaoAgentBridgeBundle.php'
             - '../src/AgentException.php'
             - '../src/ContaoManager/'
             - '../src/DependencyInjection/'
             - '../src/Backend/DcAgent.php'
             - '../src/Backend/DryRunStop.php'
 
-    Mandrael\ContaoAgentCliBundle\Backend\BackendContext:
+    Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext:
         arguments:
             $userProvider: '@contao.security.backend_user_provider'
             $userChecker: '@contao.security.user_checker'
             $scopeMatcher: '@contao.routing.scope_matcher'
             $csrfTokenManager: '@contao.csrf.token_manager'
             $csrfTokenStorage: '@contao.csrf.token_storage'
-            $operators: '%contao_agent_cli.operators%'
+            $operators: '%agent_bridge.operators%'
 
-    Mandrael\ContaoAgentCliBundle\Service\RecordWriter:
+    Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter:
         arguments:
             $logger: '@monolog.logger.contao.general'
 
-    Mandrael\ContaoAgentCliBundle\Service\PageAnchors:
+    Mandrael\ContaoAgentBridgeBundle\Service\PageAnchors:
         arguments:
             $compositor: '@contao.fragment.compositor'
 
-    Mandrael\ContaoAgentCliBundle\Service\LogReader:
+    Mandrael\ContaoAgentBridgeBundle\Service\LogReader:
         arguments:
-            $operators: '%contao_agent_cli.operators%'
+            $operators: '%agent_bridge.operators%'

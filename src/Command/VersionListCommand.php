@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 
-#[AsCommand('contao:agent:version:list', 'Lists the stored versions of a record (read only).')]
+#[AsCommand('agent:version:list', 'Lists the stored versions of a record (read only).')]
 class VersionListCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly Connection $connection)

@@ -1,15 +1,15 @@
 ---
-name: contao-agent-cli
-description: Contao 5.3/5.7 über die Konsolenbefehle contao:agent:* lesen und schreiben (Inhalte, Seiten, News, Termine, Formulare, Module, Mitglieder) – wie im Backend, mit Versionen, Rücknahme und Cache-Invalidierung. Verwenden, wenn ein Agent Inhalte einer Contao-Installation erkunden oder ändern soll.
+name: contao-agent-bridge
+description: Contao 5.3/5.7 über die Konsolenbefehle agent:* lesen und schreiben (Inhalte, Seiten, News, Termine, Formulare, Module, Mitglieder) – wie im Backend, mit Versionen, Rücknahme und Cache-Invalidierung. Verwenden, wenn ein Agent Inhalte einer Contao-Installation erkunden oder ändern soll.
 ---
 
-# Contao über contao:agent:* bedienen
+# Contao über agent:* bedienen
 
 Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](README.md).
 
 ## Grundregeln
 
-- Aufruf: `vendor/bin/contao-console contao:agent:<befehl> …` im Contao-Verzeichnis (lokal oft `ddev exec contao-console …`).
+- Aufruf: `vendor/bin/contao-console agent:<befehl> …` im Contao-Verzeichnis (lokal oft `ddev exec contao-console …`).
 - Antwort immer **eine JSON-Zeile**: `{"status":"ok",…}` oder `{"status":"error","code":"…","error":"…","fields":{…}}`.
 - Werte nur als **JSON-Objekt über stdin**, nie als Argument: `echo '{"text":"<p>Neu</p>"}' | … record:update tl_content 42 --operator=claude`.
 - Schreibbefehle brauchen `--operator=<etikett>`; das Etikett ordnet die Installation einem Backend-Benutzer zu, dessen

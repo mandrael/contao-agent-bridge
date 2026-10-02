@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Backend;
+namespace Mandrael\ContaoAgentBridgeBundle\Backend;
 
 /**
  * @internal Signal aus DcAgent::submit(): Probelauf ist validiert, es wird nichts geschrieben.

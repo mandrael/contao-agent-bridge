@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Service;
+namespace Mandrael\ContaoAgentBridgeBundle\Service;
 
 use Contao\Config;
 use Contao\Controller;
@@ -19,10 +19,10 @@ use Contao\System;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Backend\BackendContext;
-use Mandrael\ContaoAgentCliBundle\Backend\DcAgent;
-use Mandrael\ContaoAgentCliBundle\Backend\DryRunStop;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext;
+use Mandrael\ContaoAgentBridgeBundle\Backend\DcAgent;
+use Mandrael\ContaoAgentBridgeBundle\Backend\DryRunStop;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBagInterface;
@@ -652,7 +652,7 @@ class RecordWriter
      */
     private function log(string $operator, string $action, string $table, int $id, array $changed): void
     {
-        $this->logger->info(\sprintf('contao-agent-cli: operator "%s" %s %s.id=%d%s', $operator, $action, $table, $id, [] === $changed ? '' : ' ('.implode(', ', $changed).')'));
+        $this->logger->info(\sprintf('contao-agent-bridge: operator "%s" %s %s.id=%d%s', $operator, $action, $table, $id, [] === $changed ? '' : ' ('.implode(', ', $changed).')'));
     }
 
     /**

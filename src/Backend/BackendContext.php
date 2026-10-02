@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Backend;
+namespace Mandrael\ContaoAgentBridgeBundle\Backend;
 
 use Contao\BackendUser;
 use Contao\CoreBundle\Csrf\ContaoCsrfTokenManager;
@@ -11,7 +11,7 @@ use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Routing\ScopeMatcher;
 use Contao\CoreBundle\Session\Attribute\ArrayAttributeBag;
 use Contao\CoreBundle\Util\LocaleUtil;
-use Mandrael\ContaoAgentCliBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -56,7 +56,7 @@ class BackendContext
      */
     public function assertOperator(string $operator): string
     {
-        return $this->operators[$operator] ?? throw new AgentException('denied', \sprintf('Operator "%s" is not allowed (contao_agent_cli.operators).', $operator));
+        return $this->operators[$operator] ?? throw new AgentException('denied', \sprintf('Operator "%s" is not allowed (agent_bridge.operators).', $operator));
     }
 
     /**
@@ -74,7 +74,7 @@ class BackendContext
         $this->csrfTokenStorage->initialize([]);
         $query['rt'] = $this->csrfTokenManager->getDefaultTokenValue();
 
-        $request = Request::create('http://localhost/contao?'.http_build_query($query), 'POST', [], [], [], ['HTTP_USER_AGENT' => 'contao-agent-cli/'.$operator]);
+        $request = Request::create('http://localhost/contao?'.http_build_query($query), 'POST', [], [], [], ['HTTP_USER_AGENT' => 'contao-agent-bridge/'.$operator]);
         $request->attributes->set('_scope', 'backend');
         $request->attributes->set('_route', 'contao_backend');
 

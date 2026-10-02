@@ -437,7 +437,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     // Leseschutz gegen eine eigene Regel geprüft: record:get gibt genau die lesbaren Felder aus, nicht mehr, nicht weniger.
     if ('it-admin' === $role) {
-        [$exit, $json] = console(['contao:agent:record:get', $table, (string) $id]);
+        [$exit, $json] = console(['agent:record:get', $table, (string) $id]);
         $got = array_keys($json['record'] ?? []);
         $expected = readableFields($dca, $columns);
         $missing = array_diff($expected, $got);
@@ -446,7 +446,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         row($table, $type, 'lesen', $role, 0 !== $exit ? status($exit, $json)[0] : ('' === $evidence ? 'ok' : 'fehler'), 0 !== $exit ? status($exit, $json)[1] : ('' === $evidence ? count($got).' Felder' : $evidence));
     }
 
-    [$exit, $json] = console(['contao:agent:record:get', $table, (string) $id, '--palette', $operator]);
+    [$exit, $json] = console(['agent:record:get', $table, (string) $id, '--palette', $operator]);
     row($table, $type, 'get', $role, ...status($exit, $json));
 
     if (0 !== $exit) {
@@ -477,7 +477,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     $mailsBefore = 'tl_member' === $table ? mails() : null;
     $maxBefore = sql("SELECT MAX(id) FROM $table")[0][0];
     $scopeBefore = scope();
-    [$exit, $json] = console(['contao:agent:record:create', $table, ...$position, $operator], $payload);
+    [$exit, $json] = console(['agent:record:create', $table, ...$position, $operator], $payload);
     [$status, $evidence] = status($exit, $json);
     $errors = $json['fields'] ?? [];
 
@@ -493,7 +493,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     if (2 === $exit && 'validation' === ($json['code'] ?? null) && [] !== $errors && $scopeAfter === $scopeBefore) {
         if ('it-admin' === $role) {
-            [$probeExit, $probe] = console(['contao:agent:record:update', $table, (string) $id, '--dry-run', '--operator=it-admin'], $original);
+            [$probeExit, $probe] = console(['agent:record:update', $table, (string) $id, '--dry-run', '--operator=it-admin'], $original);
             $probeChanged = scope() !== $scopeBefore;
             $probeFields = $probe['fields'] ?? [];
             $sorted = $errors;
@@ -553,7 +553,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     $copy = (int) $json['id'];
 
     // Rundlauf: die Kopie liefert dieselbe Nutzlast (eindeutige Felder ausgenommen) …
-    [$exit, $json] = console(['contao:agent:record:get', $table, (string) $copy, '--palette', $operator]);
+    [$exit, $json] = console(['agent:record:get', $table, (string) $copy, '--palette', $operator]);
     $record = $json['record'] ?? [];
     $diff = [];
     $normalized = [];
@@ -613,7 +613,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     $toggles = array_keys(array_filter($dca, static fn ($config): bool => ($config['toggle'] ?? false) || ($config['reverseToggle'] ?? false)));
     $before = scope();
     $rowBefore = fullRow($table, $copy, $columns);
-    [$exit, $json] = console(['contao:agent:record:visibility', $table, (string) $copy, '--hide', $operator]);
+    [$exit, $json] = console(['agent:record:visibility', $table, (string) $copy, '--hide', $operator]);
     $hiddenState = scope();
     $rowHidden = fullRow($table, $copy, $columns);
 
@@ -622,7 +622,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     } elseif (0 !== $exit) {
         row($table, $type, 'sichtbarkeit', $role, ...failed($exit, $json, $before, $hiddenState));
     } else {
-        [$exit2, $json2] = console(['contao:agent:record:visibility', $table, (string) $copy, '--show', $operator]);
+        [$exit2, $json2] = console(['agent:record:visibility', $table, (string) $copy, '--show', $operator]);
         $rowAfter = fullRow($table, $copy, $columns);
 
         if (0 !== $exit2) {
@@ -640,7 +640,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     if (in_array('sorting', $columns, true)) {
         $before = scope();
-        [$exit, $json] = console(['contao:agent:record:move', $table, (string) $copy, '--before='.$id, $operator]);
+        [$exit, $json] = console(['agent:record:move', $table, (string) $copy, '--before='.$id, $operator]);
         [$status, $evidence] = failed($exit, $json, $before, 0 === $exit ? $before : scope());
 
         if ('ok' === $status) {
@@ -654,7 +654,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     }
 
     $before = scope();
-    [$exit, $json] = console(['contao:agent:record:delete', $table, (string) $copy, $operator]);
+    [$exit, $json] = console(['agent:record:delete', $table, (string) $copy, $operator]);
     [$status, $evidence] = failed($exit, $json, $before, 0 === $exit ? $before : scope());
     $gone = 0 === (int) sql("SELECT COUNT(*) FROM $table WHERE id = $copy")[0][0];
 
@@ -666,7 +666,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     if ('ok' === $status) {
         $before = scope();
-        [$exit, $json] = console(['contao:agent:undo', (string) $json['undo_id'], $operator]);
+        [$exit, $json] = console(['agent:undo', (string) $json['undo_id'], $operator]);
         [$status, $evidence] = status($exit, $json);
         $restored = 1 === (int) sql("SELECT COUNT(*) FROM $table WHERE id = $copy")[0][0];
 
@@ -683,7 +683,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     // Aufräumen; scheitert es, bleibt die Kopie stehen und wird gemeldet.
     if (1 === (int) sql("SELECT COUNT(*) FROM $table WHERE id = $copy")[0][0]) {
-        [$exit] = console(['contao:agent:record:delete', $table, (string) $copy, '--operator=it-admin']);
+        [$exit] = console(['agent:record:delete', $table, (string) $copy, '--operator=it-admin']);
 
         if (0 !== $exit) {
             row($table, $type, 'aufraeumen', $role, 'fehler', "Kopie $copy bleibt stehen");
@@ -743,7 +743,7 @@ foreach ($samples as [$table, $type, $id]) {
 
 // Bewusst gesperrt oder nicht über DC_Table: kein Schreibweg.
 foreach (['tl_user' => 'gesperrt', 'tl_user_group' => 'gesperrt', 'tl_files' => 'grenze', 'tl_settings' => 'grenze'] as $table => $expected) {
-    [$exit, $json] = console(['contao:agent:record:get', $table, '1']);
+    [$exit, $json] = console(['agent:record:get', $table, '1']);
     $match = ('gesperrt' === $expected && 3 === $exit) || ('grenze' === $expected && 2 === $exit);
     row($table, '-', 'get', 'it-admin', $match ? $expected : 'fehler', ($json['code'] ?? '').': '.($json['error'] ?? ''));
 }

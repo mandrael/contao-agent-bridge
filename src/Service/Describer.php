@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Service;
+namespace Mandrael\ContaoAgentBridgeBundle\Service;
 
 use Contao\Config;
 use Contao\Controller;
@@ -14,9 +14,9 @@ use Contao\DC_Table;
 use Contao\System;
 use Contao\Widget;
 use Doctrine\DBAL\Connection;
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Backend\BackendContext;
-use Mandrael\ContaoAgentCliBundle\Backend\DcAgent;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext;
+use Mandrael\ContaoAgentBridgeBundle\Backend\DcAgent;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 

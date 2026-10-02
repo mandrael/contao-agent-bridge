@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -15,7 +15,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Listet die Inhaltselemente einer Seite (Artikel für Artikel) mit Textauszug. Nur lesend.
  */
-#[AsCommand('contao:agent:content:list', 'Lists the content elements of a page as JSON.')]
+#[AsCommand('agent:content:list', 'Lists the content elements of a page as JSON.')]
 class ContentListCommand extends Command
 {
     public function __construct(private readonly Connection $connection)

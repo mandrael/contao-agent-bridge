@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Tests\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Tests\Command;
 
-use Mandrael\ContaoAgentCliBundle\Command\ContentListCommand;
+use Mandrael\ContaoAgentBridgeBundle\Command\ContentListCommand;
 use PHPUnit\Framework\TestCase;
 
 class ContentListCommandTest extends TestCase

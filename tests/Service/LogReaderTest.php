@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Tests\Service;
+namespace Mandrael\ContaoAgentBridgeBundle\Tests\Service;
 
-use Mandrael\ContaoAgentCliBundle\Service\LogReader;
+use Mandrael\ContaoAgentBridgeBundle\Service\LogReader;
 use PHPUnit\Framework\TestCase;
 
 class LogReaderTest extends TestCase

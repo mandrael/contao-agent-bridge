@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Command;
+namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
-use Mandrael\ContaoAgentCliBundle\AgentException;
-use Mandrael\ContaoAgentCliBundle\Service\Describer;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Service\Describer;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
-#[AsCommand('contao:agent:describe', 'Describes allowed types and the fields of a palette with input format and options (read only).')]
+#[AsCommand('agent:describe', 'Describes allowed types and the fields of a palette with input format and options (read only).')]
 class DescribeCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly Describer $describer)
@@ -26,7 +26,7 @@ class DescribeCommand extends AbstractAgentCommand
             ->addOption('types', null, InputOption::VALUE_NONE, 'List the content element, module and form field types the user may use')
             ->addOption('type', null, InputOption::VALUE_REQUIRED, 'Palette to describe (tl_content: the element type)')
             ->addOption('ptable', null, InputOption::VALUE_REQUIRED, 'Parent table (tl_content: default tl_article)')
-            ->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Operator label, mapped to a backend user by contao_agent_cli.operators');
+            ->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Operator label, mapped to a backend user by agent_bridge.operators');
     }
 
     protected function handle(InputInterface $input): array

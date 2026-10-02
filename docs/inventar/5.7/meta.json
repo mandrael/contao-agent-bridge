@@ -6,7 +6,7 @@
     "contao/listing-bundle",
     "contao/news-bundle",
     "contao/newsletter-bundle",
-    "mandrael/contao-agent-cli"
+    "mandrael/contao-agent-bridge"
   ],
   "contao": "5.7.13",
   "php": "8.4",

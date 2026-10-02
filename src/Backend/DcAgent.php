@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Backend;
+namespace Mandrael\ContaoAgentBridgeBundle\Backend;
 
 use Contao\CoreBundle\Exception\RedirectResponseException;
 use Contao\CoreBundle\Security\ContaoCorePermissions;
@@ -12,7 +12,7 @@ use Contao\DC_Table;
 use Contao\StringUtil;
 use Contao\System;
 use Doctrine\DBAL\Exception\RetryableException;
-use Mandrael\ContaoAgentCliBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**

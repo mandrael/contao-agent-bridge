@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Tests\Integration;
+namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
  * M1: record:update läuft über den Speicherweg des Backends (Contao-Demo, Seite "content-elements").
@@ -37,7 +37,7 @@ class RecordUpdateTest extends IntegrationTestCase
         $headline = 'Content elements ✓ – '.$this->marker;
 
         [$exit, $json] = $this->console(
-            ['contao:agent:record:update', 'tl_content', (string) $this->id, '--operator=it-admin'],
+            ['agent:record:update', 'tl_content', (string) $this->id, '--operator=it-admin'],
             ['headline' => ['value' => $headline, 'unit' => 'h1'], 'cssID' => ['', $this->marker]],
         );
 
@@ -56,7 +56,7 @@ class RecordUpdateTest extends IntegrationTestCase
 
         $log = $this->sql("SELECT source, username, browser, text FROM tl_log WHERE id > $logId ORDER BY id");
         $last = array_pop($log);
-        $this->assertSame(['BE', 'agent', 'contao-agent-cli/it-admin'], \array_slice($last, 0, 3));
+        $this->assertSame(['BE', 'agent', 'contao-agent-bridge/it-admin'], \array_slice($last, 0, 3));
         $this->assertStringContainsString('updated tl_content.id='.$this->id, $last[3]);
         $this->assertStringContainsString('Version '.$json['version'].' of record', end($log)[3]);
 
@@ -69,7 +69,7 @@ class RecordUpdateTest extends IntegrationTestCase
     {
         $text = '<p>'.$this->marker.' {{link_url::1}} &amp; „Zitat“ – ok</p>';
 
-        [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_content', (string) $this->id, '--operator=it-editor'], ['text' => $text]);
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_content', (string) $this->id, '--operator=it-editor'], ['text' => $text]);
 
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame($text, $this->sqlValue("SELECT text FROM tl_content WHERE id = $this->id"));
@@ -95,7 +95,7 @@ class RecordUpdateTest extends IntegrationTestCase
         ];
 
         foreach ($cases as [$operator, $values, $exitCode, $code]) {
-            [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_content', (string) $this->id, '--operator='.$operator], $values);
+            [$exit, $json] = $this->console(['agent:record:update', 'tl_content', (string) $this->id, '--operator='.$operator], $values);
 
             $this->assertSame([$exitCode, $code], [$exit, $json['code']], $operator.' '.json_encode($values));
 
@@ -119,13 +119,13 @@ class RecordUpdateTest extends IntegrationTestCase
         ];
 
         foreach ($cases as [$args, $exitCode, $code]) {
-            [$exit, $json] = $this->console(['contao:agent:record:update', ...$args, '--operator=it-admin'], ['cssID' => ['', $this->marker]]);
+            [$exit, $json] = $this->console(['agent:record:update', ...$args, '--operator=it-admin'], ['cssID' => ['', $this->marker]]);
 
             $this->assertSame([$exitCode, $code], [$exit, $json['code']], implode(' ', $args));
         }
 
         // Unbekannter Operator erfährt nichts über die Existenz von Datensätzen.
-        [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_content', '999999999', '--operator=nobody'], ['cssID' => ['', 'x']]);
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_content', '999999999', '--operator=nobody'], ['cssID' => ['', 'x']]);
         $this->assertSame([3, 'denied'], [$exit, $json['code']]);
     }
 
@@ -133,11 +133,11 @@ class RecordUpdateTest extends IntegrationTestCase
     {
         $timestamp = (int) (floor(time() / 60) * 60) + 86400;
 
-        [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_content', (string) $this->id, '--operator=it-admin'], ['start' => $timestamp]);
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_content', (string) $this->id, '--operator=it-admin'], ['start' => $timestamp]);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame((string) $timestamp, $this->sqlValue("SELECT start FROM tl_content WHERE id = $this->id"));
 
-        [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_content', (string) $this->id, '--operator=it-admin'], ['start' => null]);
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_content', (string) $this->id, '--operator=it-admin'], ['start' => null]);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertSame('', $this->sqlValue("SELECT start FROM tl_content WHERE id = $this->id"));
     }
@@ -148,7 +148,7 @@ class RecordUpdateTest extends IntegrationTestCase
         $before = $this->state();
         $cssId = $this->sqlValue("SELECT cssID FROM tl_content WHERE id = $this->id");
 
-        [$exit, $json] = $this->console(['contao:agent:record:update', 'tl_content', (string) $this->id, '--operator=it-admin', '--dry-run'], ['cssID' => ['', $this->marker]]);
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_content', (string) $this->id, '--operator=it-admin', '--dry-run'], ['cssID' => ['', $this->marker]]);
 
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertTrue($json['dry_run']);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mandrael\ContaoAgentCliBundle\Service;
+namespace Mandrael\ContaoAgentBridgeBundle\Service;
 
 use Contao\Controller;
 use Contao\CoreBundle\Framework\ContaoFramework;
@@ -10,7 +10,7 @@ use Contao\DC_Table;
 use Contao\StringUtil;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Column;
-use Mandrael\ContaoAgentCliBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
 
 /**
  * Liest Datensätze im selben Format, das record:create und record:update annehmen: serialisierte Arrays als Arrays,

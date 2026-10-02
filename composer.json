@@ -1,5 +1,5 @@
 {
-    "name": "mandrael/contao-agent-cli",
+    "name": "mandrael/contao-agent-bridge",
     "type": "contao-bundle",
     "description": "Konsolenbefehle, über die KI-Agenten Contao-Inhalte lesen und schreiben, mit JSON-Ausgabe.",
     "license": "MIT",
@@ -25,12 +25,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Mandrael\\ContaoAgentCliBundle\\": "src/"
+            "Mandrael\\ContaoAgentBridgeBundle\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Mandrael\\ContaoAgentCliBundle\\Tests\\": "tests/"
+            "Mandrael\\ContaoAgentBridgeBundle\\Tests\\": "tests/"
         }
     },
     "config": {
@@ -41,7 +41,7 @@
         }
     },
     "extra": {
-        "contao-manager-plugin": "Mandrael\\ContaoAgentCliBundle\\ContaoManager\\Plugin"
+        "contao-manager-plugin": "Mandrael\\ContaoAgentBridgeBundle\\ContaoManager\\Plugin"
     },
     "scripts": {
         "gate": [
