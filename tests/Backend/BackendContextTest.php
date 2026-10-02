@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentCliBundle\Tests\Backend;
 
 use Contao\BackendUser;
+use Contao\CoreBundle\Csrf\ContaoCsrfTokenManager;
+use Contao\CoreBundle\Csrf\MemoryTokenStorage;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Routing\ScopeMatcher;
 use Mandrael\ContaoAgentCliBundle\AgentException;
@@ -72,6 +74,8 @@ class BackendContextTest extends TestCase
             $provider,
             $this->createStub(UserCheckerInterface::class),
             $scopeMatcher,
+            $this->createStub(ContaoCsrfTokenManager::class),
+            new MemoryTokenStorage(),
             ['claude' => 'agent'],
         );
     }

@@ -8,22 +8,31 @@ use Contao\Config;
 use Contao\Controller;
 use Contao\CoreBundle\Exception\RedirectResponseException;
 use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\CoreBundle\Security\ContaoCorePermissions;
+use Contao\CoreBundle\Security\DataContainer\CreateAction;
+use Contao\DataContainer;
 use Contao\Date;
 use Contao\DC_Table;
+use Contao\Message;
 use Contao\StringUtil;
 use Contao\System;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\RetryableException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Mandrael\ContaoAgentCliBundle\AgentException;
 use Mandrael\ContaoAgentCliBundle\Backend\BackendContext;
 use Mandrael\ContaoAgentCliBundle\Backend\DcAgent;
 use Mandrael\ContaoAgentCliBundle\Backend\DryRunStop;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBagInterface;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Schreibt Datensätze über den Speicherweg des Backends (DC_Table): Widgets, save_callback, onsubmit_callback,
- * Versionen, Protokoll und Cache-Tags laufen wie bei einer Bearbeitung im Backend.
+ * Versionen, Protokoll und Cache-Tags laufen wie bei einer Bearbeitung im Backend. Jede Aktion läuft in einer
+ * Transaktion; bei Fehlern bleibt nichts gespeichert.
  */
 class RecordWriter
 {
@@ -48,26 +57,251 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function update(string $table, int $id, array $values, string $operator, bool $dryRun = false): array
+    public function update(string $table, int $id, array $values, string $operator, bool $dryRun = false, string|null $ifMatch = null): array
     {
-        // Erst der Operator, dann jeder Datenbankzugriff: ein unbekannter Operator erfährt nichts über Tabellen und IDs.
-        $this->backend->assertOperator($operator);
+        $before = $this->prepare($operator, $table, $id);
 
         if ([] === $values) {
             throw new AgentException('invalid_input', 'No values given.');
         }
 
-        $before = $this->fetchRow($table, $id);
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $values, $dryRun, $operator, $before, $ifMatch): array {
+            $this->assertFingerprint($table, $id, $ifMatch);
 
+            return $this->edit($request, $table, $id, $values, $before, $operator, $dryRun, false);
+        });
+    }
+
+    /**
+     * Sichtbarkeit über das Umschaltfeld der Tabelle (z. B. tl_content.invisible, tl_news.published), als normale Bearbeitung.
+     *
+     * @return array<string, mixed>
+     */
+    public function setVisibility(string $table, int $id, bool $visible, string $operator, bool $dryRun = false, string|null $ifMatch = null): array
+    {
+        $before = $this->prepare($operator, $table, $id);
+
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $visible, $dryRun, $operator, $before, $ifMatch): array {
+            $this->assertFingerprint($table, $id, $ifMatch);
+
+            $field = $this->toggleField($table);
+            $value = ($GLOBALS['TL_DCA'][$table]['fields'][$field]['reverseToggle'] ?? false) ? !$visible : $visible;
+
+            return $this->edit($request, $table, $id, [$field => $value], $before, $operator, $dryRun, false);
+        });
+    }
+
+    /**
+     * Legt einen Datensatz an der gewünschten Stelle an und speichert ihn sofort wie im Backend (create, dann edit),
+     * sonst bliebe er mit tstamp=0 ein unsichtbarer Entwurf ohne Version.
+     *
+     * @param array<string, mixed>                    $values
+     * @param array{into?: int, after?: int, before?: int} $position
+     *
+     * @return array<string, mixed>
+     */
+    public function create(string $table, array $values, array $position, string|null $ptable, string $operator, bool $dryRun = false): array
+    {
+        $this->backend->assertOperator($operator);
+        $this->assertTable($table);
+        [$mode, $pid, $ptable, $parentId] = $this->resolvePosition($table, $position, $ptable);
+
+        return $this->inBackend($operator, $table, $ptable, $parentId, ['act' => 'create', 'mode' => $mode, 'pid' => $pid], function (Request $request) use ($table, $values, $dryRun, $operator, $ptable): array {
+            $dc = new DcAgent($table);
+            $this->assertParentTable($dc, $ptable);
+
+            try {
+                $dc->create($this->selectorValues($table, $values));
+            } catch (RedirectResponseException) {
+                // create() leitet immer weiter, auch nach erfolgreichem INSERT.
+            }
+
+            // Die neue ID merkt sich das Backend in der Session (new_records), wie für den Rücksprung im Formular.
+            $bag = $request->getSession()->getBag('contao_backend');
+            $newRecords = $bag instanceof AttributeBagInterface ? (array) $bag->get('new_records') : [];
+            $id = (int) end($newRecords[$table]);
+
+            if ($id < 1) {
+                throw new AgentException('denied', 'The record was not created (table closed or creation refused).');
+            }
+
+            $this->backend->switchQuery($request, ['act' => 'edit', 'id' => $id, 'mode' => null, 'pid' => null]);
+
+            try {
+                $result = $this->edit($request, $table, $id, $values, $this->fetchRow($table, $id), $operator, $dryRun, true);
+            } catch (DryRunRollback $e) {
+                // Nach dem Rollback gibt es die vergebene ID nicht; sie darf nicht weiterverwendet werden.
+                throw new DryRunRollback(['created' => false, 'id' => null, 'fingerprint' => null] + $e->result);
+            }
+
+            return ['created' => true] + $result;
+        });
+    }
+
+    /**
+     * @param array{into?: int, after?: int, before?: int} $position
+     *
+     * @return array<string, mixed>
+     */
+    public function move(string $table, int $id, array $position, string|null $ptable, string $operator, string|null $ifMatch = null): array
+    {
+        $before = $this->prepare($operator, $table, $id);
+        [$mode, $pid, $ptable, $parentId] = $this->resolvePosition($table, $position, $ptable ?? ($before['ptable'] ?? null));
+
+        // Verschieben in sich selbst oder in eigene Kinder lehnt cut() selbst ab (Zirkelbezug, invalid_input).
+        if (($position['after'] ?? $position['before'] ?? null) === $id) {
+            throw new AgentException('invalid_input', 'A record cannot be moved relative to itself.');
+        }
+
+        return $this->inBackend($operator, $table, $ptable, $parentId, ['act' => 'cut', 'id' => $id, 'mode' => $mode, 'pid' => $pid], function () use ($table, $id, $operator, $before, $ifMatch, $ptable): array {
+            $this->assertFingerprint($table, $id, $ifMatch);
+
+            $dc = new DcAgent($table);
+            $this->assertParentTable($dc, $ptable);
+
+            // cut() kehrt ohne Leserecht still zurück; die Prüfung vorab macht daraus eine Verweigerung.
+            $dc->getCurrentRecord();
+            $dc->cut(true);
+
+            // cut() invalidiert keine Cache-Tags; die Seite zeigt sonst die alte Reihenfolge.
+            $dc->invalidateCacheTags();
+
+            $after = $this->fetchRow($table, $id);
+            $changed = $this->changedFields($before, $after);
+            $this->log($operator, 'moved', $table, $id, $changed);
+
+            return $this->result($table, $id, $changed, $after, $before, false);
+        });
+    }
+
+    /**
+     * Löschen wie im Backend: Kinder mit, Wiederherstellung über tl_undo.
+     *
+     * @return array<string, mixed>
+     */
+    public function delete(string $table, int $id, string $operator, string|null $ifMatch = null): array
+    {
+        $before = $this->prepare($operator, $table, $id);
+
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'delete', 'id' => $id], function () use ($table, $id, $operator, $ifMatch): array {
+            $this->assertFingerprint($table, $id, $ifMatch);
+
+            $maxUndo = (int) $this->connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM tl_undo');
+
+            $dc = new DcAgent($table);
+            $dc->delete(true);
+
+            if (false !== $this->connection->fetchOne('SELECT id FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id])) {
+                throw new AgentException('denied', 'The record was not deleted.');
+            }
+
+            $undoId = $this->connection->fetchOne('SELECT MAX(id) FROM tl_undo WHERE id > ? AND fromTable = ?', [$maxUndo, $table]);
+            $this->log($operator, 'deleted', $table, $id, []);
+
+            return ['table' => $table, 'id' => $id, 'deleted' => true, 'undo_id' => $undoId ? (int) $undoId : null];
+        });
+    }
+
+    /**
+     * Stellt einen gelöschten Datensatz samt Kindern mit den ursprünglichen IDs wieder her (tl_undo).
+     *
+     * @return array<string, mixed>
+     */
+    public function undo(int $undoId, string $operator): array
+    {
+        $this->backend->assertOperator($operator);
+
+        $undo = $this->connection->fetchAssociative('SELECT fromTable, data FROM tl_undo WHERE id = ?', [$undoId]);
+
+        if (false === $undo) {
+            throw new AgentException('not_found', \sprintf('Undo entry %d does not exist.', $undoId));
+        }
+
+        return $this->inBackend($operator, 'tl_undo', null, 0, ['act' => 'undo', 'id' => $undoId], function () use ($undoId, $undo, $operator): array {
+            $data = StringUtil::deserialize($undo['data'], true);
+            $this->assertUndoAllowed($undo['fromTable'], $data);
+
+            $dc = new DcAgent('tl_undo');
+
+            try {
+                $dc->undo();
+            } catch (RedirectResponseException) {
+                // undo() leitet nach der Wiederherstellung weiter.
+            }
+
+            if (false !== $this->connection->fetchOne('SELECT id FROM tl_undo WHERE id = ?', [$undoId])) {
+                throw new AgentException('conflict', 'The records could not be restored (an ID is already in use).');
+            }
+
+            $restored = [];
+
+            foreach ($data as $table => $rows) {
+                $restored[$table] = array_map(static fn (array $row): int => (int) $row['id'], $rows);
+            }
+
+            $this->invalidateRestored($data);
+            $this->log($operator, 'restored undo entry', 'tl_undo', $undoId, []);
+
+            return ['undo_id' => $undoId, 'restored' => $restored];
+        });
+    }
+
+    /**
+     * Setzt einen Datensatz auf eine gespeicherte Version zurück (wie „Version wiederherstellen“ im Backend).
+     *
+     * @return array<string, mixed>
+     */
+    public function restoreVersion(string $table, int $id, int $version, string $operator): array
+    {
+        $before = $this->prepare($operator, $table, $id);
+
+        if (false === $this->connection->fetchOne('SELECT id FROM tl_version WHERE fromTable = ? AND pid = ? AND version = ?', [$table, $id, $version])) {
+            throw new AgentException('not_found', \sprintf('Version %d of %s.id=%d does not exist.', $version, $table, $id));
+        }
+
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $version, $operator, $before): array {
+            $request->request->replace(['FORM_SUBMIT' => 'tl_version', 'version' => (string) $version]);
+
+            try {
+                (new DcAgent($table))->edit($id);
+            } catch (RedirectResponseException) {
+                // Nach dem Wiederherstellen lädt das Backend die Seite neu.
+            }
+
+            // Versions::restore() fängt Datenbankfehler ab, meldet sie als Nachricht und lädt ebenfalls neu.
+            if (Message::hasError()) {
+                throw new AgentException('restore_failed', $this->messages());
+            }
+
+            $after = $this->fetchRow($table, $id);
+            $changed = $this->changedFields($before, $after);
+            $this->log($operator, 'restored version '.$version.' of', $table, $id, $changed);
+
+            return $this->result($table, $id, $changed, $after, $before, false);
+        });
+    }
+
+    /**
+     * Gemeinsamer Rahmen: Backend-Kontext betreten, DCA laden, Arbeit in einer Transaktion, Fehler auf Codes abbilden.
+     *
+     * @param array<string, string|int> $query
+     * @param \Closure(Request): array<string, mixed> $work
+     *
+     * @return array<string, mixed>
+     */
+    private function inBackend(string $operator, string $table, string|null $ptable, int $parentId, array $query, \Closure $work): array
+    {
         // BE_MOD ist erst nach der Initialisierung bekannt; die DCA wird dagegen erst mit dem Backend-Request geladen.
         $this->framework->initialize();
 
-        $request = $this->backend->enter($operator, [
-            'do' => $this->moduleFor($table, $before['ptable'] ?? null),
-            'table' => $table,
-            'act' => 'edit',
-            'id' => $id,
-        ]);
+        $query = ['do' => $this->moduleFor($table, $this->rootPtable($table, $ptable, $parentId)), 'table' => $table] + $query;
+
+        // Verschachtelte Elemente (z. B. Inhaltselemente in Inhaltselementen) verlangen ptable in der Query.
+        if ($ptable === $table) {
+            $query['ptable'] = $table;
+        }
+
+        $request = $this->backend->enter($operator, $query);
 
         Controller::loadDataContainer($table);
         System::loadLanguageFile('default');
@@ -76,74 +310,64 @@ class RecordWriter
             throw new AgentException('invalid_input', \sprintf('Table "%s" is not edited with DC_Table.', $table));
         }
 
-        $request->request->replace(['FORM_SUBMIT' => $table] + $this->toPost($table, $values));
-
         try {
-            $result = $this->connection->transactional(function () use ($table, $id, $values, $dryRun, $operator, $before): array {
-                // Im Konstruktor laufen onload_callbacks; auch sie gehören in die Transaktion und unter die Rechteprüfung.
-                $dc = new DcAgent($table);
-                $dc->requestedFields = array_keys($values);
-                $dc->dryRun = $dryRun;
-
-                try {
-                    $dc->edit($id);
-                } catch (DryRunStop) {
-                    // Probelauf: Widgets und save_callback sind gelaufen, submit() hat vor dem UPDATE angehalten.
-                    // Zurückrollen, weil Versions::initialize() schon eine Ausgangsversion angelegt haben kann.
-                    $changed = array_values(array_diff(array_keys($dc->pendingValues), ['tstamp']));
-
-                    throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $before, $before, true));
-                } catch (RedirectResponseException $e) {
-                    // Das Backend leitet nach erfolgreichem Speichern weiter. Eine Weiterleitung vor dem Abschluss
-                    // von submit() (z. B. aus einem save_callback) ist kein Erfolg.
-                    if (!$dc->submitted) {
-                        throw new AgentException('callback_response', 'A callback redirected before the record was saved: '.$e->getMessage());
-                    }
-
-                    $after = $this->fetchRow($table, $id);
-                    $changed = array_values(array_diff(array_keys(array_filter($after, static fn ($value, $field) => $value !== ($before[$field] ?? null), ARRAY_FILTER_USE_BOTH)), ['tstamp']));
-
-                    if ([] !== $changed) {
-                        $this->logger->info(\sprintf('contao-agent-cli: operator "%s" updated %s.id=%d (%s)', $operator, $table, $id, implode(', ', $changed)));
-                    }
-
-                    return $this->result($table, $id, $changed, $after, $before, false);
-                }
-
-                throw new AgentException('validation', 'The record was not saved.', $dc->fieldErrors ?: ['_record' => $this->messages()]);
-            });
+            return $this->connection->transactional(static fn (): array => $work($request));
         } catch (DryRunRollback $e) {
-            $result = $e->result;
+            return $e->result;
         } catch (AccessDeniedException $e) {
             throw new AgentException('denied', $e->getMessage());
         } catch (RetryableException $e) {
             // Gleichzeitige Schreibvorgänge können sich in tl_version/tl_log sperren; der Rollback ist vollständig.
             throw new AgentException('conflict', 'Concurrent write was rolled back, retry the command: '.$e->getMessage());
+        } catch (UniqueConstraintViolationException $e) {
+            // z. B. undo, wenn eine Original-ID inzwischen wieder vergeben ist.
+            throw new AgentException('conflict', 'A record with the same ID or unique value already exists: '.$e->getMessage());
+        } catch (UnprocessableEntityHttpException $e) {
+            throw new AgentException('invalid_input', $e->getMessage());
         }
-
-        return $result;
     }
 
     /**
+     * Bearbeiten über DC_Table::edit() mit POST wie aus dem Backend-Formular.
+     *
+     * @param array<string, mixed> $values
+     * @param array<string, mixed> $before
+     *
      * @return array<string, mixed>
      */
-    private function fetchRow(string $table, int $id): array
+    private function edit(Request $request, string $table, int $id, array $values, array $before, string $operator, bool $dryRun, bool $forceSave): array
     {
-        if (\in_array($table, self::BLOCKED_TABLES, true)) {
-            throw new AgentException('denied', \sprintf('Table "%s" cannot be written by agents.', $table));
+        $request->request->replace(['FORM_SUBMIT' => $table] + $this->toPost($table, $values));
+
+        // Im Konstruktor laufen onload_callbacks; auch sie gehören in die Transaktion und unter die Rechteprüfung.
+        $dc = new DcAgent($table);
+        $dc->requestedFields = array_keys($values);
+        $dc->dryRun = $dryRun;
+        $dc->forceSave = $forceSave;
+
+        try {
+            $dc->edit($id);
+        } catch (DryRunStop) {
+            // Probelauf: Widgets und save_callback sind gelaufen, submit() hat vor dem UPDATE angehalten.
+            // Zurückrollen, weil Versions::initialize() oder create() schon geschrieben haben können.
+            $changed = array_values(array_diff(array_keys($dc->pendingValues), ['tstamp']));
+
+            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $before, $before, true));
+        } catch (RedirectResponseException $e) {
+            // Das Backend leitet nach erfolgreichem Speichern weiter. Eine Weiterleitung vor dem Abschluss
+            // von submit() (z. B. aus einem save_callback) ist kein Erfolg.
+            if (!$dc->submitted) {
+                throw new AgentException('callback_response', 'A callback redirected before the record was saved: '.$e->getMessage());
+            }
+
+            $after = $this->fetchRow($table, $id);
+            $changed = $this->changedFields($before, $after);
+            $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed);
+
+            return $this->result($table, $id, $changed, $after, $before, false);
         }
 
-        if (!preg_match('/^tl_[a-z0-9_]+$/', $table) || !$this->connection->createSchemaManager()->tablesExist([$table])) {
-            throw new AgentException('not_found', \sprintf('Table "%s" does not exist.', $table));
-        }
-
-        $row = $this->connection->fetchAssociative('SELECT * FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id]);
-
-        if (false === $row) {
-            throw new AgentException('not_found', \sprintf('Record %s.id=%d does not exist.', $table, $id));
-        }
-
-        return $row;
+        throw new AgentException('validation', 'The record was not saved.', $dc->fieldErrors ?: ['_record' => $this->messages()]);
     }
 
     /**
@@ -155,13 +379,236 @@ class RecordWriter
             foreach ($modules as $name => $module) {
                 $tables = $module['tables'] ?? [];
 
-                if (\in_array($table, $tables, true) && (!$ptable || \in_array($ptable, $tables, true))) {
+                if (\in_array($table, $tables, true) && (!$ptable || $ptable === $table || \in_array($ptable, $tables, true))) {
                     return (string) $name;
                 }
             }
         }
 
         throw new AgentException('invalid_input', \sprintf('No backend module edits table "%s"%s.', $table, $ptable ? ' with parent table "'.$ptable.'"' : ''));
+    }
+
+    /**
+     * Verschachtelte Elemente (ptable = eigene Tabelle): Das Backend-Modul richtet sich nach der obersten Elterntabelle,
+     * z. B. News statt Artikel.
+     */
+    private function rootPtable(string $table, string|null $ptable, int $parentId): string|null
+    {
+        for ($depth = 0; $ptable === $table && $depth < 32; ++$depth) {
+            $parent = $this->connection->fetchAssociative('SELECT pid, ptable FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$parentId]);
+
+            if (false === $parent) {
+                break;
+            }
+
+            [$ptable, $parentId] = [(string) $parent['ptable'], (int) $parent['pid']];
+        }
+
+        return $ptable;
+    }
+
+    /**
+     * --ptable wählt nur das Backend-Modul; die Elterntabelle bestimmt Contao daraus. Weicht sie ab, wäre die Position falsch.
+     */
+    private function assertParentTable(DcAgent $dc, string|null $ptable): void
+    {
+        if (null !== $ptable && $dc->parentTable !== $ptable) {
+            throw new AgentException('invalid_input', \sprintf('Parent table "%s" does not fit the backend module (expected "%s").', $ptable, $dc->parentTable));
+        }
+    }
+
+    /**
+     * Umschaltfeld wie im Backend: das Feld der Operation „toggle“, sonst das einzige Feld mit toggle/reverseToggle.
+     * Bei News steht featured vor published; das erste Umschaltfeld wäre falsch.
+     */
+    private function toggleField(string $table): string
+    {
+        $fields = array_keys(array_filter($GLOBALS['TL_DCA'][$table]['fields'] ?? [], static fn ($config): bool => (bool) (($config['toggle'] ?? false) || ($config['reverseToggle'] ?? false))));
+        parse_str(html_entity_decode((string) ($GLOBALS['TL_DCA'][$table]['list']['operations']['toggle']['href'] ?? '')), $params);
+        $field = $params['field'] ?? (1 === \count($fields) ? $fields[0] : null);
+
+        if (!\is_string($field) || !\in_array($field, $fields, true)) {
+            throw new AgentException('invalid_input', \sprintf('Table "%s" has no unique visibility toggle field.', $table));
+        }
+
+        return $field;
+    }
+
+    /**
+     * Wie die Schaltfläche im Backend: Wiederherstellen nur, wenn der Benutzer den Hauptdatensatz anlegen dürfte.
+     * Gesperrte Tabellen (Backend-Benutzer) bleiben auch über tl_undo gesperrt.
+     *
+     * @param array<mixed> $data
+     */
+    private function assertUndoAllowed(string $fromTable, array $data): void
+    {
+        $blocked = array_intersect(array_keys($data), self::BLOCKED_TABLES);
+
+        if ([] !== $blocked) {
+            throw new AgentException('denied', \sprintf('Records of table "%s" cannot be restored by agents.', implode('", "', $blocked)));
+        }
+
+        Controller::loadDataContainer($fromTable);
+        $row = $data[$fromTable][0] ?? null;
+
+        if (!\is_array($row) || !System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::DC_PREFIX.$fromTable, new CreateAction($fromTable, $row))) {
+            throw new AgentException('denied', \sprintf('The backend user may not restore this %s record.', $fromTable));
+        }
+    }
+
+    /**
+     * undo() invalidiert nur tl_undo; ohne diese Tags zeigt die Seite den gelöschten Stand bis zum Cache-Ablauf.
+     * Tags wie DataContainer::invalidateCacheTags(): Datensatz und Eltern-Datensatz.
+     *
+     * @param array<string, list<array<string, mixed>>> $data
+     */
+    private function invalidateRestored(array $data): void
+    {
+        $container = System::getContainer();
+
+        if (!$container->has('fos_http_cache.cache_manager')) {
+            return;
+        }
+
+        $tags = [];
+
+        foreach ($data as $table => $rows) {
+            Controller::loadDataContainer($table);
+            $treeTable = 5 === (int) ($GLOBALS['TL_DCA'][$table]['list']['sorting']['mode'] ?? 0);
+
+            foreach ($rows as $row) {
+                $ptable = $treeTable ? $table : (($row['ptable'] ?? '') ?: ($GLOBALS['TL_DCA'][$table]['config']['ptable'] ?? null));
+                $tags[] = 'contao.db.'.$table.'.'.$row['id'];
+                $tags[] = $ptable && !empty($row['pid']) ? 'contao.db.'.$ptable.'.'.$row['pid'] : 'contao.db.'.$table;
+            }
+        }
+
+        $container->get('fos_http_cache.cache_manager')->invalidateTags(array_values(array_unique($tags)));
+    }
+
+    /**
+     * Erst der Operator, dann jeder Datenbankzugriff: ein unbekannter Operator erfährt nichts über Tabellen und IDs.
+     *
+     * @return array<string, mixed>
+     */
+    private function prepare(string $operator, string $table, int $id): array
+    {
+        $this->backend->assertOperator($operator);
+        $this->assertTable($table);
+
+        return $this->fetchRow($table, $id);
+    }
+
+    private function assertTable(string $table): void
+    {
+        if (\in_array($table, self::BLOCKED_TABLES, true)) {
+            throw new AgentException('denied', \sprintf('Table "%s" cannot be written by agents.', $table));
+        }
+
+        if (!preg_match('/^tl_[a-z0-9_]+$/', $table) || !$this->connection->createSchemaManager()->tablesExist([$table])) {
+            throw new AgentException('not_found', \sprintf('Table "%s" does not exist.', $table));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fetchRow(string $table, int $id, bool $lock = false): array
+    {
+        $row = $this->connection->fetchAssociative('SELECT * FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?'.($lock ? ' FOR UPDATE' : ''), [$id]);
+
+        if (false === $row) {
+            throw new AgentException('not_found', \sprintf('Record %s.id=%d does not exist.', $table, $id));
+        }
+
+        return $row;
+    }
+
+    /**
+     * Optimistische Sperre: Schreiben nur, wenn der Datensatz seit dem Lesen (Fingerabdruck) unverändert ist.
+     * Die Zeile bleibt bis zum Ende der Transaktion gesperrt.
+     */
+    private function assertFingerprint(string $table, int $id, string|null $ifMatch): void
+    {
+        if (null !== $ifMatch && sha1(serialize($this->fetchRow($table, $id, true))) !== $ifMatch) {
+            throw new AgentException('conflict', \sprintf('Record %s.id=%d has changed since it was read (fingerprint mismatch).', $table, $id));
+        }
+    }
+
+    /**
+     * Einfügeposition in Contao-Begriffen: mode 1 = nach Datensatz pid, mode 2 = als erstes Kind von pid.
+     * --into hängt ans Ende an, --before setzt hinter den Vorgänger (oder an den Anfang).
+     *
+     * @param array{into?: int, after?: int, before?: int} $position
+     *
+     * @return array{int, int, string|null, int} mode, pid für die Query, Elterntabelle, ID des Eltern-Datensatzes
+     */
+    private function resolvePosition(string $table, array $position, string|null $ptable): array
+    {
+        if (1 !== \count($position)) {
+            throw new AgentException('invalid_input', 'Exactly one of --into, --after or --before is required.');
+        }
+
+        $quoted = $this->connection->quoteIdentifier($table);
+        $columns = $this->connection->createSchemaManager()->listTableColumns($table);
+        $hasPtable = isset($columns['ptable']);
+        $hasSorting = isset($columns['sorting']);
+
+        if (!isset($columns['pid'])) {
+            throw new AgentException('invalid_input', \sprintf('Table "%s" has no parent records; positions are not supported.', $table));
+        }
+
+        if (isset($position['after']) || isset($position['before'])) {
+            if (!$hasSorting) {
+                throw new AgentException('invalid_input', \sprintf('Table "%s" is not sorted manually; use --into.', $table));
+            }
+
+            $sibling = $this->fetchRow($table, (int) ($position['after'] ?? $position['before']));
+            $ptable = $hasPtable ? (string) $sibling['ptable'] : $ptable;
+
+            if (isset($position['after'])) {
+                return [DataContainer::PASTE_AFTER, (int) $sibling['id'], $ptable, (int) $sibling['pid']];
+            }
+
+            $previous = $this->connection->fetchOne(
+                "SELECT id FROM $quoted WHERE pid = ? AND sorting < ?".($hasPtable ? ' AND ptable = ?' : '').' ORDER BY sorting DESC LIMIT 1',
+                $hasPtable ? [$sibling['pid'], $sibling['sorting'], $ptable] : [$sibling['pid'], $sibling['sorting']],
+            );
+
+            return false === $previous ? [DataContainer::PASTE_INTO, (int) $sibling['pid'], $ptable, (int) $sibling['pid']] : [DataContainer::PASTE_AFTER, (int) $previous, $ptable, (int) $sibling['pid']];
+        }
+
+        // Inhaltselemente hängen standardmäßig an Artikeln; andere Tabellen mit dynamischer Elterntabelle brauchen --ptable.
+        $ptable ??= 'tl_content' === $table ? 'tl_article' : null;
+
+        if ($hasPtable && null === $ptable) {
+            throw new AgentException('invalid_input', 'Option --ptable is required for this table.');
+        }
+
+        if (!$hasSorting) {
+            return [DataContainer::PASTE_INTO, (int) $position['into'], $ptable, (int) $position['into']];
+        }
+
+        $last = $this->connection->fetchOne(
+            "SELECT id FROM $quoted WHERE pid = ?".($hasPtable ? ' AND ptable = ?' : '').' ORDER BY sorting DESC LIMIT 1',
+            $hasPtable ? [$position['into'], $ptable] : [$position['into']],
+        );
+
+        return false === $last ? [DataContainer::PASTE_INTO, (int) $position['into'], $ptable, (int) $position['into']] : [DataContainer::PASTE_AFTER, (int) $last, $ptable, (int) $position['into']];
+    }
+
+    /**
+     * Palettenschalter (z. B. type) gehören schon in create(): Rechteprüfung und Standardwerte hängen davon ab.
+     *
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, mixed>
+     */
+    private function selectorValues(string $table, array $values): array
+    {
+        $selectors = array_flip($GLOBALS['TL_DCA'][$table]['palettes']['__selector__'] ?? []);
+
+        return array_map(self::scalarToPost(...), array_filter(array_intersect_key($values, $selectors), static fn ($value) => !\is_array($value)));
     }
 
     /**
@@ -210,7 +657,28 @@ class RecordWriter
     }
 
     /**
-     * @param list<string>        $changed
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     *
+     * @return list<string>
+     */
+    private function changedFields(array $before, array $after): array
+    {
+        $changed = array_filter($after, static fn ($value, $field) => $value !== ($before[$field] ?? null), ARRAY_FILTER_USE_BOTH);
+
+        return array_values(array_diff(array_keys($changed), ['tstamp']));
+    }
+
+    /**
+     * @param list<string> $changed
+     */
+    private function log(string $operator, string $action, string $table, int $id, array $changed): void
+    {
+        $this->logger->info(\sprintf('contao-agent-cli: operator "%s" %s %s.id=%d%s', $operator, $action, $table, $id, [] === $changed ? '' : ' ('.implode(', ', $changed).')'));
+    }
+
+    /**
+     * @param list<string>         $changed
      * @param array<string, mixed> $row
      * @param array<string, mixed> $before
      *

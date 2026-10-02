@@ -31,7 +31,7 @@ class RecordUpdateTest extends IntegrationTestCase
 
     public function testUpdateRunsTheBackendLifecycle(): void
     {
-        $this->warmCache();
+        $this->warmCache(self::PAGE);
 
         [$tstamp, $version, $logId] = $this->state();
         $headline = 'Content elements ✓ – '.$this->marker;
@@ -78,7 +78,7 @@ class RecordUpdateTest extends IntegrationTestCase
 
     public function testRejectedWritesLeaveRecordAndCacheUntouched(): void
     {
-        $this->warmCache();
+        $this->warmCache(self::PAGE);
         $before = $this->state();
         $valid = ['cssID' => ['', $this->marker]];
         $cases = [
@@ -144,7 +144,7 @@ class RecordUpdateTest extends IntegrationTestCase
 
     public function testDryRunLeavesNoTrace(): void
     {
-        $this->warmCache();
+        $this->warmCache(self::PAGE);
         $before = $this->state();
         $cssId = $this->sqlValue("SELECT cssID FROM tl_content WHERE id = $this->id");
 
@@ -158,12 +158,6 @@ class RecordUpdateTest extends IntegrationTestCase
         $this->assertSame($before, $this->state());
         $this->assertSame($cssId, $this->sqlValue("SELECT cssID FROM tl_content WHERE id = $this->id"));
         $this->assertMatchesRegularExpression('/contao-cache: fresh/i', $this->http(self::PAGE)[0], 'A dry run must not invalidate the HTTP cache');
-    }
-
-    private function warmCache(): void
-    {
-        $this->http(self::PAGE);
-        $this->assertMatchesRegularExpression('/contao-cache: fresh/i', $this->http(self::PAGE)[0], 'Page must come from the HTTP cache');
     }
 
     /**

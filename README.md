@@ -6,7 +6,8 @@ Konsolenbefehle für Contao, über die KI-Agenten (Claude Code, Codex per SSH) I
 schreiben**: über Contao selbst statt per rohem SQL, mit Versionierung, Backend-Protokoll,
 DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 
-**Status: Frühe Entwicklung.** Ein Lese- und ein Schreibbefehl vorhanden, weitere folgen (Plan: `docs/plan.md`).
+**Status: Frühe Entwicklung.** Lesen, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und Versionen vorhanden,
+weitere Befehle folgen (Plan: `docs/plan.md`).
 Privates Repository (`mandrael/contao-agent-cli`); keine Veröffentlichung und keine Packagist-Anmeldung
 ohne ausdrücklichen Auftrag.
 
@@ -35,7 +36,19 @@ ohne ausdrücklichen Auftrag.
 |---|---|
 | `contao:agent:content:list --page=<id\|alias> [--excerpt=200]` | Inhaltselemente einer Seite je Artikel mit Textauszug (nur lesend) |
 | `contao:agent:record:update <table> <id> --operator=<label> [--dry-run]` | Datensatz über den Speicherweg des Backends ändern, Werte als JSON über stdin |
+| `contao:agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Datensatz anlegen und sofort speichern (wie „Neu“ und „Speichern“ im Backend), Werte als JSON über stdin |
+| `contao:agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Datensatz verschieben (wie „Ausschneiden“ und „Einfügen“) |
+| `contao:agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Datensatz ein- oder ausblenden, mit Version |
+| `contao:agent:record:delete <table> <id> --operator=<label>` | Datensatz löschen, wiederherstellbar über `undo_id` |
+| `contao:agent:undo <undo-id> --operator=<label>` | Gelöschten Datensatz mit Original-ID wiederherstellen (wie „Wiederherstellen“) |
+| `contao:agent:version:list <table> <id>` | Gespeicherte Versionen eines Datensatzes (nur lesend) |
+| `contao:agent:version:restore <table> <id> <version> --operator=<label>` | Version wiederherstellen (wie das Versionsmenü im Backend) |
 | `contao:agent:inventory` | Bausteine der Installation als JSON: Inhaltselemente, Module, Formularfelder, Backend-Module, Seitentypen, Hooks, DCA aller Tabellen mit Callbacks (nur lesend) |
+
+Positionen: `--into` hängt ans Ende der Kinder von `<pid>` an, `--after` setzt hinter, `--before` vor das Geschwister.
+`--ptable` nennt die Elterntabelle bei dynamischen Eltern (`tl_content`: Standard `tl_article`, sonst z. B. `tl_news`).
+`--if-match=<fingerprint>` (update, visibility, move, delete) bricht mit Konflikt ab, wenn der Datensatz seit dem
+Lesen geändert wurde; den Fingerabdruck liefert jede Schreibantwort. Schreibbefehle laufen je Aufruf in einer Transaktion.
 
 Antwort immer JSON in einer Zeile: `{"status":"ok",...}` oder `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit-Codes: 0 ok, 1 intern, 2 Eingabe oder Validierung, 3 verweigert, 4 Konflikt (wiederholen).
@@ -54,7 +67,6 @@ parameters:
 
 - [Inventar](docs/inventar/): Stand von Contao 5.3 und 5.7 als JSON je Tabelle, Callback-Risiken (`callback-risiken.tsv`),
   Vergleich `diff-5.3-5.7.txt`; erzeugt mit `tools/inventar.sh <DDEV-Instanz>` bzw. `tools/inventar.sh --diff 5.3 5.7`.
-
 - [Bestand und Plan](docs/bestand-und-plan.md): Bestand von `contao-mcp` (lokal und auf dem Server),
   Anforderungsliste mit abgeleiteten Befehlen, offene Entscheidungen,
   Quellen.

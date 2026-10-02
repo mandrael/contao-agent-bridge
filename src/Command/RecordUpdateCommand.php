@@ -28,11 +28,12 @@ class RecordUpdateCommand extends AbstractAgentCommand
     protected function handle(InputInterface $input): array
     {
         return $this->writer->update(
-            $this->requireArgument($input, 'table', '/^tl_[a-z0-9_]+$/'),
-            (int) $this->requireArgument($input, 'id', '/^[1-9][0-9]{0,9}$/'),
+            $this->table($input),
+            $this->recordId($input),
             $this->readJson($input),
             $this->operator($input),
             (bool) $input->getOption('dry-run'),
+            $this->ifMatch($input),
         );
     }
 }

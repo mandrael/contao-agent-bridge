@@ -23,6 +23,8 @@ services:
             $userProvider: '@contao.security.backend_user_provider'
             $userChecker: '@contao.security.user_checker'
             $scopeMatcher: '@contao.routing.scope_matcher'
+            $csrfTokenManager: '@contao.csrf.token_manager'
+            $csrfTokenStorage: '@contao.csrf.token_storage'
             $operators: '%contao_agent_cli.operators%'
 
     Mandrael\ContaoAgentCliBundle\Service\RecordWriter:

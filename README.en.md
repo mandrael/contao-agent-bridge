@@ -6,7 +6,8 @@ Console commands for Contao that let AI agents (Claude Code, Codex via SSH) **re
 safely**: through Contao itself instead of raw SQL, with versioning, backend log, DCA checks and
 callbacks. Every response is JSON.
 
-**Status: early development.** One read and one write command available, more to follow (plan: `docs/plan.md`).
+**Status: early development.** Read, update, create, move, delete with undo and versions available,
+more commands to follow (plan: `docs/plan.md`).
 Private repository (`mandrael/contao-agent-cli`); no publication and no Packagist registration
 without explicit instruction.
 
@@ -35,7 +36,19 @@ without explicit instruction.
 |---|---|
 | `contao:agent:content:list --page=<id\|alias> [--excerpt=200]` | Content elements of a page per article with text excerpt (read only) |
 | `contao:agent:record:update <table> <id> --operator=<label> [--dry-run]` | Update a record through the backend save path, values as JSON on stdin |
+| `contao:agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Create a record and save it right away (like “New” and “Save” in the backend), values as JSON on stdin |
+| `contao:agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Move a record (like “Cut” and “Paste”) |
+| `contao:agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Show or hide a record, with version |
+| `contao:agent:record:delete <table> <id> --operator=<label>` | Delete a record, restorable via `undo_id` |
+| `contao:agent:undo <undo-id> --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
+| `contao:agent:version:list <table> <id>` | Stored versions of a record (read only) |
+| `contao:agent:version:restore <table> <id> <version> --operator=<label>` | Restore a version (like the backend version menu) |
 | `contao:agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
+
+Positions: `--into` appends to the end of the children of `<pid>`, `--after` places behind, `--before` in front of the sibling.
+`--ptable` names the parent table for dynamic parents (`tl_content`: default `tl_article`, otherwise e.g. `tl_news`).
+`--if-match=<fingerprint>` (update, visibility, move, delete) aborts with a conflict if the record changed since it was
+read; every write response returns the fingerprint. Each write command runs in one transaction.
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).
@@ -54,7 +67,6 @@ parameters:
 
 - [Inventory](docs/inventar/): Contao 5.3 and 5.7 as JSON per table, callback risks (`callback-risiken.tsv`),
   comparison `diff-5.3-5.7.txt`; generated with `tools/inventar.sh <DDEV instance>` or `tools/inventar.sh --diff 5.3 5.7`.
-
 - [Inventory and plan](docs/bestand-und-plan.md) (German): inventory of `contao-mcp` (local and on the server),
   requirements with derived commands, open decisions, sources.
 

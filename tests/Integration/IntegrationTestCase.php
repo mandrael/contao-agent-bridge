@@ -72,6 +72,12 @@ abstract class IntegrationTestCase extends TestCase
         return explode("\r\n\r\n", $raw, 2) + ['', ''];
     }
 
+    protected function warmCache(string $page): void
+    {
+        $this->http($page);
+        $this->assertMatchesRegularExpression('/contao-cache: fresh/i', $this->http($page)[0], 'Page must come from the HTTP cache');
+    }
+
     /**
      * @param list<string> $command
      */

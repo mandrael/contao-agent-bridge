@@ -15,3 +15,7 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   Rechte des Backend-Benutzers, der dem Operator serverseitig zugeordnet ist (`contao_agent_cli.operators`).
 - `contao:agent:inventory` und `tools/inventar.sh`: Inventar der Contao-Bausteine (Typen, Module, Hooks, DCA, Callbacks
   mit Fundstelle) für 5.3 und 5.7 unter `docs/inventar/`, Versionsvergleich und Callback-Risiken.
+- `contao:agent:record:create`, `record:move`, `record:visibility`, `record:delete`, `contao:agent:undo`,
+  `version:list` und `version:restore`: Lebenszyklus eines Datensatzes über den Backend-Speicherweg (`DC_Table`),
+  mit Versionen, Wiederherstellung über `tl_undo` und gezielter Cache-Invalidierung; Positionen `--into|--after|--before`.
+- `--if-match=<fingerprint>`: Schutz vor verlorenen Änderungen (Exit 4 bei geändertem Datensatz).

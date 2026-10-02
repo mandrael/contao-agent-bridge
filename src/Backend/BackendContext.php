@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentCliBundle\Backend;
 
 use Contao\BackendUser;
+use Contao\CoreBundle\Csrf\ContaoCsrfTokenManager;
+use Contao\CoreBundle\Csrf\MemoryTokenStorage;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Routing\ScopeMatcher;
 use Contao\CoreBundle\Session\Attribute\ArrayAttributeBag;
@@ -43,6 +45,8 @@ class BackendContext
         private readonly UserProviderInterface $userProvider,
         private readonly UserCheckerInterface $userChecker,
         private readonly ScopeMatcher $scopeMatcher,
+        private readonly ContaoCsrfTokenManager $csrfTokenManager,
+        private readonly MemoryTokenStorage $csrfTokenStorage,
         private readonly array $operators,
     ) {
     }
@@ -65,6 +69,10 @@ class BackendContext
         if (null !== $this->requestStack->getCurrentRequest()) {
             throw new \LogicException('The request stack is not empty; the backend context can only be entered once per process.');
         }
+
+        // Im Backend kommt das CSRF-Token aus dem Cookie; hier erzeugt der Prozess selbst ein gültiges (create, cut, delete …).
+        $this->csrfTokenStorage->initialize([]);
+        $query['rt'] = $this->csrfTokenManager->getDefaultTokenValue();
 
         $request = Request::create('http://localhost/contao?'.http_build_query($query), 'POST', [], [], [], ['HTTP_USER_AGENT' => 'contao-agent-cli/'.$operator]);
         $request->attributes->set('_scope', 'backend');
@@ -108,5 +116,19 @@ class BackendContext
         }
 
         return $request;
+    }
+
+    /**
+     * Folgeaktion im selben Backend-Kontext (z. B. edit nach create): Query und QUERY_STRING umstellen, aus dem
+     * Contao u. a. die Bearbeitungs-URL der Version bildet. null entfernt einen Parameter.
+     *
+     * @param array<string, string|int|null> $changes
+     */
+    public function switchQuery(Request $request, array $changes): void
+    {
+        $query = array_filter(array_replace($request->query->all(), $changes), static fn ($value) => null !== $value);
+
+        $request->query->replace($query);
+        $request->server->set('QUERY_STRING', http_build_query($query));
     }
 }

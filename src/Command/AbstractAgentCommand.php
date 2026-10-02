@@ -22,11 +22,82 @@ abstract class AbstractAgentCommand extends Command
      */
     abstract protected function handle(InputInterface $input): array;
 
-    protected function addWriteOptions(): static
+    protected function addWriteOptions(bool $dryRun = true, bool $ifMatch = true): static
+    {
+        $this->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Operator label, mapped to a backend user by contao_agent_cli.operators');
+
+        if ($dryRun) {
+            $this->addOption('dry-run', null, InputOption::VALUE_NONE, 'Validate through the save path without saving anything');
+        }
+
+        if ($ifMatch) {
+            $this->addOption('if-match', null, InputOption::VALUE_REQUIRED, 'Only write if the record still has this fingerprint (from a previous result)');
+        }
+
+        return $this;
+    }
+
+    protected function addPositionOptions(): static
     {
         return $this
-            ->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Operator label, mapped to a backend user by contao_agent_cli.operators')
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Validate and run the save path, then roll back');
+            ->addOption('into', null, InputOption::VALUE_REQUIRED, 'Parent record ID; the record is appended as last child')
+            ->addOption('after', null, InputOption::VALUE_REQUIRED, 'Sibling record ID; the record is placed after it')
+            ->addOption('before', null, InputOption::VALUE_REQUIRED, 'Sibling record ID; the record is placed before it')
+            ->addOption('ptable', null, InputOption::VALUE_REQUIRED, 'Parent table for --into (tl_content: default tl_article)');
+    }
+
+    /**
+     * @return array{into?: int, after?: int, before?: int}
+     */
+    protected function position(InputInterface $input): array
+    {
+        $position = [];
+
+        foreach (['into', 'after', 'before'] as $name) {
+            if (null !== $input->getOption($name)) {
+                $value = (string) $input->getOption($name);
+
+                if (!preg_match('/^[1-9][0-9]{0,9}$/', $value)) {
+                    throw new AgentException('invalid_input', \sprintf('Option --%s must be a record ID.', $name));
+                }
+
+                $position[$name] = (int) $value;
+            }
+        }
+
+        return $position;
+    }
+
+    protected function ptable(InputInterface $input): string|null
+    {
+        $ptable = $input->getOption('ptable');
+
+        if (null !== $ptable && !preg_match('/^tl_[a-z0-9_]+$/', (string) $ptable)) {
+            throw new AgentException('invalid_input', 'Option --ptable must be a table name.');
+        }
+
+        return null === $ptable ? null : (string) $ptable;
+    }
+
+    protected function ifMatch(InputInterface $input): string|null
+    {
+        $fingerprint = $input->getOption('if-match');
+
+        if (null !== $fingerprint && !preg_match('/^[0-9a-f]{40}$/', (string) $fingerprint)) {
+            throw new AgentException('invalid_input', 'Option --if-match must be a fingerprint from a previous result.');
+        }
+
+        return null === $fingerprint ? null : (string) $fingerprint;
+    }
+
+    protected function recordId(InputInterface $input, string $name = 'id'): int
+    {
+        return (int) $this->requireArgument($input, $name, '/^[1-9][0-9]{0,9}$/');
+    }
+
+    protected function table(InputInterface $input): string
+    {
+        return $this->requireArgument($input, 'table', '/^tl_[a-z0-9_]+$/');
     }
 
     final protected function execute(InputInterface $input, OutputInterface $output): int
