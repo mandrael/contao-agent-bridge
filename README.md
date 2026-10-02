@@ -1,4 +1,4 @@
-**Deutsch**
+**Deutsch** · [English](README.en.md)
 
 # Contao Agent CLI
 
@@ -6,7 +6,7 @@ Konsolenbefehle für Contao, über die KI-Agenten (Claude Code, Codex per SSH) I
 schreiben**: über Contao selbst statt per rohem SQL, mit Versionierung, Backend-Protokoll,
 DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 
-**Status: Konzeptphase, noch kein Code.** Dieses Repository enthält bisher nur Planung und Doku.
+**Status: Frühe Entwicklung.** Erster Lesebefehl vorhanden, Schreibbefehle folgen.
 Privates Repository (`mandrael/contao-agent-cli`); keine Veröffentlichung und keine Packagist-Anmeldung
 ohne ausdrücklichen Auftrag.
 
@@ -29,6 +29,14 @@ ohne ausdrücklichen Auftrag.
   (Schreibvertrag, Rücknahme) und ersetzt den
   MCP-Server durch Konsolenbefehle über SSH. `contao-mcp` bleibt unverändert.
 
+## Befehle
+
+| Befehl | Zweck |
+|---|---|
+| `contao:agent:content:list --page=<id\|alias> [--excerpt=200]` | Inhaltselemente einer Seite je Artikel mit Textauszug (nur lesend) |
+
+Antwort immer JSON: `{"status":"ok",...}` oder `{"status":"error","error":"..."}` mit Exit-Code 1.
+
 ## Dokumentation
 
 - [Bestand und Plan](docs/bestand-und-plan.md): Bestand von `contao-mcp` (lokal und auf dem Server),
@@ -37,4 +45,4 @@ ohne ausdrücklichen Auftrag.
 
 ## Lizenz
 
-Noch nicht festgelegt (Entscheidung offen, siehe Doku).
+MIT, siehe [LICENSE](LICENSE).

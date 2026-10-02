@@ -1,0 +1,46 @@
+{
+    "name": "mandrael/contao-agent-cli",
+    "type": "contao-bundle",
+    "description": "Konsolenbefehle, über die KI-Agenten Contao-Inhalte lesen und schreiben, mit JSON-Ausgabe.",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Michael Gasperl",
+            "email": "michael@gasperl.at"
+        }
+    ],
+    "require": {
+        "php": "^8.1",
+        "contao/core-bundle": "^4.13 || ^5.3",
+        "doctrine/dbal": "^3.6 || ^4.0",
+        "symfony/config": "^5.4 || ^6.4 || ^7.0",
+        "symfony/console": "^5.4 || ^6.4 || ^7.0",
+        "symfony/dependency-injection": "^5.4 || ^6.4 || ^7.0",
+        "symfony/http-kernel": "^5.4 || ^6.4 || ^7.0"
+    },
+    "require-dev": {
+        "contao/manager-plugin": "^2.0",
+        "phpunit/phpunit": "^10.5 || ^11.5 || ^12.4",
+        "phpstan/phpstan": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mandrael\\ContaoAgentCliBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Mandrael\\ContaoAgentCliBundle\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "contao/manager-plugin": true,
+            "contao-components/installer": true,
+            "php-http/discovery": false
+        }
+    },
+    "extra": {
+        "contao-manager-plugin": "Mandrael\\ContaoAgentCliBundle\\ContaoManager\\Plugin"
+    }
+}
