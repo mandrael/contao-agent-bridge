@@ -30,6 +30,29 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   Metadaten werden unter Zeilensperre mit dem gespeicherten Wert zusammengeführt; ein Ordner auf der Platte nimmt nie
   Metadaten an. Scheitert das Umbenennen auf der Platte, laufen keine weiteren Feld-Callbacks (kein `.public` auf
   `__new__`).
+- M8c Upload: `agent:file:upload <ordner> <name>` liest die Datei roh von stdin (kein Host-Pfad) und lädt über
+  `DC_Folder::move()` mit eigenem Uploader hoch (`FileUpload` scheitert in der Konsole an `is_uploaded_file`): fop f1,
+  Filemount, DBAFS, `postUpload`-Hooks (z. B. Bildkompression), Ordner-Hash und Protokoll wie im Backend. Übernimmt
+  Contaos Prüfungen (Namensbereinigung, `uploadTypes`, `maxFileSize` ohne `upload_max_filesize`, SVG-Bereinigung,
+  Ablehnung bzw. Verkleinerung großer Bilder) und ist strenger: aktive Inhalte (`html`, `htm`, `js`, `exe`, `dmg`, `swf`,
+  `php`-Varianten, `phtml`, `phar`) sind immer gesperrt, auch als innere Endung; ein vorhandenes Ziel (auf der Platte
+  geprüft, nach der Bereinigung, ohne Beachtung der Schreibweise) nur mit `--overwrite`, dann mit gleicher UUID und
+  Cache-Invalidierung der Verwender; geschrieben wird erst nach allen Prüfungen, über eine Nachbardatei mit Umbenennen.
+  Die Antwort meldet Pfad nach allen Hooks, Größe vorher/nachher, Maße, SHA-256, `resized`, `compressed` und die
+  Meldungen der Hooks als `warnings`; Ordner unter `.nosync` werden abgelehnt. Ist `numero2/contao-proper-filenames`
+  aktiv (`checkFilenames`) und würde dessen Bereinigung den Namen ändern, lehnt die Bridge mit dem bereinigten Namen als
+  Vorschlag ab (Exit 2, `fields.name`), weil der Hook beim Umbenennen eine vorhandene Datei ungeprüft überschreibt;
+  weicht der Pfad nach den Hooks trotzdem ab, Exit 1 (`inconsistent`).
+  Nach dem Review: neue Dateien legt `link()` atomar exklusiv an (gleichzeitige Uploads: genau einer gewinnt, der andere
+  Exit 4); `--overwrite` ersetzt nur eine Datei genau dieses Namens; Namensvergleich ohne Beachtung von Schreibweise und
+  Unicode-Form (NFC, `mb_strtolower`); die Verkleinerung läuft auf einer Teildatei (Punktdatei im Zielordner, die der
+  Abgleich übergeht) vor dem Ersetzen; beim Überschreiben erzwingt die Bridge in 5.7 ein neues Hashen
+  (`lastModified` geleert) und prüft danach `tl_files.hash` gegen die Platte; auch neue Dateien invalidieren die
+  Verwender ihrer Ordner (Galerie, Downloads); aktive Endungen werden ohne Rand-Leerzeichen verglichen und jede mit
+  `php` beginnende gesperrt; Rechte (f1, Mount) vor dem Lesen von stdin.
+  `--overwrite` sichert die alte Datei vor dem Ersetzen (harter Link als Punktdatei im Zielordner) und spielt sie samt
+  DBAFS-Zeile zurück, wenn danach ein Hook scheitert, die Datei leert oder die Nachprüfung abweicht; ein Ziel, das
+  `tl_files` mit anderem Typ führt als die Platte, wird vorab abgelehnt (Exit 2).
 - Bundle-Gerüst für Contao 5.3 und 5.7 (MIT-Lizenz, CI mit PHPUnit und PHPStan).
 - `agent:content:list --page=<id|alias> [--excerpt=200]`: Inhaltselemente einer Seite je Artikel
   mit Textauszug als JSON, nur lesend.

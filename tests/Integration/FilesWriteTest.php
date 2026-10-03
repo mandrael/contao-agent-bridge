@@ -16,6 +16,9 @@ class FilesWriteTest extends IntegrationTestCase
     private const SAMPLE = 'files/acli-test/g/test.png';
     private const PAGE = 'content-elements.html';
 
+    /** Aktive Inhalte, auch wenn uploadTypes sie erlaubt (swf steht in Contaos Standard); Review M8c: Rand-Leerzeichen und php*. */
+    private const ACTIVE = ['x.swf', 'x.html', 'x.htm', 'x.js', 'x.exe', 'x.dmg', 'x.php', 'x.phtml', 'x.phar', 'x.php5', 'x.PHP', 'x.php.gif', 'x.php .gif', "x.php\u{00A0}.gif", 'x.phpt.gif', 'x.phpfoo.gif'];
+
     private string $w;
 
     private string $marker;
@@ -638,6 +641,356 @@ class FilesWriteTest extends IntegrationTestCase
         [$exit, $json] = $this->console(['agent:file:delete', $used, '--recursive', '--operator=it-admin']);
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], json_encode($json));
         $this->assertTrue($this->exists($used.'/x.png'));
+    }
+
+    /**
+     * M8c: Upload, Überschreibschutz auf der Platte, Überschreiben mit gleicher UUID und Cache-Invalidierung, SVG.
+     * GIF statt JPG/PNG: keine Bildkompression (Kontingent des API-Schlüssels), Inhalt bleibt Byte für Byte gleich.
+     */
+    public function testUploadCreatesProtectsAndReplaces(): void
+    {
+        $path = $this->w.'/up.gif';
+        $bytes = self::image('gif', 40, 30);
+
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'up.gif', '--operator=it-admin'], $bytes);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->assertSame([$path, true, false, \strlen($bytes), \strlen($bytes), false], [$json['path'], $json['uploaded'], $json['replaces'], $json['size_before'], $json['size_after'], $json['content_changed']]);
+        $uuid = $this->uuidOf($path);
+        $this->assertSame($uuid, $json['uuid']);
+        $this->assertSame(hash('sha256', $bytes), $this->sha256($path));
+        $this->assertSame($json['sha256'], $this->sha256($path));
+        $this->assertSame(200, $this->httpStatus('/'.$path));
+        $this->assertLogged('it-admin', 'uploaded "'.$path.'"');
+
+        // Vorhandenes Ziel ohne --overwrite: auch nur auf der Platte (ohne tl_files-Zeile) und nach Contaos
+        // Namensbereinigung (a:b.gif wird a-b.gif).
+        $this->shell('cp '.escapeshellarg($path).' '.escapeshellarg($this->w.'/disk.gif').' && cp '.escapeshellarg($path).' '.escapeshellarg($this->w.'/a-b.gif'));
+        $this->assertNull($this->uuidOf($this->w.'/disk.gif'));
+        $other = self::image('gif', 20, 20);
+
+        foreach (['up.gif', 'disk.gif', 'a:b.gif', ...($this->properFilenames() ? [] : ['UP.gif'])] as $name) {
+            [$exit, $json] = $this->console(['agent:file:upload', $this->w, $name, '--operator=it-admin'], $other);
+            $this->assertSame([4, 'conflict'], [$exit, $json['code'] ?? null], $name.' '.json_encode($json));
+        }
+
+        foreach (['up.gif', 'disk.gif', 'a-b.gif'] as $name) {
+            $this->assertSame(hash('sha256', $bytes), $this->sha256($this->w.'/'.$name), $name.' must be unchanged');
+        }
+
+        // Auch mit --overwrite nie über einen Namen, der sich nur in der Schreibweise unterscheidet (mit proper-filenames
+        // lehnt schon dessen Bereinigung ab: Großbuchstaben).
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'UP.gif', '--overwrite', '--operator=it-admin'], $other);
+        $this->assertSame($this->properFilenames() ? [2, 'invalid_input'] : [4, 'conflict'], [$exit, $json['code'] ?? null], json_encode($json));
+        $this->assertSame(hash('sha256', $bytes), $this->sha256($path));
+        $this->assertStringNotContainsString('UP.gif', $this->shell('ls -A '.escapeshellarg($this->w)));
+        $this->assertNull($this->uuidOf($this->w.'/UP.gif'));
+
+        // Probelauf: prüft alles, schreibt nichts.
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'dry.gif', '--dry-run', '--operator=it-admin'], $other);
+        $this->assertSame([0, true, false], [$exit, $json['dry_run'], $json['uploaded']], json_encode($json));
+        $this->assertFalse($this->exists($this->w.'/dry.gif'));
+        $this->assertNull($this->uuidOf($this->w.'/dry.gif'));
+
+        // Überschreiben: gleiche UUID, neuer Inhalt, die Seite mit dem Bild wird neu gerendert.
+        $this->elements[] = $this->imageElement($path);
+        $this->warmCache(self::PAGE);
+        $new = self::image('gif', 60, 50);
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'up.gif', '--overwrite', '--operator=it-admin'], $new);
+        $this->assertSame([0, true, 60, 50], [$exit, $json['replaces'], $json['width'], $json['height']], json_encode($json));
+        $this->assertSame($uuid, $this->uuidOf($path));
+        $this->assertSame(hash('sha256', $new), $this->sha256($path));
+        $this->assertSame(md5($new), $this->sqlValue("SELECT hash FROM tl_files WHERE path = '$path'"));
+        [$headers, $body] = $this->http(self::PAGE);
+        $this->assertMatchesRegularExpression('/contao-cache: miss/i', $headers);
+        $this->assertMatchesRegularExpression('~<img[^>]+up\.gif[^>]+width="60"[^>]+height="50"~', $body);
+        $this->assertLogged('it-admin', 'uploaded and replaced "'.$path.'"');
+        $this->assertStringNotContainsString('.agent-', $this->shell('ls -A '.escapeshellarg($this->w)), 'No backup or partial file is left');
+
+        // Delta-Review M8c, Codex MAJOR 2: tl_files führt das Ziel als Ordner, auf der Platte ist es eine Datei; Contao 5.7
+        // legte beim Abgleich eine neue UUID an. Vorab Exit 2, nichts geändert.
+        $this->sql("UPDATE tl_files SET type = 'folder' WHERE path = '$path'");
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'up.gif', '--overwrite', '--operator=it-admin'], $bytes);
+        $this->sql("UPDATE tl_files SET type = 'file' WHERE path = '$path'");
+        $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], json_encode($json));
+        $this->assertSame($uuid, $this->uuidOf($path));
+        $this->assertSame(hash('sha256', $new), $this->sha256($path));
+
+        // Ungültiges SVG über einem vorhandenen Ziel mit --overwrite: Fehler, alte Datei unverändert.
+        $svg = $this->w.'/v.svg';
+        $valid = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>';
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'v.svg', '--operator=it-admin'], $valid);
+        $this->assertSame(0, $exit, json_encode($json));
+        $stored = $this->sha256($svg);
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'v.svg', '--overwrite', '--operator=it-admin'], 'this is not <svg');
+        $this->assertSame([2, 'validation'], [$exit, $json['code'] ?? null], json_encode($json));
+        $this->assertSame($stored, $this->sha256($svg));
+
+        // SVG mit Skript wird bereinigt.
+        $script = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script><rect width="10" height="10" onload="alert(2)"/></svg>';
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 's.svg', '--operator=it-admin'], $script);
+        $this->assertSame([0, true], [$exit, $json['content_changed']], json_encode($json));
+        $content = $this->shell('cat '.escapeshellarg($this->w.'/s.svg'));
+        $this->assertStringContainsString('<rect', $content);
+        $this->assertStringNotContainsString('alert', $content);
+
+        // Redakteur im Mount darf hochladen.
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'ed.gif', '--operator=it-editor'], $other);
+        $this->assertSame(0, $exit, json_encode($json));
+
+        // Review M8c, Codex MAJOR 3: Unicode-Schreibweise und -Form (NFD) gelten als derselbe Name, auch mit --overwrite
+        // nie über eine Datei anderer Schreibweise (css nimmt proper-filenames von der Bereinigung aus).
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'Ä.css', '--operator=it-admin'], 'a{}');
+        $this->assertSame(0, $exit, json_encode($json));
+
+        foreach (['ä.css', "a\u{0308}.css", "A\u{0308}.css"] as $name) {
+            foreach ([[], ['--overwrite']] as $options) {
+                [$exit, $json] = $this->console(['agent:file:upload', $this->w, $name, ...$options, '--operator=it-admin'], 'b{}');
+                $this->assertSame([4, 'conflict'], [$exit, $json['code'] ?? null], $name.' '.json_encode($options).' '.json_encode($json));
+            }
+        }
+
+        $this->assertSame(hash('sha256', 'a{}'), $this->sha256($this->w.'/Ä.css'));
+
+        // Review M8c, Codex MAJOR 5: eine neue Datei ändert die Ausgabe einer Galerie auf ihren Ordner.
+        $this->elements[] = $this->gallery($this->w);
+        $this->warmCache(self::PAGE);
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'new.gif', '--operator=it-admin'], self::image('gif', 30, 30));
+        $this->assertSame(0, $exit, json_encode($json));
+        [$headers, $body] = $this->http(self::PAGE);
+        $this->assertMatchesRegularExpression('/contao-cache: miss/i', $headers, 'The gallery on the folder must be re-rendered');
+        $this->assertStringContainsString('new.gif', $body);
+    }
+
+    /**
+     * Review M8c, Codex MAJOR 4: Contao 5.7 übernähme bei gleicher Änderungssekunde den alten Hash. Schnell
+     * hintereinander im Container überschrieben; tl_files.hash muss jedes Mal zur Platte passen (die Bridge prüft das
+     * selbst und meldete sonst Exit 1).
+     */
+    public function testUploadReplacedTwiceInOneSecondKeepsHashCurrent(): void
+    {
+        $path = $this->w.'/h.css';
+        $this->assertSame(0, $this->console(['agent:file:upload', $this->w, 'h.css', '--operator=it-admin'], 'x{}')[0]);
+        $loop = 'for k in 1 2 3 4 5 6; do printf "k{$k}" | contao-console agent:file:upload '.escapeshellarg($this->w).' h.css --overwrite --operator=it-admin > /dev/null 2>&1 && e=0 || e=$?; echo "$k:$e:$(date +%s)"; done';
+        $runs = array_filter(explode("\n", trim($this->shell($loop))));
+        $this->assertCount(6, $runs);
+        $seconds = [];
+
+        foreach ($runs as $run) {
+            [$k, $exit, $second] = explode(':', $run);
+            $this->assertSame('0', $exit, 'Overwrite '.$k.' failed');
+            $seconds[] = $second;
+        }
+
+        $this->assertLessThan(6, \count(array_unique($seconds)), 'At least two overwrites must fall into the same second');
+        $this->assertSame('k{6}', $this->shell('cat '.escapeshellarg($path)));
+        $this->assertSame(md5('k{6}'), $this->sqlValue("SELECT hash FROM tl_files WHERE path = '$path'"));
+    }
+
+    /**
+     * Review M8c MAJOR 1: zwei gleichzeitige Uploads desselben neuen Namens ohne --overwrite. Genau einer gewinnt, der
+     * andere endet mit Konflikt, und die Datei enthält die Bytes des Gewinners (link() legt das Ziel exklusiv an).
+     */
+    public function testConcurrentUploadsOfOneNameNeverOverwrite(): void
+    {
+        $this->shell('head -c 1500000 /dev/urandom > /tmp/acli-race-a.txt && head -c 1500000 /dev/urandom > /tmp/acli-race-b.txt');
+
+        try {
+            foreach (['r1.txt', 'r2.txt', 'r3.txt'] as $name) {
+                $run = fn (string $input): string => 'contao-console agent:file:upload '.escapeshellarg($this->w).' '.$name.' --operator=it-admin < /tmp/acli-race-'.$input.'.txt > /tmp/acli-race-'.$input.'.out 2>/dev/null && echo 0 > /tmp/acli-race-'.$input.'.exit || echo $? > /tmp/acli-race-'.$input.'.exit';
+                $this->shell('('.$run('a').') & ('.$run('b').') & wait');
+                $exits = ['a' => trim($this->shell('cat /tmp/acli-race-a.exit')), 'b' => trim($this->shell('cat /tmp/acli-race-b.exit'))];
+                $winners = array_keys($exits, '0', true);
+                $this->assertCount(1, $winners, $name.' '.json_encode($exits).' '.$this->shell('cat /tmp/acli-race-a.out /tmp/acli-race-b.out'));
+                $this->assertSame(trim($this->shell('sha256sum /tmp/acli-race-'.$winners[0].'.txt | cut -d" " -f1')), $this->sha256($this->w.'/'.$name), $name.': the file holds the winner\'s bytes');
+                $this->assertSame('4', $exits['a' === $winners[0] ? 'b' : 'a'], $name.' loser');
+            }
+        } finally {
+            $this->shell('rm -f /tmp/acli-race-*');
+        }
+    }
+
+    public function testUploadRejectsWithoutWriting(): void
+    {
+        $gif = self::image('gif', 10, 10);
+        $nosync = $this->w.'/ns';
+        $this->console(['agent:file:mkdir', $nosync, '--operator=it-admin']);
+        $this->shell('touch '.escapeshellarg($nosync.'/.nosync'));
+
+        $cases = [
+            // Aktive Inhalte, auch wenn uploadTypes sie erlaubt (swf steht in Contaos Standard).
+            ...array_map(fn (string $name): array => [$this->w, $name, $gif, 2], self::ACTIVE),
+            [$this->w, 'x.bin', $gif, 2], // nicht in uploadTypes
+            [$this->w, 'noext', $gif, 2],
+            [$this->w, 'a/b.gif', $gif, 2],
+            [$this->w, '..', $gif, 2],
+            [$this->w, 'a..gif', $gif, 2],
+            [$this->w, '.hidden.gif', $gif, 2],
+            ['/etc', 'x.gif', $gif, 2],
+            ['files/../public', 'x.gif', $gif, 2],
+            ['files/'.$this->marker.'-missing', 'x.gif', $gif, 2],
+            [$nosync, 'x.gif', $gif, 2],
+            [$this->w, 'empty.gif', '', 2],
+            [$this->w, 'big.txt', str_repeat('x', 2048001), 2], // über maxFileSize (Standard 2048000)
+        ];
+
+        foreach ($cases as [$folder, $name, $bytes, $code]) {
+            [$exit, $json] = $this->console(['agent:file:upload', $folder, $name, '--operator=it-admin'], $bytes);
+            $this->assertSame($code, $exit, $folder.' '.$name.' '.json_encode($json));
+        }
+
+        // Die aktiven Endungen scheitern an der Sperre, nicht an einer anderen Prüfung.
+        foreach (self::ACTIVE as $name) {
+            [, $json] = $this->console(['agent:file:upload', $this->w, $name, '--dry-run', '--operator=it-admin'], $gif);
+            $this->assertStringContainsString('Active content', $json['error'] ?? '', $name);
+        }
+
+        // Rechte: ohne Modul, ohne f1 (it-f2), außerhalb des Mounts (auch im Probelauf).
+        foreach ([[$this->w, 'it-norights', []], [$this->w, 'it-f2', []], ['files/contaodemo', 'it-editor', ['--dry-run']]] as [$folder, $operator, $options]) {
+            [$exit, $json] = $this->console(['agent:file:upload', $folder, 'r.gif', ...$options, '--operator='.$operator], $gif);
+            $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], $operator.' '.json_encode($json));
+        }
+
+        $this->assertSame(['ns'], array_values(array_filter(explode("\n", $this->shell('ls -A '.escapeshellarg($this->w))))), 'Nothing was written');
+        $this->assertSame(['.nosync'], array_values(array_filter(explode("\n", $this->shell('ls -A '.escapeshellarg($nosync))))));
+        $this->assertFalse($this->exists('files/contaodemo/r.gif'));
+        $this->assertSame('0', $this->sqlValue("SELECT COUNT(*) FROM tl_files WHERE path LIKE '$this->w/%' AND path <> '$nosync'"));
+    }
+
+    /**
+     * Ein Konfigurationsfenster (config/config_prod.yaml mit contao.localconfig, danach entfernt; localconfig.php bleibt
+     * unberührt): imageWidth/imageHeight 100 und leerer Kompressionsschlüssel (überschreibt den gesetzten, ohne ihn zu
+     * lesen).
+     * - Große Bilder werden verkleinert, die Antwort meldet die neuen Maße.
+     * - Review M8c MAJOR 2: scheitert die Verkleinerung (beschädigtes GIF mit lesbarem Kopf), bleibt die vorhandene
+     *   Datei bei --overwrite unverändert, und keine Teildatei bleibt liegen.
+     * - Review M8c MINOR 11: ohne Schlüssel bleibt ein JPG unverändert, compressed = 0.
+     */
+    public function testUploadWithImageLimitAndWithoutApiKey(): void
+    {
+        $config = 'config/config_prod.yaml';
+        $this->assertFalse($this->exists($config), $config.' must not exist in the test instance');
+        $large = self::image('gif', 300, 200);
+        $broken = 'GIF89a'.pack('vv', 300, 200)."\x00\x00\x00".str_repeat("\xff", 64);
+        $this->assertSame([300, 200], \array_slice((array) getimagesizefromstring($broken), 0, 2), 'The header must be readable');
+        $jpeg = self::image('jpeg', 80, 60);
+
+        try {
+            // contao.localconfig wird nicht zusammengeführt, sondern ersetzt: proper-filenames bleibt darum aktiv.
+            $proper = $this->properFilenames() ? '        checkFilenames: true\n        filenameValidCharacters: 0-9a-z\n        filenameValidCharactersLocale: de\n        excludeFileExtensions: \'js,css,scss,less,map,html,htm,ttf,ttc,otf,eot,woff,woff2\'\n' : '';
+            $this->shell('printf "imports:\n    - { resource: config.yaml }\ncontao:\n    localconfig:\n        imageWidth: 100\n        imageHeight: 100\n        tinypng_api_key: \x27\x27\n'.$proper.'" > '.$config.' && contao-console cache:clear --env=prod');
+            [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'large.gif', '--operator=it-admin'], $large);
+            $stored = $this->sha256($this->w.'/large.gif');
+            [$brokenExit, $brokenJson] = $this->console(['agent:file:upload', $this->w, 'large.gif', '--overwrite', '--operator=it-admin'], $broken);
+            [$jpegExit, $jpegJson] = $this->console(['agent:file:upload', $this->w, 'plain.jpg', '--operator=it-admin'], $jpeg);
+        } finally {
+            $this->shell('rm -f '.$config.' && contao-console cache:clear --env=prod');
+        }
+
+        $this->assertSame([0, true, 100, 67, \strlen($large)], [$exit, $json['resized'], $json['width'], $json['height'], $json['size_before']], json_encode($json));
+        $this->assertSame('100x67', trim($this->shell('php -r \'[$w, $h] = getimagesize($argv[1]); echo "{$w}x{$h}";\' '.escapeshellarg($this->w.'/large.gif'))));
+        $this->assertNotSame([], $json['warnings'], 'The resize message is reported as a warning');
+
+        $this->assertNotSame(0, $brokenExit, json_encode($brokenJson));
+        $this->assertSame($stored, $this->sha256($this->w.'/large.gif'), 'The existing file must be unchanged');
+        $this->assertSame(['large.gif', 'plain.jpg'], array_values(array_filter(explode("\n", $this->shell('ls -A '.escapeshellarg($this->w))))), 'No partial file is left');
+
+        $path = $this->w.'/plain.jpg';
+        $this->assertSame([0, false, false], [$jpegExit, $jpegJson['compressed'] ?? null, $jpegJson['content_changed'] ?? null], json_encode($jpegJson));
+        $this->assertSame(hash('sha256', $jpeg), $this->sha256($path));
+        $this->assertContains($this->sqlValue("SELECT compressed FROM tl_files WHERE path = '$path'"), ['', '0'], 'Not compressed');
+        $this->assertSame(200, $this->httpStatus('/'.$path));
+        $this->assertLogged('it-admin', 'uploaded "'.$path.'"');
+    }
+
+    /**
+     * Bildkompression (contao-tiny-compress-images, Hook postUpload): mit API-Schlüssel ist ein JPG danach kleiner und
+     * tl_files.compressed = 1. Der Schlüssel wird nie gelesen, nur seine Länge geprüft.
+     */
+    public function testUploadCompressesJpegWithApiKey(): void
+    {
+        $length = (int) trim($this->shell('php -r \'@include "system/config/localconfig.php"; echo strlen((string) ($GLOBALS["TL_CONFIG"]["tinypng_api_key"] ?? ""));\''));
+
+        if (0 === $length) {
+            $this->markTestSkipped('No TinyPNG API key is set in the instance.');
+        }
+
+        $path = $this->w.'/photo.jpg';
+        $bytes = self::image('jpeg', 400, 300);
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'photo.jpg', '--operator=it-admin'], $bytes);
+        $this->assertSame([0, true, true], [$exit, $json['compressed'], $json['content_changed']], json_encode($json));
+        $this->assertSame(\strlen($bytes), $json['size_before']);
+        $this->assertLessThan($json['size_before'], $json['size_after']);
+        $this->assertSame((string) $json['size_after'], trim($this->shell('stat -c %s '.escapeshellarg($path))));
+        $this->assertSame($json['sha256'], $this->sha256($path));
+        $this->assertSame(['1', strtok(trim($this->shell('md5sum '.escapeshellarg($path))), ' ')], $this->sql("SELECT compressed, hash FROM tl_files WHERE path = '$path'")[0]);
+        $this->assertSame(200, $this->httpStatus('/'.$path));
+        $this->assertLogged('it-admin', 'uploaded "'.$path.'"');
+    }
+
+    /**
+     * numero2/contao-proper-filenames benennt im postUpload-Hook um und überschreibt dabei
+     * ungeprüft eine vorhandene Datei. Die Bridge lehnt Namen ab, die die Erweiterung ändern würde, mit deren Vorschlag.
+     */
+    public function testUploadRefusesNamesProperFilenamesWouldChange(): void
+    {
+        if (!$this->properFilenames()) {
+            $this->markTestSkipped('numero2/contao-proper-filenames is not active (checkFilenames).');
+        }
+
+        $gif = self::image('gif', 10, 10);
+
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'Größe Übersicht.gif', '--operator=it-admin'], $gif);
+        $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], json_encode($json));
+        $proper = $json['fields']['name'];
+        $this->assertMatchesRegularExpression('/^[0-9a-z_-]+\.gif$/', $proper);
+        $this->assertStringContainsString($proper, $json['error']);
+        $this->assertSame([], array_values(array_filter(explode("\n", $this->shell('ls -A '.escapeshellarg($this->w))))), 'Nothing was written');
+        $this->assertSame('0', $this->sqlValue("SELECT COUNT(*) FROM tl_files WHERE path LIKE '$this->w/%'"));
+
+        // Unter dem Vorschlag: angenommen, Pfad unverändert.
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, $proper, '--operator=it-admin'], $gif);
+        $this->assertSame([0, $this->w.'/'.$proper], [$exit, $json['path'] ?? null], json_encode($json));
+        $this->assertSame(hash('sha256', $gif), $this->sha256($this->w.'/'.$proper));
+        $this->assertNotNull($this->uuidOf($this->w.'/'.$proper));
+
+        // Erneut mit dem ursprünglichen Namen: ohne Ablehnung würde der Hook die vorhandene Datei überschreiben.
+        [$exit] = $this->console(['agent:file:upload', $this->w, 'Größe Übersicht.gif', '--operator=it-admin'], self::image('gif', 20, 20));
+        $this->assertSame(2, $exit);
+        $this->assertSame(hash('sha256', $gif), $this->sha256($this->w.'/'.$proper));
+
+        // Endungen, die die Erweiterung ausnimmt (excludeFileExtensions), behält sie und die Bridge auch.
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'Mein Stil.css', '--operator=it-admin'], 'body{}');
+        $this->assertSame([0, $this->w.'/Mein Stil.css'], [$exit, $json['path'] ?? null], json_encode($json));
+    }
+
+    private function properFilenames(): bool
+    {
+        return str_contains($this->shell('contao-console debug:config contao localconfig'), 'checkFilenames: true');
+    }
+
+    /**
+     * Testbild mit Rauschen (komprimierbar), erzeugt mit GD auf dem Host.
+     */
+    private static function image(string $type, int $width, int $height): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        mt_srand($width * 1000 + $height);
+
+        for ($y = 0; $y < $height; $y += 2) {
+            for ($x = 0; $x < $width; $x += 2) {
+                imagefilledrectangle($image, $x, $y, $x + 1, $y + 1, mt_rand(0, 0xFFFFFF));
+            }
+        }
+
+        ob_start();
+        'jpeg' === $type ? imagejpeg($image, null, 100) : imagegif($image);
+
+        return (string) ob_get_clean();
+    }
+
+    private function sha256(string $path): string
+    {
+        return strtok(trim($this->shell('sha256sum '.escapeshellarg($path))), ' ');
     }
 
     private function isContao57(): bool

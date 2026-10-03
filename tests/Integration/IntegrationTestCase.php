@@ -29,13 +29,13 @@ abstract class IntegrationTestCase extends TestCase
 
     /**
      * @param list<string>              $args
-     * @param array<string, mixed>|null $stdin
+     * @param array<string, mixed>|string|null $stdin JSON-Werte oder rohe Bytes (agent:file:upload)
      *
      * @return array{int, array<string, mixed>}
      */
-    protected function console(array $args, array|null $stdin = null): array
+    protected function console(array $args, array|string|null $stdin = null): array
     {
-        $input = null === $stdin ? null : json_encode($stdin, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $input = null === $stdin || \is_string($stdin) ? $stdin : json_encode($stdin, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $output = $this->exec(['ddev', 'exec', 'contao-console', ...$args], $input, $exitCode);
 
         // Vertrag: stdout ist genau eine JSON-Zeile.

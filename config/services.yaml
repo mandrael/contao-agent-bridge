@@ -18,6 +18,7 @@ services:
             - '../src/Backend/DcAgent.php'
             - '../src/Backend/DcFolderAgent.php'
             - '../src/Backend/DryRunStop.php'
+            - '../src/Backend/AgentUpload.php'
 
     Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext:
         arguments:

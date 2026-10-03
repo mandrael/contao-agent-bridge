@@ -68,6 +68,16 @@ class DcFolderAgent extends DC_Folder
     }
 
     /**
+     * Upload über BackendUser->uploader (AgentUpload).
+     *
+     * @throws RedirectResponseException nach dem Upload (reload), auch beim leeren Upload des Probelaufs
+     */
+    public function move($blnIsAjax = false)
+    {
+        return parent::move($blnIsAjax);
+    }
+
+    /**
      * @param string|null $source mit Quelle ohne Weiterleitung
      *
      * @throws DryRunStop

@@ -9,14 +9,18 @@ use Contao\CoreBundle\Exception\RedirectResponseException;
 use Contao\CoreBundle\Security\ContaoCorePermissions;
 use Contao\DataContainer;
 use Contao\Automator;
+use Contao\BackendUser;
+use Contao\Config;
 use Contao\Dbafs;
 use Contao\DC_Folder;
 use Contao\Message;
 use Contao\StringUtil;
 use Contao\System;
+use Contao\Validator;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\RetryableException;
 use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Backend\AgentUpload;
 use Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext;
 use Mandrael\ContaoAgentBridgeBundle\Backend\DcAgent;
 use Mandrael\ContaoAgentBridgeBundle\Backend\DcFolderAgent;
@@ -27,6 +31,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -504,6 +509,310 @@ class FileWriter
 
             return $result + ['deleted' => true, 'dry_run' => false];
         });
+    }
+
+    /**
+     * Upload aus stdin (rohe Bytes) über DC_Folder::move() mit AgentUpload: fop f1, Mount, DBAFS, postUpload-Hooks
+     * (Bildkompression, Umbenennen), Ordner-Hash und Protokoll wie im Backend. Strenger als Contao: aktive Inhalte immer
+     * gesperrt, Überschreiben nur mit --overwrite (UUID bleibt), Ziel auf der Platte geprüft. Meldungen der Hooks sind
+     * Warnungen, kein Fehlschlag.
+     *
+     * @param resource $stream
+     *
+     * @return array<string, mixed>
+     */
+    public function upload(string $folderInput, string $nameInput, $stream, bool $overwrite, bool $dryRun, string $operator): array
+    {
+        $this->backend->assertOperator($operator);
+        $folder = $this->paths->check($folderInput);
+
+        // Nur ein Name, nie ein Pfad: Contao würde / zu - machen, die Bridge lehnt ab.
+        if (preg_match('~[/\\\\\x00-\x1f\x7f]~', $nameInput) || str_contains($nameInput, '..')) {
+            throw new AgentException('invalid_input', 'The file name must not contain "/", "\\", ".." or control characters.');
+        }
+
+        self::assertName($nameInput);
+
+        return $this->run($operator, [], function (Request $request) use ($folder, $nameInput, $stream, $overwrite, $dryRun, $operator): array {
+            $this->access->assertPath($folder);
+
+            if (!is_dir($this->absolute($folder))) {
+                throw new AgentException('not_found', \sprintf('The folder "%s" does not exist.', $folder));
+            }
+
+            // Ohne DBAFS gäbe es keine Zeile, keine UUID und keine Hooks mit Datei-Eintrag.
+            if (!Dbafs::shouldBeSynchronized($folder)) {
+                throw new AgentException('invalid_input', \sprintf('The folder "%s" is excluded from synchronization (.nosync).', $folder));
+            }
+
+            $name = $this->uploadName($nameInput);
+            $target = $this->paths->check($folder.'/'.$name);
+            $this->assertProperName($target);
+            $user = BackendUser::getInstance();
+            $uploader = $user->uploader;
+            $this->backend->switchQuery($request, ['act' => 'move', 'pid' => $folder, 'id' => null]);
+            $request->request->replace(['FORM_SUBMIT' => 'tl_upload']);
+            // Erst die Rechte, dann stdin: der Konstruktor prüft fop (f1), move() den Mount.
+            $dc = $this->agent(false);
+            $source = $this->receive($stream);
+
+            try {
+                $sizeBefore = (int) filesize($source);
+                $inputHash = hash_file('sha256', $source);
+                $before = $this->connection->fetchAssociative('SELECT * FROM tl_files WHERE path = ?', [$target]);
+
+                // Veralteter Typ (tl_files: Ordner, Platte: Datei): Contao 5.7 legte beim Abgleich eine neue UUID an.
+                if (false !== $before) {
+                    $this->isDirOnDisk($before);
+                }
+
+                // Contao 5.7 übernimmt beim Abgleich den alten Hash, wenn die Änderungszeit in derselben Sekunde bleibt;
+                // ohne gespeicherte Zeit rechnet es neu (Dbafs: kein Rückfall ohne lastModified). 5.3 rechnet ohnehin neu.
+                if (!$dryRun && $overwrite && false !== $before) {
+                    $this->connection->executeStatement('UPDATE tl_files SET lastModified = NULL WHERE id = ?', [$before['id']]);
+                }
+
+                AgentUpload::reset();
+                AgentUpload::$job = ['folder' => $folder, 'name' => $name, 'source' => $source, 'overwrite' => $overwrite, 'dryRun' => $dryRun];
+                $user->uploader = AgentUpload::class;
+                $redirected = false;
+                $keepBackup = false;
+
+                try {
+                    try {
+                        // AgentUpload wirft bei jeder Ablehnung.
+                        $dc->move();
+                    } catch (RedirectResponseException) {
+                        $redirected = true;
+                    }
+
+                    if ($dryRun) {
+                        if (!AgentUpload::$validated) {
+                            throw new \LogicException('The dry run did not reach the upload checks.');
+                        }
+
+                        Message::reset();
+
+                        return ['path' => $target, 'name' => $name, 'size_before' => $sizeBefore, 'replaces' => AgentUpload::$replaced, 'uploaded' => false, 'dry_run' => true];
+                    }
+
+                    $written = AgentUpload::$written;
+                    $replaces = AgentUpload::$replaced;
+
+                    if (!$redirected || null === $written) {
+                        throw $this->inconsistent('The upload did not complete: '.$this->messages(), ['written' => (string) $written]);
+                    }
+
+                    // Ein Hook hat trotz Vorprüfung umbenannt (und dabei womöglich eine vorhandene Datei überschrieben).
+                    $path = AgentUpload::$final[0] ?? $written;
+
+                    if ($path !== $written) {
+                        throw $this->inconsistent(\sprintf('A postUpload hook moved "%s" to "%s"; a file there may have been overwritten.', $written, $path), ['path' => $path]);
+                    }
+
+                    $after = $this->connection->fetchAssociative('SELECT * FROM tl_files WHERE path = ?', [$path]);
+                    $state = [
+                        'path' => $path,
+                        'on_disk' => $this->onDisk($path),
+                        'in_tl_files' => false !== $after,
+                        'uuid_kept' => false === $before || (false !== $after && $after['uuid'] === $before['uuid']),
+                        // Nicht von einem Hook geleert (tiny-compress schreibt bei gescheitertem Download eine leere Datei).
+                        'not_empty' => is_file($this->absolute($path)) && filesize($this->absolute($path)) > 0,
+                        // tl_files.hash passt zur Platte (sonst lieferte Contao veraltete Bildvarianten und Abgleiche).
+                        'hash_current' => false !== $after && is_file($this->absolute($path)) && md5_file($this->absolute($path)) === $after['hash'],
+                    ];
+
+                    if (\in_array(false, $state, true)) {
+                        throw $this->inconsistent('"'.$target.'" was not uploaded as expected.', $state);
+                    }
+                } catch (\Throwable $e) {
+                    // Die ersetzte Datei ist noch als Sicherung da: zurückspielen samt DBAFS-Zeile.
+                    if (null !== ($backup = AgentUpload::$backup)) {
+                        $keepBackup = !$this->restore($backup, $target, $before);
+                        $note = $keepBackup ? \sprintf(' Restoring the previous file failed; it is kept as "%s".', $backup) : ' The previous file was restored.';
+
+                        throw $e instanceof AgentException ? new AgentException($e->errorCode, $e->getMessage().$note, $e->fields) : new AgentException('inconsistent', $e::class.': '.$e->getMessage().$note);
+                    }
+
+                    throw $e;
+                }
+
+                $warnings = $this->warnings($request);
+                $hash = hash_file('sha256', $this->absolute($path));
+
+                // Verwender der Datei und ihrer Ordner (Galerie, Downloads über einen Vorfahren): auch eine neue Datei
+                // ändert deren Ausgabe.
+                $this->invalidate($this->usages->references($after));
+                $this->log($operator, \sprintf('%s "%s"', $replaces ? 'uploaded and replaced' : 'uploaded', $path));
+
+                return $this->files->detail($path) + [
+                    'size_before' => $sizeBefore,
+                    'size_after' => (int) filesize($this->absolute($path)),
+                    'sha256' => $hash,
+                    'content_changed' => $hash !== $inputHash,
+                    'resized' => AgentUpload::$resized,
+                    // Spalte der Bildkompression (christianbarkowsky/contao-tiny-compress-images), sonst null.
+                    'compressed' => \array_key_exists('compressed', $after) ? (bool) $after['compressed'] : null,
+                    'replaces' => $replaces,
+                    'warnings' => $warnings,
+                    'uploaded' => true,
+                    'dry_run' => false,
+                ];
+            } finally {
+                if (null !== AgentUpload::$backup && !($keepBackup ?? false)) {
+                    @unlink($this->absolute(AgentUpload::$backup));
+                }
+
+                AgentUpload::reset();
+                $user->uploader = $uploader;
+                @unlink($source);
+            }
+        });
+    }
+
+    /**
+     * Spielt die vor dem Ersetzen gesicherte Datei zurück (atomar) und stellt die DBAFS-Zeile wieder her (Hash,
+     * Änderungszeit, Kompression); eine Zeile, die es vorher nicht gab, wird entfernt.
+     *
+     * @param array<string, mixed>|false $before
+     *
+     * @return bool false = Rückspielen gescheitert, die Sicherung bleibt liegen
+     */
+    private function restore(string $backup, string $target, array|false $before): bool
+    {
+        if (!@rename($this->absolute($backup), $this->absolute($target))) {
+            $this->logger->error(\sprintf('contao-agent-bridge: upload of "%s" failed and the previous content could not be restored; it is kept as "%s"', $target, $backup));
+
+            return false;
+        }
+
+        if (false === $before) {
+            $this->connection->executeStatement('DELETE FROM tl_files WHERE path = ?', [$target]);
+        } else {
+            $this->connection->update('tl_files', array_intersect_key($before, array_flip(['tstamp', 'hash', 'lastModified', 'compressed'])), ['id' => $before['id']]);
+        }
+
+        Dbafs::updateFolderHashes(\dirname($target));
+
+        return true;
+    }
+
+    /**
+     * Name wie FileUpload (sanitizeFileName, isValidFileName), dazu Endung gegen uploadTypes und gesperrte aktive Inhalte.
+     */
+    private function uploadName(string $input): string
+    {
+        try {
+            $name = StringUtil::sanitizeFileName($input);
+        } catch (\InvalidArgumentException) {
+            throw new AgentException('invalid_input', \sprintf('Invalid file name "%s".', $input));
+        }
+
+        self::assertName($name);
+
+        if (!Validator::isValidFileName($name)) {
+            throw new AgentException('invalid_input', \sprintf('Invalid file name "%s".', $name));
+        }
+
+        $extension = Path::getExtension($name, true);
+
+        // Jede Endung im Namen (auch x.php.jpg: manche Server führen sie aus), unabhängig von uploadTypes.
+        // Segmente ohne Rand-Leerzeichen (auch Unicode wie NBSP): "x.php .gif" zählt wie "x.php.gif"; php* ganz.
+        foreach (\array_slice(explode('.', mb_strtolower($name)), 1) as $part) {
+            $part = (string) preg_replace('/^[\s\p{Z}\p{C}]+|[\s\p{Z}\p{C}]+$/u', '', $part);
+
+            if (preg_match('/^(html?|xhtml|shtml|js|mjs|exe|dmg|swf|phar|pht|phtml?|php.*)$/', $part)) {
+                throw new AgentException('invalid_input', \sprintf('Active content (".%s") cannot be uploaded through the bridge.', $part), ['name' => 'blocked extension']);
+            }
+        }
+
+        if ('' === $extension || !\in_array($extension, StringUtil::trimsplit(',', strtolower((string) Config::get('uploadTypes'))), true)) {
+            throw new AgentException('invalid_input', \sprintf('File type ".%s" is not allowed (uploadTypes).', $extension), ['name' => 'file type not allowed']);
+        }
+
+        return $name;
+    }
+
+    /**
+     * numero2/contao-proper-filenames benennt im postUpload-Hook um und überschreibt dabei ungeprüft eine vorhandene
+     * Datei mit dem neuen Namen. Ist die Erweiterung aktiv und würde ihre Bereinigung (ihre eigene Klasse, mit denselben
+     * Argumenten wie im Hook) den Namen ändern, lehnt die Bridge mit dem bereinigten Namen als Vorschlag ab.
+     */
+    private function assertProperName(string $target): void
+    {
+        $util = 'numero2\ProperFilenamesBundle\Util\FilenamesUtil';
+
+        if (!Config::get('checkFilenames') || !class_exists($util)) {
+            return;
+        }
+
+        $info = pathinfo($target);
+        $extension = strtolower($info['extension'] ?? '');
+        $current = $info['filename'].'.'.$extension;
+        $proper = $util::sanitizeFileOrFolderName($info['filename'], $info).'.'.$extension;
+
+        if ($proper !== $current) {
+            throw new AgentException('invalid_input', \sprintf('The file name "%s" would be renamed to "%s" by the proper-filenames extension; upload it as "%s".', basename($target), $proper, $proper), ['name' => $proper]);
+        }
+    }
+
+    /**
+     * stdin in eine temporäre Datei, höchstens maxFileSize Byte (wie das Backend; upload_max_filesize gilt nur für
+     * HTTP-Uploads).
+     *
+     * @param resource $stream
+     */
+    private function receive($stream): string
+    {
+        if (stream_isatty($stream)) {
+            throw new AgentException('invalid_input', 'Expected the file content on stdin.');
+        }
+
+        $max = (int) Config::get('maxFileSize');
+        $source = (string) tempnam(sys_get_temp_dir(), 'agent-upload-');
+        $out = fopen($source, 'w');
+        $copied = false === $out ? false : stream_copy_to_stream($stream, $out, $max + 1);
+
+        if (false !== $out) {
+            fclose($out);
+        }
+
+        if (false === $copied || 0 === $copied || $copied > $max) {
+            @unlink($source);
+
+            throw new AgentException('invalid_input', false === $copied ? 'Could not read stdin.' : (0 === $copied ? 'The upload is empty (no bytes on stdin).' : \sprintf('The file is larger than the allowed %d bytes (maxFileSize).', $max)), ['file' => 0 === $copied ? 'empty' : 'too large']);
+        }
+
+        return $source;
+    }
+
+    /**
+     * Meldungen aus dem noch ungeleerten Bag nach der Weiterleitung (Verkleinerung, Kompression, Umbenennen durch
+     * Hooks); Bestätigungen ausgenommen.
+     *
+     * @return list<string>
+     */
+    private function warnings(Request $request): array
+    {
+        $warnings = [];
+
+        $session = $request->getSession();
+
+        foreach ($session instanceof FlashBagAwareSessionInterface ? $session->getFlashBag()->all() : [] as $type => $messages) {
+            if (!str_starts_with($type, 'contao.') || str_ends_with($type, '.confirm')) {
+                continue;
+            }
+
+            foreach ((array) $messages as $message) {
+                $text = trim(html_entity_decode(strip_tags((string) $message), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+                if ('' !== $text) {
+                    $warnings[] = $text;
+                }
+            }
+        }
+
+        return $warnings;
     }
 
     /**
