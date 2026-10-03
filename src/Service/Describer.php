@@ -33,12 +33,16 @@ class Describer
         'tl_form_field' => ContaoCorePermissions::USER_CAN_ACCESS_FIELD_TYPE,
     ];
 
+    // Wofür eine RSCE-Konfiguration gilt (`types`, Standard alle drei).
+    private const RSCE_KINDS = ['tl_content' => 'content', 'tl_module' => 'module', 'tl_form_field' => 'form'];
+
     public function __construct(
         private readonly ContaoFramework $framework,
         private readonly BackendContext $backend,
         private readonly Connection $connection,
         private readonly RecordReader $reader,
         private readonly Security $security,
+        private readonly CustomElementData $customElements,
     ) {
     }
 
@@ -91,14 +95,18 @@ class Describer
                 return ['table' => $table, 'ptable' => $dca['config']['ptable'] ?? $ptable, 'palettes' => array_keys($palettes), 'selectors' => $dca['palettes']['__selector__'] ?? []];
             }
 
-            if (!isset($palettes[$palette])) {
+            // RSCE-Typen haben keine statische Palette; RSCE baut sie erst für einen Datensatz. Hier aus der Konfiguration.
+            $rsce = isset($palettes[$palette]) ? null : $this->customElements->config($palette);
+
+            if (!isset($palettes[$palette]) && (null === $rsce || !\in_array(self::RSCE_KINDS[$table] ?? null, $rsce['types'] ?? ['content', 'module', 'form'], true))) {
                 throw new AgentException('invalid_input', \sprintf('Unknown palette "%s" of %s (describe %s lists them).', $palette, $table, $table));
             }
 
             $this->assertTypeAllowed($table, $palette);
 
-            $legends = $this->legends($table, $palettes[$palette]);
-            $dc = new DcAgent($table);
+            $dc = null === $rsce ? null : new DcAgent($table);
+            $legends = $this->legends($table, $palettes[$palette] ?? $this->rscePalette($dc, $rsce));
+            $dc ??= new DcAgent($table);
 
             // Optionen hängen oft vom Datensatz ab (Typ, Elterntabelle): Muster mit Standardwerten.
             $defaults = array_map(static fn ($config) => $config['default'] ?? null, $dca['fields'] ?? []);
@@ -109,13 +117,111 @@ class Describer
 
             while (null !== ($field = array_shift($queue))) {
                 if (!isset($fields[$field])) {
-                    $fields[$field] = $this->field($table, $field, $dc);
+                    $fields[$field] = null !== $rsce && 'rsce_data' === $field ? $this->rsceData($palette, $rsce) : $this->field($table, $field, $dc);
                     array_push($queue, ...array_merge(...array_values($fields[$field]['subpalettes'] ?? [])));
                 }
             }
 
             return ['table' => $table, 'palette' => $palette, 'ptable' => $dc->parentTable, 'legends' => $legends, 'fields' => $fields];
         });
+    }
+
+    /**
+     * Palette, die RSCE für den Typ baut (generatePalette: Standardfelder, Vorlage, Schutz, Sichtbarkeit), mit rsce_data als
+     * einzigem RSCE-Feld in eigener Legende. Die rsce_field_*-Felder entstehen erst zum Datensatz; sie stehen in rsce_data.
+     *
+     * @param array<string, mixed> $config
+     */
+    private function rscePalette(DcAgent $dc, array $config): string
+    {
+        return str_replace(',rsce_data', ';{rsce_legend},rsce_data', $this->customElements->palette($dc, $config));
+    }
+
+    /**
+     * Das Feld rsce_data: Schema der Konfiguration und Beispielobjekt im Format von record:get.
+     *
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, mixed>
+     */
+    private function rsceData(string $type, array $config): array
+    {
+        return [
+            'label' => self::label($config['label'] ?? null, $type),
+            'input' => 'rsce_data',
+            'json' => 'object with the keys of "schema"; send only the keys that change, a list always whole (every entry with all its fields)',
+            'schema' => (object) $this->rsceSchema($config['fields']),
+            'example' => $this->customElements->example($type),
+        ];
+    }
+
+    /**
+     * Felder der RSCE-Konfiguration: Gruppen und Standardfelder stehen nicht in rsce_data und fehlen.
+     *
+     * @param array<mixed> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private function rsceSchema(array $fields): array
+    {
+        $schema = [];
+
+        foreach ($fields as $name => $config) {
+            if (!CustomElementData::isData($config)) {
+                continue;
+            }
+
+            $eval = $config['eval'] ?? [];
+            $input = $config['inputType'];
+            $default = $config['default'] ?? null;
+            $depends = $config['dependsOn'] ?? null;
+            $depends = \is_string($depends) ? ['field' => $depends] : $depends;
+            $file = 'fileTree' === $input;
+            $multiple = (bool) ($eval['multiple'] ?? false);
+
+            $schema[$name] = array_filter([
+                'label' => self::label($config['label'] ?? null, (string) $name),
+                'description' => \is_array($config['label'] ?? null) && '' !== ($config['label'][1] ?? '') ? $config['label'][1] : null,
+                'input' => $input,
+                'json' => match (true) {
+                    'list' === $input => 'list of objects'.(isset($config['minItems']) ? '; minItems '.(int) $config['minItems'].' is informational, not enforced' : ''),
+                    $file => ($multiple ? 'list of ' : '').'path under files/, UUID or {uuid, path}',
+                    default => self::jsonFormat($config),
+                },
+                'mandatory' => ($eval['mandatory'] ?? false) ? true : null,
+                'rgxp' => $eval['rgxp'] ?? null,
+                'maxlength' => $eval['maxlength'] ?? null,
+                'default' => (is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default) ? $default : null,
+                'options' => 'bool' === self::jsonFormat($config) ? null : self::rsceOptions($config['options'] ?? null),
+                'dependsOn' => \is_array($depends) ? $depends : null,
+                'extensions' => $file ? ($eval['extensions'] ?? null) : null,
+                'filesOnly' => $file && ($eval['filesOnly'] ?? false) ? true : null,
+                'maxItems' => isset($config['maxItems']) ? (int) $config['maxItems'] : null,
+                'minItems' => isset($config['minItems']) ? (int) $config['minItems'] : null,
+                'fields' => 'list' === $input ? (object) $this->rsceSchema(\is_array($config['fields'] ?? null) ? $config['fields'] : []) : null,
+            ], static fn ($value) => null !== $value && [] !== $value);
+        }
+
+        return $schema;
+    }
+
+    /**
+     * Optionen aus der RSCE-Konfiguration (Liste von Werten oder Wert => Bezeichnung, auch gruppiert); Callbacks fehlen.
+     */
+    private static function rsceOptions(mixed $options): object|null
+    {
+        if (!\is_array($options) || [] === $options) {
+            return null;
+        }
+
+        $result = [];
+
+        foreach ($options as $key => $option) {
+            $value = array_is_list($options) && !\is_array($option) ? $option : $key;
+            $result[(string) $value] = \is_array($option) ? (self::rsceOptions($option) ?? (object) []) : (string) $option;
+        }
+
+        return (object) $result;
     }
 
     /**

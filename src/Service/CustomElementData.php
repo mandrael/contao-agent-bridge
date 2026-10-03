@@ -55,6 +55,53 @@ class CustomElementData
     }
 
     /**
+     * Beispielobjekt im Format von record:get: Standardwerte der Konfiguration, je Liste ein Eintrag mit allen Unterfeldern,
+     * alles ohne Standardwert null. Nur für describe; null ohne Konfiguration.
+     */
+    public function example(string $type): object|null
+    {
+        $fields = $this->config($type)['fields'] ?? null;
+
+        return null === $fields ? null : $this->objects($fields, $this->decodeFields($fields, $this->defaults($fields)));
+    }
+
+    /**
+     * Palette, die RSCE für den Typ baut (generatePalette ist protected), mit rsce_data als einzigem RSCE-Feld. Nur für describe.
+     *
+     * @param array<string, mixed> $config
+     */
+    public function palette(object $dc, array $config): string
+    {
+        $standard = \is_array($config['standardFields'] ?? null) ? $config['standardFields'] : [];
+
+        return (string) (new \ReflectionMethod(self::RSCE, 'generatePalette'))->invoke(null, $dc, ['rsce_data'], $standard);
+    }
+
+    /**
+     * @param array<mixed> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private function defaults(array $fields): array
+    {
+        $out = [];
+
+        foreach ($fields as $name => $config) {
+            if (!self::isData($config)) {
+                continue;
+            }
+
+            if ('list' === $config['inputType']) {
+                $out[$name] = [$this->defaults(\is_array($config['fields'] ?? null) ? $config['fields'] : [])];
+            } elseif (isset($config['default'])) {
+                $out[$name] = $config['default'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Zusammenführen und POST planen. Oberste Ebene Schlüssel für Schlüssel über den gespeicherten Stand, Listen ganz
      * ersetzen (jeder Eintrag vollständig), unbekannte Schlüssel und Listen über maxItems → Exit 2. Felder hinter
      * nicht erfülltem dependsOn werden nicht gepostet (wie das Backend-JavaScript).
@@ -553,7 +600,7 @@ class CustomElementData
     /**
      * Wertfeld (nicht Gruppe, nicht standardField; die stehen nicht in rsce_data).
      */
-    private static function isData(mixed $config): bool
+    public static function isData(mixed $config): bool
     {
         return \is_array($config) && isset($config['inputType']) && !\in_array($config['inputType'], ['group', 'standardField'], true);
     }

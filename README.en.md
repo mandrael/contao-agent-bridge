@@ -9,7 +9,7 @@ callbacks. Every response is JSON.
 **Status: before the first release.** Reading, exploring, updating, creating, moving, deleting with undo and
 versions, files (find, usages, folders, upload, metadata, move, delete) as well as task commands are done and tested against
 the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Registrations (`inspiredminds/contao-event-registration`), the Notification Center (tables, `nc:show`, `nc:check`, delete protection)
-and the RSCE write lock are covered by the matrix; RSCE data is readable and writable (R1, integration tests). Next: RSCE exploration (`describe`), themes and templates, further modules and MCP access as a separate package.
+and the RSCE write lock are covered by the matrix; RSCE elements can be explored (`describe --type=rsce_*`), read and written (R1/R2, integration tests, matrix). Next: themes and templates, further modules and MCP access as a separate package.
 Private repository (`mandrael/contao-agent-bridge`); no publication and no Packagist registration
 without explicit instruction.
 
@@ -111,7 +111,9 @@ notification in use (exit 4 with its users); `--force` only after `agent:nc:show
 languages. `fallback: true` on a language takes the fallback from the previous fallback language without a version; the
 response names it in `side_effects`. There is no send or preview command.
 
-RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements` 2.5): `record:get` returns `rsce_data` of elements and
+RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements` 2.5): `describe --type=rsce_<name>` shows the standard
+fields and the schema of `rsce_data` (field types, mandatory, default, options, lists with `maxItems`, `dependsOn`, file fields)
+with a sample object. `record:get` returns `rsce_data` of elements and
 modules of type `rsce_*` as an object (every field of the configuration, lists as arrays, files with UUID and path).
 `record:update` and `record:create` accept this object: single fields are merged with the stored data, lists are replaced as a
 whole (every entry complete, otherwise exit 2), `maxItems` and unknown keys → exit 2. RSCE does not save fields behind an unmet

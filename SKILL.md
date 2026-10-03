@@ -137,18 +137,24 @@ wartend, frei und `pending_advancement` (wer von der Warteliste nachrückt). Anm
   Vorschau: Texte und Tokens prüft nur `nc:check`; ein Test mit echter Mail ist Sache des Menschen.
 
 ### RockSolid Custom Elements (Typen `rsce_*`)
-- *Lesen:* `record:get` zeigt `rsce_data` als Objekt mit allen Feldern der Konfiguration (ohne Wert `null`), Listen als Arrays,
-  Dateien als `{"uuid":…,"path":…}`, Mehrfachwerte und Bildgröße als Arrays, Checkboxen als `true`/`false`. Texte stehen so da,
-  wie Contao sie speichert (`"` als `&#34;`, Insert-Tags in URL-Feldern mit `|urlattr`); unverändert zurückschicken ist sicher.
-- *Ein Feld ändern:* nur die Schlüssel schicken, die sich ändern: `{"rsce_data":{"buttonLabel":"Neu"}}`. Die Bridge führt sie mit
-  dem gespeicherten Stand zusammen; alle anderen Felder bleiben byte-gleich. Dateien als Pfad, UUID oder gelesenes Objekt; neue nur aus dem eigenen Filemount (sonst Exit 3).
-- *Listen nur ganz:* eine Liste ersetzt die gespeicherte vollständig. Erst `record:get`, dann die ganze Liste mit der Änderung
-  zurückschicken; jeder Eintrag braucht **alle** Felder (sonst Exit 2 mit Pfad wie `boxes[1].image`), unbekannte Schlüssel → Exit 2,
-  mehr Einträge als `maxItems` → Exit 2 (auch bei Bestandslisten: selbst kürzen).
-- *Erst `--dry-run`:* die Antwort nennt in `dropped` jeden Pfad, der einen Wert hatte und nicht gespeichert würde (Feld hinter
-  nicht erfülltem `dependsOn`, Schlüssel, den die Konfiguration nicht mehr kennt). Steht dort etwas Unerwartetes: nicht speichern.
-- *Anlegen und kopieren:* `record:create` mit `type` und `rsce_data` (fehlende Felder bekommen den Standardwert der Konfiguration);
-  Kopie: `record:get --palette` → `record:create`.
+Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelder):
+1. *Erkunden:* `describe tl_content --type=rsce_<name> --operator=…` (Module: `tl_module`). Die Palette zeigt die Standardfelder
+   (Überschrift, CSS-ID, Vorlage, Schutz, Sichtbarkeit), das Feld `rsce_data` das Schema der RSCE-Konfiguration: je Feld Feldart
+   (`input`), `json` (Format), `mandatory`, `default`, `options`, `dependsOn`; Listen mit `fields` (Unterfelder, auch Listen in Listen),
+   `maxItems` und `minItems` (nur Hinweis, nicht geprüft); Dateifelder nehmen Pfad unter `files/`, UUID oder `{uuid, path}`.
+   `example` ist ein Beispielobjekt im Format von `record:get`. Typ ohne Konfigurationsdatei oder für eine andere Tabelle → Exit 2.
+2. *Lesen:* `record:get` zeigt `rsce_data` als Objekt mit allen Feldern der Konfiguration (ohne Wert `null`), Listen als Arrays,
+   Dateien als `{"uuid":…,"path":…}`, Mehrfachwerte und Bildgröße als Arrays, Checkboxen als `true`/`false`. Texte stehen so da,
+   wie Contao sie speichert (`"` als `&#34;`, Insert-Tags in URL-Feldern mit `|urlattr`); unverändert zurückschicken ist sicher.
+3. *Nur geänderte Felder schicken:* `{"rsce_data":{"buttonLabel":"Neu"}}`. Die Bridge führt sie mit dem gespeicherten Stand
+   zusammen; alle anderen Felder bleiben byte-gleich. Dateien als Pfad, UUID oder gelesenes Objekt; neue nur aus dem eigenen Filemount (sonst Exit 3).
+4. *Listen ganz:* eine Liste ersetzt die gespeicherte vollständig. Erst `record:get`, dann die ganze Liste mit der Änderung
+   zurückschicken; jeder Eintrag braucht **alle** Felder (sonst Exit 2 mit Pfad wie `boxes[1].image`), unbekannte Schlüssel → Exit 2,
+   mehr Einträge als `maxItems` → Exit 2 (auch bei Bestandslisten: selbst kürzen).
+5. *Erst `--dry-run`:* die Antwort nennt in `dropped` jeden Pfad, der einen Wert hatte und nicht gespeichert würde (Feld hinter
+   nicht erfülltem `dependsOn`, Schlüssel, den die Konfiguration nicht mehr kennt). Steht dort etwas Unerwartetes: nicht speichern.
+6. *Anlegen und kopieren:* `record:create` mit `type` und `rsce_data` (fehlende Felder bekommen den Standardwert der Konfiguration);
+   Kopie: `record:get --palette` → `record:create`.
 - *Gesperrt (Exit 2):* `rsce_data` als Text, `rsce_field_*` direkt, Typwechsel auf, weg von oder zwischen `rsce_*`, Typen ohne
   Konfigurationsdatei. Ohne Feldrecht `rsce_data` Exit 3. Nicht per SQL ausweichen.
 

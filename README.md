@@ -9,7 +9,7 @@ DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 **Status: vor der ersten Version.** Lesen, Erkunden, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und
 Versionen, Dateien (finden, Verwendung, Ordner, Upload, Metadaten, verschieben, löschen) sowie Fachbefehle sind fertig und an
 der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Anmeldungen (`inspiredminds/contao-event-registration`), das Notification Center (Tabellen, `nc:show`, `nc:check`, Löschschutz)
-und die RSCE-Schreibsperre sind in der Matrix abgedeckt; RSCE-Daten sind lesbar und schreibbar (R1, Integrationstests). Als Nächstes folgen RSCE-Erkundung (`describe`), Themes und Templates, weitere Module und ein MCP-Zugang als eigenes Paket.
+und die RSCE-Schreibsperre sind in der Matrix abgedeckt; RSCE-Elemente sind erkundbar (`describe --type=rsce_*`), lesbar und schreibbar (R1/R2, Integrationstests, Matrix). Als Nächstes folgen Themes und Templates, weitere Module und ein MCP-Zugang als eigenes Paket.
 Privates Repository (`mandrael/contao-agent-bridge`); keine Veröffentlichung und keine Packagist-Anmeldung
 ohne ausdrücklichen Auftrag.
 
@@ -112,7 +112,9 @@ Eine verwendete Benachrichtigung löscht `record:delete` nicht (Exit 4 mit den V
 `fallback: true` an einer Sprache nimmt der bisherigen Fallback-Sprache den Fallback ohne Version; die Antwort nennt sie in
 `side_effects`. Einen Sende- oder Vorschaubefehl gibt es nicht.
 
-RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements` 2.5): `record:get` gibt `rsce_data` von Elementen und
+RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements` 2.5): `describe --type=rsce_<name>` zeigt Standardfelder
+und das Schema von `rsce_data` (Feldarten, Pflicht, Standard, Optionen, Listen mit `maxItems`, `dependsOn`, Dateifelder) samt
+Beispielobjekt. `record:get` gibt `rsce_data` von Elementen und
 Modulen vom Typ `rsce_*` als Objekt aus (alle Felder der Konfiguration, Listen als Arrays, Dateien mit UUID und Pfad).
 `record:update` und `record:create` nehmen dieses Objekt an: einzelne Felder werden mit dem gespeicherten Stand zusammengeführt,
 Listen ganz ersetzt (jeder Eintrag vollständig, sonst Exit 2), `maxItems` und unbekannte Schlüssel → Exit 2. Felder hinter nicht

@@ -662,10 +662,6 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         [$status, $evidence] = ['grenze', 'Beispiel ungültig, Contao lehnt schon das Original ab (Pflichtfeld leer): '.implode(', ', array_keys($errors))];
     } elseif (null !== $dead) {
         [$status, $evidence] = ['grenze', $dead];
-    } elseif (2 === $exit && 'invalid_input' === ($json['code'] ?? null) && str_starts_with($type, 'rsce_') && str_contains((string) ($json['error'] ?? ''), 'RockSolid Custom Elements')) {
-        // RSCE-Elemente: Anlegen sperrt die Bridge bis R1 (Datenverlust: rsce_data würde leer gespeichert). Keine Zeile angelegt und
-        // Daten unverändert sind oben geprüft (MAX(id), CHECKSUM TABLE); Lesen (get) war ok.
-        [$status, $evidence] = ['gesperrt', 'RSCE-Sperre bis R1: Exit 2 invalid_input, keine Zeile angelegt, Daten unverändert (CHECKSUM TABLE); '.($json['error'] ?? '')];
     } elseif (3 === $exit && true === ($dcaTable['config']['closed'] ?? false)) {
         // Tabelle mit config.closed (Anmeldungen der Booking-Erweiterung): das Backend bietet kein Anlegen an; keine Zeile entstanden (oben geprüft).
         [$status, $evidence] = ['gesperrt', 'DCA config.closed=true (Inventar), Exit 3, keine Zeile angelegt, Daten unverändert; Anmeldungen entstehen im Frontend-Formular'];
@@ -698,14 +694,6 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     }
 
     row($table, $type, 'create', $role, $status, 0 === $exit ? 'id '.$json['id'].', Version '.$json['version'] : $evidence);
-
-    // RSCE: auch ein Probelauf-Update mit rsce_data endet vor jeder Wirkung mit Exit 2 (Schreiben bis R1 gesperrt).
-    if ('gesperrt' === $status && str_starts_with($type, 'rsce_') && 'it-admin' === $role) {
-        $before = scope();
-        [$probeExit, $probe] = console(['agent:record:update', $table, (string) $id, '--dry-run', $operator], ['rsce_data' => '{}']);
-        $locked = 2 === $probeExit && 'invalid_input' === ($probe['code'] ?? null) && scope() === $before;
-        row($table, $type, 'update-rsce-data', $role, $locked ? 'gesperrt' : 'fehler', $locked ? 'Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); '.($probe['error'] ?? '') : "Exit $probeExit ".json_encode($probe));
-    }
 
     if (0 !== $exit) {
         return;
@@ -1662,6 +1650,237 @@ if (null === $only || str_starts_with('tl_event_registration', $only)) {
  * Benachrichtigung → Nachricht → Sprache), CHECKSUM TABLE (scope()), AUTO_INCREMENT, Rechte aus der Datenbank, Mailpit und
  * tl_message_queue. Zustände, die Contao beim Speichern ablehnt, werden per SQL gesetzt und byteweise zurückgestellt.
  */
+/**
+ * Felder der RSCE-Konfiguration (describe, rsce_data.schema) decken alle Schlüssel der Daten ab, auch in Listen.
+ *
+ * @param array<mixed> $data
+ * @param array<mixed> $schema
+ */
+function schemaCovers(array $data, array $schema): bool
+{
+    foreach ($data as $key => $value) {
+        if (!isset($schema[$key])) {
+            return false;
+        }
+
+        if (is_array($value)) {
+            foreach ($value as $entry) {
+                if (!is_array($entry) || !schemaCovers($entry, $schema[$key]['fields'] ?? [])) {
+                    return false;
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Abweichungen zwischen rsce_data, wie die Datenbank es speichert (Backend-Referenz), und der Ausgabe von record:get:
+ * Checkbox '1' = true, serialisierte Werte als Arrays, Dateien als {uuid, path} (Pfad per SQL aus tl_files), Rest wörtlich.
+ *
+ * @param array<mixed> $ref
+ * @param array<mixed> $got
+ *
+ * @return list<string>
+ */
+function rsceLeaves(array $ref, array $got, string $path): array
+{
+    $bad = [];
+    $pathOf = static fn (mixed $uuid): mixed => is_string($uuid) ? (sql("SELECT path FROM tl_files WHERE uuid = UNHEX('".str_replace('-', '', $uuid)."')")[0][0] ?? null) : null;
+
+    foreach ($ref as $key => $value) {
+        $here = ltrim($path.'.'.$key, '.');
+        $actual = $got[$key] ?? null;
+
+        if (!array_key_exists($key, $got)) {
+            $bad[] = "$here fehlt";
+        } elseif (is_array($value)) {
+            if (!is_array($actual) || count($actual) !== count($value)) {
+                $bad[] = "$here Länge";
+
+                continue;
+            }
+
+            foreach (array_values($value) as $i => $entry) {
+                $bad = [...$bad, ...(is_array($entry) && is_array(array_values($actual)[$i]) ? rsceLeaves($entry, array_values($actual)[$i], $here.'['.$i.']') : ["$here[$i] kein Objekt"])];
+            }
+        } elseif (is_bool($actual)) {
+            if (('1' === $value) !== $actual) {
+                $bad[] = $here;
+            }
+        } elseif (is_string($value) && str_starts_with($value, 'a:')) {
+            $list = is_array($actual) ? array_map(static fn ($item) => is_array($item) && isset($item['uuid']) ? $item['uuid'] : $item, array_values($actual)) : null;
+
+            if (unserialize($value, ['allowed_classes' => false]) !== $list) {
+                $bad[] = $here;
+            }
+
+            foreach (is_array($actual) ? $actual : [] as $item) {
+                if (is_array($item) && isset($item['uuid']) && ($item['path'] ?? null) !== $pathOf($item['uuid'])) {
+                    $bad[] = "$here Pfad";
+                }
+            }
+        } elseif (is_array($actual) && isset($actual['uuid'])) {
+            if ($actual['uuid'] !== $value || ($actual['path'] ?? null) !== $pathOf($value)) {
+                $bad[] = $here;
+            }
+        } elseif ($actual !== $value) {
+            $bad[] = $here;
+        }
+    }
+
+    return $bad;
+}
+
+/**
+ * RockSolid Custom Elements (R2): je Testtyp der Instanz describe, Lesen, get → create, ein Feld, Listen, dropped und
+ * die weiter gesperrten Wege. Nachweis unabhängig vom Befehl: SQL (HEX(rsce_data)) gegen die im Backend gespeicherte
+ * Referenz tests/live/rsce-templates/referenz-rsce_data.json bzw. gegen diese Referenz mit genau der einen Änderung
+ * (json_encode wie RSCE, saveDataCallback). Änderungen laufen an einer Kopie, die am Ende gelöscht wird.
+ */
+function rsceMatrix(): void
+{
+    $reference = json_decode((string) file_get_contents(__DIR__.'/rsce-templates/referenz-rsce_data.json'), true);
+    $admin = '--operator=it-admin';
+    $hex = static fn (string $table, int $id): string => (string) (sql("SELECT HEX(rsce_data) FROM $table WHERE id = $id")[0][0] ?? '');
+    $bytes = static fn (array|string $json): string => strtoupper(bin2hex(is_string($json) ? $json : json_encode($json)));
+    $lists = ['rsce_acli_list' => 'eintraege', 'rsce_acli_nested' => 'karten', 'rsce_acli_depends' => 'zeilen', 'rsce_acli_modul' => 'links'];
+    $scalars = ['rsce_acli_simple' => 'titel', 'rsce_acli_depends' => 'nur_b', 'rsce_acli_media' => 'beschriftung'];
+    // Änderung, die ein Feld hinter nicht mehr erfülltem dependsOn verbirgt: Nutzlast, Pfade in dropped, erwarteter Stand.
+    $dropping = [
+        'rsce_acli_simple' => [['link' => ''], ['linktext'], static fn (array $ref): array => [...array_diff_key($ref, ['linktext' => 1]), 'link' => '']],
+        'rsce_acli_depends' => [['modus' => 'a'], ['nur_b', 'zeilen[0].extra', 'zeilen[1].extra'], static fn (array $ref): array => [...array_diff_key($ref, ['nur_b' => 1]), 'modus' => 'a', 'zeilen' => array_map(static fn (array $entry): array => array_diff_key($entry, ['extra' => 1]), $ref['zeilen'])]],
+    ];
+
+    foreach ($reference as $type => $refJson) {
+        $table = 'rsce_acli_modul' === $type ? 'tl_module' : 'tl_content';
+        $orig = (int) (sql("SELECT id FROM $table WHERE type = '$type' ORDER BY id LIMIT 1")[0][0] ?? 0);
+        $out = static fn (string $operation, string $status, string $evidence) => row($table, $type, $operation, 'it-admin', $status, $evidence);
+        $verdict = static fn (bool $ok, string $good, string $bad): array => [$ok ? 'ok' : 'fehler', $ok ? $good : $bad];
+        $ref = json_decode($refJson, true);
+        $refBytes = $bytes($refJson);
+
+        if (0 === $orig || json_encode($ref) !== $refJson || $hex($table, $orig) !== $refBytes) {
+            $out('testdaten', 'fehler', 'Element fehlt oder rsce_data ist nicht die Backend-Referenz (Snapshot acli-c5x-rsce2?)');
+
+            continue;
+        }
+
+        // describe: alle Schlüssel der Backend-Referenz stehen im Schema (auch in Listen), das Beispiel hat dieselben Schlüssel.
+        [$exit, $json] = console(['agent:describe', $table, '--type='.$type, $admin]);
+        $field = $json['fields']['rsce_data'] ?? [];
+        $schema = $field['schema'] ?? [];
+        $out('describe', ...$verdict(0 === $exit && [] !== $schema && schemaCovers($ref, $schema) && array_keys($schema) === array_keys($field['example'] ?? []), 'Schema mit '.count($schema).' Feld(ern); alle Schlüssel der Backend-Referenz darin, Beispiel mit denselben Schlüsseln', "Exit $exit ".json_encode($json['error'] ?? array_keys($schema))));
+
+        // Lesen: Original-Bytes gleich Referenz, record:get gleich der Referenz bis auf die dokumentierten Dekodierungen.
+        [$exit, $json] = console(['agent:record:get', $table, (string) $orig, $admin]);
+        $got = $json['record']['rsce_data'] ?? null;
+        $problems = is_array($got) ? rsceLeaves($ref, $got, '') : ['kein Objekt'];
+        $out('rsce-lesen', ...$verdict(0 === $exit && [] === $problems, count($ref).' Schlüssel gleich der Backend-Referenz (Checkbox, serialisierte Werte, Dateien mit Pfad aus tl_files)', "Exit $exit: ".implode(', ', $problems)));
+
+        // get → create: Bytes der Kopie gleich der Backend-Referenz.
+        [$exit, $json] = console(['agent:record:get', $table, (string) $orig, '--palette', $admin]);
+        $payload = uniquePayload($table, $json['record'] ?? []);
+        [$exit, $json] = 0 === $exit ? console(['agent:record:create', $table, ...('tl_content' === $table ? ['--after='.$orig] : ['--into='.sql("SELECT pid FROM tl_module WHERE id = $orig")[0][0]]), $admin], $payload) : [$exit, $json];
+
+        if (0 !== $exit) {
+            $out('rsce-bytes', 'fehler', "Exit $exit ".json_encode($json));
+
+            continue;
+        }
+
+        $copy = (int) $json['id'];
+        $out('rsce-bytes', ...$verdict($hex($table, $copy) === $refBytes, 'get --palette → create: rsce_data der Kopie byte-gleich der Backend-Referenz (SQL)', 'Kopie weicht von der Backend-Referenz ab'));
+        $update = static fn (array $data, bool $dry = false): array => console(['agent:record:update', $table, (string) $copy, ...($dry ? ['--dry-run'] : []), $admin], ['rsce_data' => $data]);
+        $versions = static fn (): int => (int) sql("SELECT COUNT(*) FROM tl_version WHERE fromTable = '$table' AND pid = $copy")[0][0];
+
+        // Ein Feld auf oberster Ebene: nur dieser Schlüssel ändert sich (Bytes gleich Referenz mit dieser Änderung), neue Version, Zurückschreiben stellt die Referenz her.
+        if (isset($scalars[$type])) {
+            $key = $scalars[$type];
+            $before = $versions();
+            [$exit] = $update([$key => 'Matrix Änderung Ä']);
+            $changed = 0 === $exit && $hex($table, $copy) === $bytes([...$ref, $key => 'Matrix Änderung Ä']) && $versions() === $before + 1;
+            [$exit] = $update([$key => $got[$key]]);
+            $out('rsce-feld', ...$verdict($changed && 0 === $exit && $hex($table, $copy) === $refBytes, "Feld $key geändert: alle anderen Schlüssel byte-gleich (SQL), neue Version; Zurückschreiben ergibt die Referenz", "Feld $key: Änderung oder Zurückschreiben weicht ab"));
+        } else {
+            $out('rsce-feld', '-', 'kein Feld auf oberster Ebene; Listenfelder siehe rsce-liste');
+        }
+
+        if (isset($lists[$type])) {
+            $key = $lists[$type];
+            $list = $got[$key];
+            $short = array_slice($list, 0, -1);
+            [$exit] = $update([$key => $short]);
+            $cut = 0 === $exit && $hex($table, $copy) === $bytes([...$ref, $key => array_slice($ref[$key], 0, -1)]);
+            [$exit] = $update([$key => $list]);
+            $out('rsce-liste', ...$verdict($cut && 0 === $exit && $hex($table, $copy) === $refBytes, 'Liste ganz ersetzt: letzten Eintrag entfernt (Bytes gleich Referenz ohne ihn), alle zurück (Bytes gleich Referenz)', 'Liste kürzen oder zurückschreiben weicht von der Referenz ab'));
+
+            if ('rsce_acli_nested' === $type) {
+                $inner = $list;
+                $inner[0]['punkte'] = array_slice($inner[0]['punkte'], 0, -1);
+                $expected = $ref;
+                $expected[$key][0]['punkte'] = array_slice($expected[$key][0]['punkte'], 0, -1);
+                [$exit] = $update([$key => $inner]);
+                $cut = 0 === $exit && $hex($table, $copy) === $bytes($expected);
+                [$exit] = $update([$key => $list]);
+                $out('rsce-liste-verschachtelt', ...$verdict($cut && 0 === $exit && $hex($table, $copy) === $refBytes, 'Liste in Liste: letzten Punkt der ersten Karte entfernt (Bytes gleich Referenz ohne ihn), zurück gleich Referenz', 'verschachtelte Liste weicht von der Referenz ab'));
+            }
+
+            $max = $schema[$key]['maxItems'] ?? null;
+
+            if (null === $max) {
+                $out('rsce-maxitems', '-', 'Liste ohne maxItems');
+            } else {
+                $scope = scope();
+                [$exit, $json] = $update([$key => array_pad($list, $max + 1, $list[0])]);
+                $out('rsce-maxitems', ...$verdict(2 === $exit && 'invalid_input' === ($json['code'] ?? null) && scope() === $scope, "maxItems $max: ".($max + 1).' Einträge abgelehnt (Exit 2), Daten unverändert (CHECKSUM TABLE)', "Exit $exit ".json_encode($json)));
+            }
+
+            $scope = scope();
+            $incomplete = $list;
+            array_pop($incomplete[0]);
+            [$exit, $json] = $update([$key => $incomplete]);
+            $out('rsce-eintrag-unvollstaendig', ...$verdict(2 === $exit && 'invalid_input' === ($json['code'] ?? null) && scope() === $scope, 'Eintrag ohne eines seiner Felder abgelehnt (Exit 2), Daten unverändert (CHECKSUM TABLE)', "Exit $exit ".json_encode($json)));
+        } else {
+            foreach (['rsce-liste', 'rsce-maxitems', 'rsce-eintrag-unvollstaendig'] as $operation) {
+                $out($operation, '-', 'keine Liste');
+            }
+        }
+
+        if (isset($dropping[$type])) {
+            [$change, $paths, $expect] = $dropping[$type];
+            $scope = scope();
+            [$exit, $json] = $update($change, true);
+            $sorted = $json['dropped'] ?? [];
+            sort($sorted);
+            sort($paths);
+            $out('rsce-dropped-probelauf', ...$verdict(0 === $exit && $sorted === $paths && scope() === $scope, '--dry-run nennt '.implode(', ', $paths).' unter dropped, Daten unverändert (CHECKSUM TABLE)', "Exit $exit ".json_encode($json['dropped'] ?? $json)));
+            [$exit, $json] = $update($change);
+            $sorted = $json['dropped'] ?? [];
+            sort($sorted);
+            $out('rsce-dropped', ...$verdict(0 === $exit && $sorted === $paths && $hex($table, $copy) === $bytes($expect($ref)), 'gespeichert ohne '.implode(', ', $paths).' (Bytes gleich Referenz ohne diese Schlüssel, SQL); dropped wie im Probelauf', "Exit $exit ".json_encode($json['dropped'] ?? $json)));
+        } else {
+            $out('rsce-dropped-probelauf', '-', 'kein dependsOn');
+            $out('rsce-dropped', '-', 'kein dependsOn');
+        }
+
+        // Weiter gesperrt: rohes rsce_data als Text und Typwechsel.
+        foreach (['update-rsce-data' => ['rsce_data' => '{}'], 'typwechsel' => ['type' => 'tl_content' === $table ? 'text' : 'html']] as $operation => $locked) {
+            $scope = scope();
+            [$exit, $json] = console(['agent:record:update', $table, (string) $copy, $admin], $locked);
+            $ok = 2 === $exit && 'invalid_input' === ($json['code'] ?? null) && scope() === $scope;
+            $out($operation, $ok ? 'gesperrt' : 'fehler', $ok ? 'Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); '.($json['error'] ?? '') : "Exit $exit ".json_encode($json));
+        }
+
+        [$exit, $json] = console(['agent:record:delete', $table, (string) $copy, $admin]);
+
+        if (0 !== $exit) {
+            $out('aufraeumen', 'fehler', "Kopie $copy bleibt stehen: ".json_encode($json));
+        }
+    }
+}
+
 function autoIncrement(string $table): string
 {
     return (string) (sql("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'")[0][0] ?? '');
@@ -1908,4 +2127,9 @@ if (null === $only || str_starts_with('tl_nc_gateway', $only)) {
 if (null === $only || str_starts_with('tl_nc_notification', $only)) {
     fwrite(STDERR, "$version tl_nc_notification Benachrichtigungen\n");
     ncMatrix();
+}
+
+if (null === $only || str_starts_with('rsce', $only)) {
+    fwrite(STDERR, "$version RockSolid Custom Elements\n");
+    rsceMatrix();
 }

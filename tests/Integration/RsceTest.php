@@ -437,6 +437,122 @@ class RsceTest extends IntegrationTestCase
     }
 
     /**
+     * R2: describe --type=rsce_* erklärt die Felder aus der RSCE-Konfiguration (Schema und Beispielobjekt im Format von
+     * record:get); die Schlüssel stimmen mit denen überein, die record:get am gespeicherten Element ausgibt.
+     */
+    public function testDescribeRsceTypes(): void
+    {
+        $types = [
+            ['tl_content', 'rsce_acli_simple', ['titel', 'text', 'link', 'linktext', 'ziel', 'neu']],
+            ['tl_content', 'rsce_acli_list', ['eintraege']],
+            ['tl_content', 'rsce_acli_nested', ['karten']],
+            ['tl_content', 'rsce_acli_media', ['bild', 'bilder', 'groesse', 'beschriftung']],
+            ['tl_content', 'rsce_acli_depends', ['modus', 'nur_b', 'zeigen', 'hinweis', 'zeilen']],
+            ['tl_module', 'rsce_acli_modul', ['links']],
+        ];
+        $described = [];
+
+        foreach ($types as [$table, $type, $keys]) {
+            [$exit, $json] = $this->console(['agent:describe', $table, '--type='.$type, '--operator=it-admin']);
+            $this->assertSame(0, $exit, $type.' '.json_encode($json));
+            $this->assertSame($type, $json['palette']);
+            $this->assertContains('rsce_data', $json['legends']['rsce_legend'], $type);
+            $field = $json['fields']['rsce_data'];
+            $described[$type] = $field['schema'];
+            $this->assertSame($keys, array_keys($field['schema']), $type);
+            $this->assertSame($keys, array_keys($field['example']), $type);
+
+            [$exit, $got] = $this->console(['agent:record:get', $table, (string) $this->element($table, $type), '--operator=it-admin']);
+            $this->assertSame(0, $exit);
+            $this->assertSame($keys, array_keys($got['record']['rsce_data']), $type.': same keys as record:get');
+
+            foreach ($field['schema'] as $name => $schema) {
+                if ('list' === $schema['input']) {
+                    $this->assertSame(array_keys($schema['fields']), array_keys($field['example'][$name][0]), "$type.$name");
+                    $this->assertSame(array_keys($schema['fields']), array_keys($got['record']['rsce_data'][$name][0]), "$type.$name: entry keys as record:get");
+                }
+            }
+        }
+
+        $simple = $described['rsce_acli_simple'];
+        $this->assertSame(['input' => 'text', 'mandatory' => true, 'maxlength' => 200, 'default' => 'Grüße & „Zitat“'], array_intersect_key($simple['titel'], array_flip(['input', 'mandatory', 'maxlength', 'default'])));
+        $this->assertSame(['_self' => 'Gleiches Fenster', '_blank' => 'Neues Fenster'], $simple['ziel']['options']);
+        $this->assertSame(['field' => 'link'], $simple['linktext']['dependsOn']);
+        $this->assertSame('bool', $simple['neu']['json']);
+
+        $list = $described['rsce_acli_list']['eintraege'];
+        $this->assertSame([3, 1], [$list['maxItems'], $list['minItems']]);
+        $this->assertStringContainsString('informational', $list['json']);
+        $this->assertTrue($list['fields']['text']['mandatory']);
+
+        $this->assertSame(['punkte'], array_keys(array_filter($described['rsce_acli_nested']['karten']['fields'], static fn (array $f): bool => 'list' === $f['input'])));
+        $this->assertSame(['text'], array_keys($described['rsce_acli_nested']['karten']['fields']['punkte']['fields']));
+
+        $media = $described['rsce_acli_media'];
+        $this->assertStringContainsString('UUID', $media['bild']['json']);
+        $this->assertStringStartsWith('list of', $media['bilder']['json']);
+        $this->assertTrue($media['bild']['filesOnly']);
+        $this->assertSame('list [width, height, mode]', $media['groesse']['json']);
+
+        $depends = $described['rsce_acli_depends'];
+        $this->assertSame(['field' => 'modus', 'value' => 'b'], $depends['nur_b']['dependsOn']);
+        $this->assertSame(['field' => 'zeigen'], $depends['hinweis']['dependsOn']);
+        $this->assertSame(['field' => '../modus', 'value' => 'b'], $depends['zeilen']['fields']['extra']['dependsOn']);
+
+        // Standardfelder der Konfiguration stehen in der Palette (headline, cssID), nicht im Schema.
+        [, $json] = $this->console(['agent:describe', 'tl_content', '--type=rsce_acli_simple', '--operator=it-admin']);
+        $this->assertArrayHasKey('headline', $json['fields']);
+        $this->assertArrayHasKey('cssID', $json['fields']);
+        $this->assertArrayNotHasKey('headline', $json['fields']['rsce_data']['schema']);
+
+        // Ein Contentelement-Typ ist für Module unbekannt (RSCE `types`), ebenso ein Typ ohne Konfiguration; Rechte wie im Backend.
+        foreach ([['tl_module', 'rsce_acli_list', 2], ['tl_content', 'rsce_acli_missing', 2]] as [$table, $type, $want]) {
+            [$exit, $json] = $this->console(['agent:describe', $table, '--type='.$type, '--operator=it-admin']);
+            $this->assertSame([$want, 'invalid_input'], [$exit, $json['code']], $type);
+        }
+
+        [$exit, $json] = $this->console(['agent:describe', 'tl_content', '--type=rsce_acli_list', '--operator=it-editor']);
+        $this->assertSame([3, 'denied'], [$exit, $json['code']]);
+    }
+
+    /**
+     * TAO-Typen (templates/tao, nicht im Repo): jeder Typ ist beschreibbar (Inhalt oder Modul), Listen in Listen,
+     * Bildgröße, Dateien und Mehrfachwerte tragen ein Schema.
+     */
+    public function testDescribeTaoTypes(): void
+    {
+        $dir = (string) getenv('ACLI_DDEV');
+        $files = glob($dir.'/templates/tao/*_config.php') ?: [];
+
+        if ([] === $files) {
+            $this->markTestSkipped('No TAO templates (templates/tao) in this instance.');
+        }
+
+        foreach ($files as $file) {
+            $type = basename($file, '_config.php');
+            $ok = [];
+
+            foreach (['tl_content', 'tl_module'] as $table) {
+                [$exit, $json] = $this->console(['agent:describe', $table, '--type='.$type, '--operator=it-admin']);
+
+                if (0 === $exit) {
+                    $ok[] = $table;
+                    $this->assertArrayHasKey('example', $json['fields']['rsce_data'], $type);
+                }
+            }
+
+            $this->assertNotSame([], $ok, $type.' must be describable for content or module');
+        }
+
+        [, $json] = $this->console(['agent:describe', 'tl_content', '--type=rsce_tao_team_boxes', '--operator=it-admin']);
+        $schema = $json['fields']['rsce_data']['schema'];
+        $this->assertSame('imageSize', $schema['size']['input']);
+        $this->assertSame('list', $schema['boxes']['fields']['socials']['input']);
+        $this->assertStringContainsString('UUID', $schema['boxes']['fields']['image']['json']);
+        $this->assertSame(array_keys($schema['boxes']['fields']['socials']['fields']), array_keys($json['fields']['rsce_data']['example']['boxes'][0]['socials'][0]));
+    }
+
+    /**
      * TAO-Typen (templates/tao, nicht im Repo, CI hat sie nicht): je Element im echten Backend anlegen
      * (be.py), dann get → ein Feld ändern → alle anderen Schlüssel byte-gleich; Zurückschreiben ergibt die Backend-Bytes.
      */

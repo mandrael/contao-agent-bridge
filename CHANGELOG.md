@@ -7,6 +7,15 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- R2 RockSolid Custom Elements, Erkundung und Abdeckung: `describe tl_content|tl_module --type=rsce_<name>` (Formularfelder im Code vorgesehen, ohne Testtyp ungeprüft) erklärt
+  Typen mit RSCE-Konfiguration (vorher „Unknown palette“): die Palette mit den Standardfeldern, die RSCE für den Typ baut
+  (`generatePalette`), und für `rsce_data` ein `schema` (Feldart, `json`-Format, Pflicht, Standard, Optionen, `dependsOn`,
+  Listen mit Unterfeldern, `maxItems`, `minItems` nur als Hinweis, Dateifelder mit Pfad oder UUID) samt `example` im Format von
+  `record:get`; Typ nur für die Tabellen, die die Konfiguration unter `types` nennt; Rechte wie im Backend (Typrecht, Feldrecht
+  `rsce_data`). Integrationstests für die sechs Testtypen und, wenn `templates/tao` in der Instanz liegt, für alle TAO-Typen. Matrix: die RSCE-Zeilen von „gesperrt“ auf das heutige Verhalten (`describe`, `rsce-lesen`, `rsce-bytes`,
+  `rsce-feld`, `rsce-liste`, `rsce-maxitems`, `rsce-eintrag-unvollstaendig`, `rsce-dropped`), Nachweis per SQL gegen die
+  Backend-Referenz; gesperrt bleiben rohes `rsce_data` als Text und der Typwechsel. Matrix 5.3: 1065 Zeilen, 5.7: 1058, ohne `fehler` und `offen`. SKILL (DE/EN) mit RSCE als Ablauf, README
+  und `docs/grenzen.md` nachgezogen.
 - R1 RockSolid Custom Elements, Lesen und Schreiben: `record:get` (auch `--palette` und `record:list`) gibt `rsce_data` eines
   `rsce_*`-Typs mit Konfiguration als Objekt aus (alle Felder der Konfiguration, ohne Wert `null`; Listen als Arrays, Dateien als
   `{uuid, path}`, Mehrfachwerte und Bildgröße als Arrays, Checkbox bool; Altschlüssel roh). `record:update` und `record:create`
