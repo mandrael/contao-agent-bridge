@@ -90,6 +90,19 @@ without `--operator` runs without a user context; with an operator the backend u
   instruction. Folders with content need `--recursive` (right f4); otherwise exit 2 or 3.
 - Never run file write commands in parallel; after every write check with `file:get`/`file:list` and `log:list --operator=…`.
 
+**Registrations (booking, only with `inspiredminds/contao-event-registration`).** `booking:list <event-id>` shows booked,
+waiting, free and `pending_advancement` (who moves up from the waiting list). Confirm and cancel through
+`record:update tl_event_registration <id>` with `{"confirmed":true}` or `{"cancelled":true}`; creating is not possible.
+*Every write result reports `mails_triggered` (sum of `mails_queued` and `mails_sent`).* Before any cancellation or
+confirmation run `--dry-run` first: if `mails_triggered` is above 0, a real participant would get a mail; clear that with
+the human first. The counter only sees mail through the Symfony Mailer; if the installation uses another delivery system
+(custom gateway, Notification Center Pro), 0 proves nothing: ask the human. After changing `reg_*` of an event and after
+deleting a registration read `booking:list`: `pending_advancement` above 0 means these registrations move up right away on
+the next save of a registration of the event, otherwise with the hourly cron job (upcoming events only); they get a mail only
+if `reg_waitingListAdvancementNotification` is `true`.
+Form data (personal data) only with `--with-data` and only when the task needs it. `record:get` and `record:list` return
+`form_data` without a switch; do not ask for `form_data` there unless the task needs it.
+
 ## Limits
 
 Blocked: `tl_user`, `tl_user_group` (read and write); not readable through the read commands: `tl_undo`, `tl_version`,

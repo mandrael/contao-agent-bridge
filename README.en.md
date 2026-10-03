@@ -60,11 +60,13 @@ without explicit instruction.
 | `agent:event:search [--calendar=<ids>] [--place=<text>] [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] [--published] [--with-content]` | Events by calendar, place (location or address) and period, recurring events resolved like on the website (read only) |
 | `agent:page:anchors <id\|alias>` | Anchors of a page (articles, content elements with CSS ID) with a ready link `{{link_url::<id>}}#<anchor>`, duplicate IDs reported (read only) |
 | `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=YYYY-MM-DD] [--search=] [--limit=50]` | System log, newest first, tokens in URLs and e-mail and IP addresses redacted (read only) |
+| `agent:booking:list <event-id> [--with-data] [--limit=100]` | Registrations of an event (only with `inspiredminds/contao-event-registration`): the extension's own numbers (booked, waiting, cancelled, free, full), deadlines, `pending_advancement` (who moves up from the waiting list on the next save of a registration or cron run, with mail); form data only with `--with-data`, the cancellation key `uuid` never (read only) |
 | `agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
 | `agent:skill [--lang=de\|en] [--format=text\|json]` | Agent guide (`SKILL.md`) of the installed version as plain text with a header line (bundle and Contao version); `--format=json` in the usual envelope; no path argument, read from the package directory (read only) |
 
 Positions: `--into` appends to the end of the children of `<pid>`, `--after` places behind, `--before` in front of the sibling.
-Tables without parent records (e.g. `tl_member`, `tl_theme`, `tl_form`) are created without a position option.
+Tables without parent records (e.g. `tl_member`, `tl_theme`, `tl_form`) are created without a position option; trees
+(`tl_page`, `tl_node`) without a position as a new root at the end, only where the backend offers “paste into root”.
 `--ptable` names the parent table for dynamic parents (`tl_content`: default `tl_article`, otherwise e.g. `tl_news`).
 `--if-match=<fingerprint>` (update, visibility, move, delete) aborts with a conflict if the record changed since it was
 read; every write response returns the fingerprint. Each write command runs in one transaction.
@@ -84,6 +86,13 @@ the installed version with `agent:skill`.
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).
+Write commands also report the mails the operation triggered, such as a waiting-list advancement notification (counts
+only): `mails_triggered` (total), of which `mails_queued` (handed to Messenger) and `mails_sent` (handed to the transport
+directly). They count attempts before sending; whether delivery succeeds is not shown. What matters is `mails_triggered > 0`.
+Only mail through the Symfony Mailer is seen (Notification Center 2 with the "mailer" gateway); custom gateways or
+transports without the event dispatcher are not. With `--dry-run` no mail sent through the Symfony Mailer goes out; for
+registrations (`tl_event_registration`) the dry run includes the `onsubmit_callback` and so shows the mail the real save
+would trigger.
 
 Example: `echo '{"headline":{"value":"New","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
 use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Service\MailCounter;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Input\StreamableInputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * JSON-Umschlag für alle Agentenbefehle: {"status":"ok",...} oder {"status":"error","code","error","fields"}.
@@ -17,6 +19,16 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 abstract class AbstractAgentCommand extends Command
 {
+    private MailCounter|null $mails = null;
+
+    private bool $writes = false;
+
+    #[Required]
+    public function setMailCounter(MailCounter $mails): void
+    {
+        $this->mails = $mails;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -24,6 +36,7 @@ abstract class AbstractAgentCommand extends Command
 
     protected function addWriteOptions(bool $dryRun = true, bool $ifMatch = true): static
     {
+        $this->writes = true;
         $this->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Operator label, mapped to a backend user by agent_bridge.operators');
 
         if ($dryRun) {
@@ -102,17 +115,25 @@ abstract class AbstractAgentCommand extends Command
 
     final protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // Schreibbefehle melden die ausgelösten Mails (auch bei Fehlern: sofort versendete holt kein Rollback zurück).
+        $mails = fn (): array => $this->writes ? $this->mails?->counts() ?? [] : [];
+
         // OUTPUT_RAW: JSON darf nicht als Konsolen-Markup (<info>…</info>) interpretiert werden.
         try {
-            $output->writeln(self::json(['status' => 'ok'] + $this->handle($input)), OutputInterface::OUTPUT_RAW);
+            // Im Probelauf geht keine Mail hinaus, auch nicht eingereiht (fail-closed ohne Zähler).
+            if ($this->writes && $input->hasOption('dry-run') && $input->getOption('dry-run')) {
+                ($this->mails ?? throw new \LogicException('The mail counter is missing; a dry run could send mails.'))->block();
+            }
+
+            $output->writeln(self::json(['status' => 'ok'] + $this->handle($input) + $mails()), OutputInterface::OUTPUT_RAW);
 
             return Command::SUCCESS;
         } catch (AgentException $e) {
-            $output->writeln(self::json(['status' => 'error', 'code' => $e->errorCode, 'error' => $e->getMessage(), 'fields' => (object) $e->fields]), OutputInterface::OUTPUT_RAW);
+            $output->writeln(self::json(['status' => 'error', 'code' => $e->errorCode, 'error' => $e->getMessage(), 'fields' => (object) $e->fields] + $mails()), OutputInterface::OUTPUT_RAW);
 
             return $e->exitCode();
         } catch (\Throwable $e) {
-            $output->writeln(self::json(['status' => 'error', 'code' => 'internal', 'error' => $e::class.': '.$e->getMessage(), 'fields' => (object) []]), OutputInterface::OUTPUT_RAW);
+            $output->writeln(self::json(['status' => 'error', 'code' => 'internal', 'error' => $e::class.': '.$e->getMessage(), 'fields' => (object) []] + $mails()), OutputInterface::OUTPUT_RAW);
 
             return Command::FAILURE;
         }

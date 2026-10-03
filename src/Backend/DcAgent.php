@@ -17,10 +17,19 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * DC_Table mit Kontrollpunkten für Agenten. Der Speicherweg selbst bleibt der des Backends; geprüft wird nur
- * vor submit(), damit bei Ablehnung und Probelauf weder UPDATE noch onsubmit_callback noch Cache-Invalidierung laufen.
+ * vor submit(), damit bei Ablehnung und Probelauf weder UPDATE noch onsubmit_callback noch Cache-Invalidierung laufen
+ * (Ausnahme: FULL_DRY_RUN_TABLES).
  */
 class DcAgent extends DC_Table
 {
+    /**
+     * Tabellen, deren onsubmit_callback Folgen hat, die der Probelauf zeigen muss (Warteliste: Nachrücken mit Mail).
+     * Hier läuft submit() im Probelauf vollständig; die Transaktion wird danach zurückgerollt, Mails verwirft der
+     * MailCounter. ponytail: nur diese Tabelle; weitere Tabellen mit folgenreichem onsubmit bei Bedarf hier ergänzen.
+     * Nebenwirkung: Cache-Tags dieser Datensätze werden auch im Probelauf invalidiert (nur ein Cache-Fehltreffer).
+     */
+    public const FULL_DRY_RUN_TABLES = ['tl_event_registration'];
+
     /** @var list<string> Felder, die der Aufrufer schreiben will */
     public array $requestedFields = [];
 
@@ -52,6 +61,14 @@ class DcAgent extends DC_Table
     public function setActiveRecord(array $row): void
     {
         $this->objActiveRecord = (object) $row;
+    }
+
+    /**
+     * Wie die Schaltfläche „Einfügen in die Wurzel“ im Baum (rootPaste nach den onload_callbacks).
+     */
+    public function canPasteIntoRoot(): bool
+    {
+        return (bool) $this->rootPaste;
     }
 
     /**
@@ -133,7 +150,9 @@ class DcAgent extends DC_Table
                 $this->pendingValues = $this->arrSubmit;
                 $this->denyAccessUnlessGranted(ContaoCorePermissions::DC_PREFIX.$this->strTable, new UpdateAction($this->strTable, $this->getCurrentRecord(), $this->arrSubmit));
 
-                throw new DryRunStop();
+                if (!\in_array($this->strTable, self::FULL_DRY_RUN_TABLES, true)) {
+                    throw new DryRunStop();
+                }
             }
         }
 
@@ -141,6 +160,11 @@ class DcAgent extends DC_Table
 
         // noReload setzen Widget-Fehler und Ausnahmen im onbeforesubmit_callback; dann wurde nichts gespeichert.
         $this->submitted = !$this->noReload;
+
+        // Vollständiger Probelauf: UPDATE und onsubmit_callback sind gelaufen; der Aufrufer rollt zurück.
+        if ($this->dryRun && $this->submitted) {
+            throw new DryRunStop();
+        }
     }
 
     /**

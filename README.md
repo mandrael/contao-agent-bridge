@@ -60,11 +60,13 @@ ohne ausdrücklichen Auftrag.
 | `agent:event:search [--calendar=<ids>] [--place=<text>] [--from=JJJJ-MM-TT] [--to=JJJJ-MM-TT] [--published] [--with-content]` | Veranstaltungen nach Kalender, Ort (Ort oder Adresse) und Zeitraum, wiederkehrende Termine aufgelöst wie im Frontend (nur lesend) |
 | `agent:page:anchors <id\|alias>` | Sprungmarken einer Seite (Artikel, Inhaltselemente mit CSS-ID) mit fertigem Link `{{link_url::<id>}}#<anker>`, doppelte IDs gemeldet (nur lesend) |
 | `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=JJJJ-MM-TT] [--search=] [--limit=50]` | Systemprotokoll, neueste zuerst, Tokens in URLs sowie E-Mail- und IP-Adressen geschwärzt (nur lesend) |
+| `agent:booking:list <termin-id> [--with-data] [--limit=100]` | Anmeldungen eines Termins (nur mit `inspiredminds/contao-event-registration`): Zahlen der Erweiterung (belegt, wartend, storniert, frei, voll), Fristen, `pending_advancement` (wer beim nächsten Speichern einer Anmeldung oder Cronlauf von der Warteliste nachrückt, mit Mail); Formulardaten nur mit `--with-data`, der Storno-Schlüssel `uuid` nie (nur lesend) |
 | `agent:inventory` | Bausteine der Installation als JSON: Inhaltselemente, Module, Formularfelder, Backend-Module, Seitentypen, Hooks, DCA aller Tabellen mit Callbacks (nur lesend) |
 | `agent:skill [--lang=de\|en] [--format=text\|json]` | Anleitung für Agenten (`SKILL.md`) der installierten Version als Klartext mit Kopfzeile (Bundle- und Contao-Version); `--format=json` im üblichen Umschlag; ohne Pfad-Argument, aus dem Paketverzeichnis (nur lesend) |
 
 Positionen: `--into` hängt ans Ende der Kinder von `<pid>` an, `--after` setzt hinter, `--before` vor das Geschwister.
-Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`, `tl_form`) legen ohne Positionsangabe an.
+Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`, `tl_form`) legen ohne Positionsangabe an; Bäume (`tl_page`,
+`tl_node`) ohne Position als neue Wurzel am Ende, nur wo das Backend „Einfügen in die Wurzel“ anbietet.
 `--ptable` nennt die Elterntabelle bei dynamischen Eltern (`tl_content`: Standard `tl_article`, sonst z. B. `tl_news`).
 `--if-match=<fingerprint>` (update, visibility, move, delete) bricht mit Konflikt ab, wenn der Datensatz seit dem
 Lesen geändert wurde; den Fingerabdruck liefert jede Schreibantwort. Schreibbefehle laufen je Aufruf in einer Transaktion.
@@ -84,6 +86,13 @@ zur Version passende Anleitung mit `agent:skill`.
 
 Antwort immer JSON in einer Zeile: `{"status":"ok",...}` oder `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit-Codes: 0 ok, 1 intern, 2 Eingabe oder Validierung, 3 verweigert, 4 Konflikt (wiederholen).
+Schreibbefehle melden zusätzlich die Mails, die der Vorgang ausgelöst hat, etwa eine Nachrück-Benachrichtigung der
+Warteliste (nur Anzahlen): `mails_triggered` (Summe), davon `mails_queued` (an den Messenger übergeben) und `mails_sent`
+(direkt an den Transport übergeben). Gezählt werden Versuche vor dem Versand; ob die Zustellung gelingt, zeigt die Zahl nicht.
+Maßgeblich ist `mails_triggered > 0`. Erfasst wird nur, was über den Symfony Mailer läuft (Notification Center 2 mit dem
+Gateway „mailer“); eigene Gateways oder Transporte ohne Event-Dispatcher sieht der Zähler nicht. Mit `--dry-run` geht keine
+über den Symfony Mailer versandte Mail hinaus; für Anmeldungen (`tl_event_registration`) läuft der Probelauf samt
+`onsubmit_callback` und zeigt so die Mail, die das echte Speichern auslösen würde.
 
 Beispiel: `echo '{"headline":{"value":"Neu","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 

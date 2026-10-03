@@ -90,6 +90,20 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - Abdeckungsmatrix mit unabhängigen Nachweisen: lesbare Felder laut DCA, Rohspalten und virtuelle Felder der Kopie,
   Sollwerte beim Ein- und Ausblenden, unveränderter Datenbestand nach jedem Fehlschlag; `grenze` und `verweigert` nur
   mit Beleg (Pflichtfeld im Original leer bzw. Rechte des Redakteurs).
+- B1 Booking (`inspiredminds/contao-event-registration`): `agent:booking:list <termin-id> [--with-data] [--limit=]` mit den
+  Zahlen der Erweiterung (belegt, wartend, storniert, frei, voll, Anmeldung möglich, Fristen; Haupttermin bei changelanguage)
+  und `pending_advancement` (die Anmeldungen, die der `WaitingListChecker` beim jetzigen Stand nachrücken ließe, sofort beim
+  Speichern einer Anmeldung oder beim stündlichen Cronjob) und `reg_waitingListAdvancementNotification` (gesetzt ja/nein);
+  Zeilen ohne `uuid`, Formulardaten nur mit `--with-data`. In jeder Ausgabe von `form_data` (`booking:list --with-data`,
+  `record:get/list`, Schreibantworten) entfallen die Schlüssel `event_registration_uuid(s)`, und jeder Wert mit der uuid einer
+  Anmeldung (Storno-Schlüssel) wird geschwärzt (`RecordReader::redactFormData()`).
+  Registriert nur, wenn die Erweiterung installiert ist (`suggest`, für PHPStan/CI in `require-dev`).
+- Schreibantworten (auch Fehler) melden `mails_triggered`, `mails_queued` und `mails_sent` (Listener auf Symfony-Mailer
+  `MessageEvent`, nur Anzahlen; ausgelöste Versuche vor dem Versand, nicht der Zustellerfolg). Im Probelauf verwirft der Listener jede Mail, eingereiht oder sofort; für `tl_event_registration` führt
+  `--dry-run` das Speichern samt `onsubmit_callback` aus und rollt danach zurück, meldet also die Nachrück-Mail eines Stornos.
+- `agent:describe` kennzeichnet `readonly`- und `disabled`-Felder (`writable: false`).
+- `record:create` legt in Bäumen (`tl_node`, `tl_page`) ohne Position eine Wurzel am Ende an, nur wo das Backend „Einfügen in
+  die Wurzel“ anbietet (`rootPaste` nach den onload_callbacks); sonst Exit 3. `record:move` in die Wurzel prüft dasselbe.
 
 ### Geändert
 - Name vor der ersten Version festgelegt: Paket `mandrael/contao-agent-bridge` („Agent Bridge for Contao“), Namespace
@@ -97,6 +111,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   Browserkennung im Protokoll `contao-agent-bridge/<etikett>`.
 
 ### Behoben
+- Picker-Widgets von Erweiterungen mit `eval.fieldType` (z. B. `nodePicker` aus `terminal42/contao-node`) nehmen eine
+  JSON-Liste (vorher Exit 1, TypeError im Widget); `describe` nennt dafür „list of IDs“.
+- Schreibbefehle laden wie das Backend die Sprachdatei der Tabelle vor der DCA (in Contao 5.3 fehlten sonst Labels:
+  PHP-Warnungen auf stderr, z. B. `tl_content.editalias`, Labels in `tl_nc_message`).
 - `record:create` prüft ausgelassene Pflichtfelder (auch Verweise mit 0) wie das Backend-Formular.
 - Zeilen-Assistent (Contao 5.7, z. B. Beschreibungsliste) behält beim Schreiben seine Zeilen.
 - `agent:undo` invalidiert die Cache-Tags der wiederhergestellten Datensätze über Contao (Sitemap, 5.7-Backend-Suche).

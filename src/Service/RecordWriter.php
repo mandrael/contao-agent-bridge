@@ -39,7 +39,8 @@ class RecordWriter
     // Struktur ändert sich nur über create/move, nie über update.
     private const BLOCKED_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 
-    // Baum- und Auswahl-Widgets erwarten mehrere Werte kommagetrennt, nicht als Array.
+    // Baum- und Auswahl-Widgets erwarten mehrere Werte kommagetrennt, nicht als Array; ebenso Picker von Erweiterungen,
+    // die wie diese eval.fieldType tragen (z. B. nodePicker aus terminal42/contao-node).
     private const LIST_AS_STRING_WIDGETS = ['fileTree', 'pageTree', 'picker'];
 
     public function __construct(
@@ -108,7 +109,7 @@ class RecordWriter
 
         $query = array_filter(['act' => 'create', 'mode' => $mode, 'pid' => $pid], static fn ($value) => null !== $value);
 
-        return $this->inBackend($operator, $table, $ptable, $parentId, $query, function (Request $request) use ($table, $values, $dryRun, $operator, $ptable): array {
+        return $this->inBackend($operator, $table, $ptable, $parentId, $query, function (Request $request) use ($table, $values, $dryRun, $operator, $ptable, $position, $mode, $parentId): array {
             // Das Backend lädt die DCA für das Bearbeiten neu (zweiter Request). onload_callbacks des Anlegens, die die
             // DCA ohne Datensatz-ID umbauen (z. B. tl_faq ohne Metafelder), dürfen die Bearbeitung nicht prägen.
             // ponytail: Kopie nur dieser Tabelle; per PHP-Referenz geteilte Felder anderer Tabellen bleiben verändert
@@ -117,6 +118,7 @@ class RecordWriter
 
             $dc = new DcAgent($table);
             $this->assertParentTable($dc, $ptable);
+            $this->assertRootAllowed($dc, $table, $position, $mode, $parentId);
 
             try {
                 $dc->create($this->selectorValues($table, $values));
@@ -168,11 +170,12 @@ class RecordWriter
             throw new AgentException('invalid_input', 'A record cannot be moved relative to itself.');
         }
 
-        return $this->inBackend($operator, $table, $ptable, $parentId, ['act' => 'cut', 'id' => $id, 'mode' => $mode, 'pid' => $pid], function () use ($table, $id, $operator, $before, $ifMatch, $ptable): array {
+        return $this->inBackend($operator, $table, $ptable, $parentId, ['act' => 'cut', 'id' => $id, 'mode' => $mode, 'pid' => $pid], function () use ($table, $id, $operator, $before, $ifMatch, $ptable, $position, $mode, $parentId): array {
             $this->assertFingerprint($table, $id, $ifMatch);
 
             $dc = new DcAgent($table);
             $this->assertParentTable($dc, $ptable);
+            $this->assertRootAllowed($dc, $table, $position, $mode, $parentId);
 
             // cut() kehrt ohne Leserecht still zurück; die Prüfung vorab macht daraus eine Verweigerung.
             $dc->getCurrentRecord();
@@ -318,8 +321,10 @@ class RecordWriter
 
         $request = $this->backend->enter($operator, $query);
 
-        Controller::loadDataContainer($table);
+        // Wie Backend::getBackendModule(): Sprachdatei der Tabelle vor der DCA, sonst fehlen Labels (Warnungen in 5.3).
         System::loadLanguageFile('default');
+        System::loadLanguageFile($table);
+        Controller::loadDataContainer($table);
 
         if (DC_Table::class !== ($GLOBALS['TL_DCA'][$table]['config']['dataContainer'] ?? null)) {
             throw new AgentException('invalid_input', \sprintf('Table "%s" is not edited with DC_Table.', $table));
@@ -396,6 +401,29 @@ class RecordWriter
     {
         if (null !== $ptable && $dc->parentTable !== $ptable) {
             throw new AgentException('invalid_input', \sprintf('Parent table "%s" does not fit the backend module (expected "%s").', $ptable, $dc->parentTable));
+        }
+    }
+
+    /**
+     * Wurzelebene eines Baums (z. B. tl_node, tl_page) anlegen oder dorthin verschieben nur, wo das Backend „Einfügen in
+     * die Wurzel“ anbietet (rootPaste, nach den onload_callbacks); ohne Position nur bei Bäumen, sonst bleibt eine Position Pflicht.
+     *
+     * @param array{into?: int, after?: int, before?: int} $position
+     */
+    private function assertRootAllowed(DcAgent $dc, string $table, array $position, int|null $mode, int $parentId): void
+    {
+        if (null === $mode || 0 !== $parentId) {
+            return;
+        }
+
+        $tree = DataContainer::MODE_TREE === (int) ($GLOBALS['TL_DCA'][$table]['list']['sorting']['mode'] ?? 0);
+
+        if ([] === $position && !$tree) {
+            throw new AgentException('invalid_input', 'Exactly one of --into, --after or --before is required.');
+        }
+
+        if ($tree && !$dc->canPasteIntoRoot()) {
+            throw new AgentException('denied', \sprintf('The backend user may not place records at the root of "%s".', $table));
         }
     }
 
@@ -517,6 +545,13 @@ class RecordWriter
             return [null, null, $ptable, 0];
         }
 
+        // Ohne Position: Wurzelebene (ans Ende); ob die Tabelle ein Baum ist und Wurzeln erlaubt, prüft create() mit DCA.
+        if ([] === $position && !$hasPtable && $hasSorting) {
+            $last = $this->connection->fetchOne("SELECT id FROM $quoted WHERE pid = 0 ORDER BY sorting DESC, id DESC LIMIT 1");
+
+            return false === $last ? [DataContainer::PASTE_INTO, 0, $ptable, 0] : [DataContainer::PASTE_AFTER, (int) $last, $ptable, 0];
+        }
+
         if (1 !== \count($position)) {
             throw new AgentException('invalid_input', 'Exactly one of --into, --after or --before is required.');
         }
@@ -613,7 +648,7 @@ class RecordWriter
                 $value = $this->files->fileTreeValue((string) $field, $value, (bool) ($config['eval']['multiple'] ?? false));
             }
 
-            if (\is_array($value) && \in_array($config['inputType'] ?? null, self::LIST_AS_STRING_WIDGETS, true)) {
+            if (\is_array($value) && (\in_array($config['inputType'] ?? null, self::LIST_AS_STRING_WIDGETS, true) || isset($config['eval']['fieldType']))) {
                 $value = implode(',', $value);
             }
 

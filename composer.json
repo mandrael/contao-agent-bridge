@@ -21,7 +21,11 @@
     "require-dev": {
         "contao/manager-plugin": "^2.0",
         "phpunit/phpunit": "^10.5 || ^11.5 || ^12.4",
-        "phpstan/phpstan": "^2.0"
+        "phpstan/phpstan": "^2.0",
+        "inspiredminds/contao-event-registration": "^2.3.3"
+    },
+    "suggest": {
+        "inspiredminds/contao-event-registration": "Enables agent:booking:list (registrations, counts and pending waiting-list advancement per event)"
     },
     "autoload": {
         "psr-4": {

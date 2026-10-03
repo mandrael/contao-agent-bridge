@@ -9,6 +9,7 @@ use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\DC_Table;
 use Contao\StringUtil;
 use Contao\Validator;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Types\BinaryType;
@@ -30,6 +31,11 @@ class RecordReader
     private const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard', 'rowWizard'];
 
     private const STRUCTURE_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
+
+    // Die uuid einer Anmeldung (inspiredminds/contao-event-registration) ist der Schlüssel der Bestätigungs- und
+    // Storno-Links. Hat ein Formular zugleich reg_form und ein Feld vom Typ event_registration, schreibt die Erweiterung
+    // sie unter diesen Schlüsseln in form_data (EventRegistrationFormListener.php:79,88; MultipleEventRegistrationFormListener.php:93,102).
+    private const REGISTRATION_UUID_KEYS = ['event_registration_uuid', 'event_registration_uuids'];
 
     // ponytail: feste Übersicht statt DCA-Labelkonfiguration; --fields wählt beliebige Spalten.
     private const LIST_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'type', 'title', 'name', 'headline', 'alias', 'invisible', 'published', 'tstamp'];
@@ -240,6 +246,10 @@ class RecordReader
      */
     public function decodeField(string $table, string $field, mixed $value): mixed
     {
+        if ('tl_event_registration' === $table && 'form_data' === $field && \is_string($value)) {
+            $value = $this->redactFormData($value);
+        }
+
         $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [];
         $eval = $config['eval'] ?? [];
         $inputType = $config['inputType'] ?? null;
@@ -276,6 +286,95 @@ class RecordReader
         }
 
         return $value;
+    }
+
+    /**
+     * Formulardaten einer Anmeldung ohne Storno-Schlüssel: die Schlüssel event_registration_uuid(s) entfallen, jeder Wert,
+     * der die uuid einer Anmeldung enthält, wird geschwärzt (fail-closed, auch unter anderem Namen oder verschachtelt).
+     */
+    public function redactFormData(string $formData): string
+    {
+        $data = json_decode($formData, true);
+
+        if (!\is_array($data)) {
+            return $this->redactValues([$formData])[0];
+        }
+
+        return (string) json_encode($this->redactValues(array_diff_key($data, array_flip(self::REGISTRATION_UUID_KEYS))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Prüft jeden Schlüssel und Text nach JSON-, URL- und HTML-Dekodierung, mit und ohne Bindestriche; ein Treffer
+     * schwärzt den ganzen Wert (ein Teil ersetzen ließe kodierte Reste stehen).
+     *
+     * @param array<mixed> $data
+     *
+     * @return array<mixed>
+     */
+    private function redactValues(array $data): array
+    {
+        $candidates = [];
+        array_walk_recursive($data, static function (mixed $value) use (&$candidates): void {
+            if (\is_string($value)) {
+                $candidates[] = $value;
+            }
+        });
+        $candidates = [...$candidates, ...array_map('strval', array_keys($data))];
+        $found = [];
+
+        foreach ($candidates as $text) {
+            foreach (self::uuidsIn($text) as $uuid) {
+                $found[$uuid] = true;
+            }
+        }
+
+        if ([] === $found) {
+            return $data;
+        }
+
+        $known = array_map('strtolower', array_map('strval', $this->connection->fetchFirstColumn(
+            'SELECT uuid FROM tl_event_registration WHERE uuid IN (?)',
+            [array_keys($found)],
+            [ArrayParameterType::STRING],
+        )));
+
+        if ([] === $known) {
+            return $data;
+        }
+
+        $walk = static function (array $values) use (&$walk, $known): array {
+            $result = [];
+
+            foreach ($values as $key => $value) {
+                if (array_intersect(self::uuidsIn((string) $key), $known)) {
+                    $key = '[redacted]';
+                }
+
+                $result[$key] = \is_array($value) ? $walk($value) : (\is_string($value) && array_intersect(self::uuidsIn($value), $known) ? '[redacted]' : $value);
+            }
+
+            return $result;
+        };
+
+        return $walk($data);
+    }
+
+    /**
+     * @return list<string> UUIDs in kanonischer Form (klein, mit Bindestrichen)
+     */
+    private static function uuidsIn(string $text): array
+    {
+        $plain = strtolower(html_entity_decode(rawurldecode(rawurldecode($text)), ENT_QUOTES | ENT_HTML5));
+        $plain = preg_replace('/[^0-9a-f]/', '', $plain) ?? '';
+        $uuids = [];
+
+        // Jede 32-stellige Hex-Folge in der um Trennzeichen bereinigten Fassung (fängt auch fehlende oder kodierte Bindestriche).
+        for ($i = 0, $n = \strlen($plain) - 31; $i < $n; ++$i) {
+            $hex = substr($plain, $i, 32);
+            $uuids[] = substr($hex, 0, 8).'-'.substr($hex, 8, 4).'-'.substr($hex, 12, 4).'-'.substr($hex, 16, 4).'-'.substr($hex, 20);
+        }
+
+        return array_values(array_unique($uuids));
     }
 
     private static function uuid(mixed $value): mixed

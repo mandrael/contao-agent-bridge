@@ -19,6 +19,8 @@ services:
             - '../src/Backend/DcFolderAgent.php'
             - '../src/Backend/DryRunStop.php'
             - '../src/Backend/AgentUpload.php'
+            # Nur mit inspiredminds/contao-event-registration, siehe MandraelContaoAgentBridgeExtension
+            - '../src/Command/BookingListCommand.php'
 
     Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext:
         arguments:

@@ -90,6 +90,19 @@ und IP-Adressen geschwärzt). Frontend prüfen: Seite abrufen; Contao invalidier
   ausdrückliche Anweisung. Ordner mit Inhalt brauchen `--recursive` (Recht f4); sonst Exit 2 bzw. 3.
 - Schreibbefehle für Dateien nie parallel; nach jedem Schreiben `file:get`/`file:list` und `log:list --operator=…` zur Kontrolle.
 
+**Anmeldungen (Booking, nur mit `inspiredminds/contao-event-registration`).** `booking:list <termin-id>` zeigt belegt, wartend,
+frei und `pending_advancement` (wer von der Warteliste nachrückt). Bestätigen und Stornieren über
+`record:update tl_event_registration <id>` mit `{"confirmed":true}` bzw. `{"cancelled":true}`; Anlegen geht nicht.
+*Jede Schreibantwort nennt `mails_triggered` (Summe aus `mails_queued` und `mails_sent`).* Vor jedem Storno und jeder
+Bestätigung erst `--dry-run`: ist `mails_triggered` größer 0, bekäme ein echter Teilnehmer eine Mail; das vorher mit dem
+Menschen klären. Der Zähler sieht nur Mails über den Symfony Mailer; nutzt die Installation ein anderes Versandsystem
+(eigenes Gateway, Notification Center Pro), ist 0 kein Beleg: dann den Menschen fragen. Nach Änderungen an `reg_*` eines
+Termins und nach dem Löschen einer Anmeldung `booking:list` lesen: `pending_advancement` größer 0 heißt, diese Anmeldungen
+rücken beim nächsten Speichern einer Anmeldung des Termins sofort nach, sonst beim stündlichen Cronjob (nur bei anstehenden
+Terminen); eine Mail bekommen sie nur, wenn `reg_waitingListAdvancementNotification` `true` ist.
+Formulardaten (Personendaten) nur mit `--with-data` und nur, wenn die Aufgabe sie braucht. `record:get` und `record:list`
+geben `form_data` ohne Schalter aus; dort nicht nach `form_data` fragen, wenn die Aufgabe es nicht braucht.
+
 ## Grenzen
 
 Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,

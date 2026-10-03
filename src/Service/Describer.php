@@ -277,7 +277,10 @@ class Describer
             'default' => (is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default) ? $default : null,
             'options' => 'bool' === $json ? null : $this->options($table, $field, $config, $dc),
             'subpalettes' => $this->subpalettes($table, $field),
-            'writable' => 'password' === ($config['inputType'] ?? null) ? false : null,
+            // Contao speichert readonly- und disabled-Felder nicht (Widget::submitInput); record:update meldet not_in_palette.
+            'readonly' => ($eval['readonly'] ?? false) ? true : null,
+            'disabled' => ($eval['disabled'] ?? false) ? true : null,
+            'writable' => 'password' === ($config['inputType'] ?? null) || ($eval['readonly'] ?? false) || ($eval['disabled'] ?? false) ? false : null,
         ], static fn ($value) => null !== $value && [] !== $value);
     }
 
@@ -374,7 +377,7 @@ class Describer
             'moduleWizard' === $input => 'list of {mod, col, enable}',
             'sectionWizard' === $input => 'list of {title, id, template, position}',
             'metaWizard' === $input => 'object per language {'.implode(', ', array_keys($eval['metaFields'] ?? [])).'}',
-            \in_array($input, ['fileTree', 'pageTree', 'picker'], true) => $multiple ? 'list of '.('fileTree' === $input ? 'UUIDs' : 'IDs') : ('fileTree' === $input ? 'UUID string' : 'ID'),
+            \in_array($input, ['fileTree', 'pageTree', 'picker'], true) || isset($eval['fieldType']) => $multiple ? 'list of '.('fileTree' === $input ? 'UUIDs' : 'IDs') : ('fileTree' === $input ? 'UUID string' : 'ID'),
             'listWizard' === $input => 'list of strings',
             $multiple && 'text' !== $input => 'list of option values',
             $multiple => 'list of '.($eval['size'] ?? 2).' strings',
