@@ -131,8 +131,10 @@ wartend, frei und `pending_advancement` (wer von der Warteliste nachrückt). Anm
   aktive Nachricht, ohne Sprache, Fallback oder Gateway, Sprache ohne Empfänger, Typ passt nicht, hängender Verweis.
 - *Fallback-Sprache:* `fallback: true` nimmt der bisherigen Fallback-Sprache den Fallback ohne Version; die Antwort nennt sie
   unter `side_effects`. Dem Menschen melden.
-- *Löschen:* eine verwendete Benachrichtigung endet mit Exit 4 (Anzahl je Tabelle); nur nach Rückfrage mit `--force`, Undo mit
-  `agent:undo <undo_id>`. Gateways (`tl_nc_gateway`) nur lesen. Senden oder Vorschau gibt es nicht.
+- *Löschen nur nach `agent:nc:show <id>`:* so steht fest, wer die Benachrichtigung verwendet. Eine verwendete endet mit Exit 4
+  (Anzahl je Tabelle, auch mit `--dry-run`); `--force` nur nach Rückfrage beim Menschen (die Verweise bleiben hängen, `nc:check`
+  meldet sie), Undo mit `agent:undo <undo_id>`. Gateways (`tl_nc_gateway`) nur lesen (Exit 3). Es gibt keinen Versand und keine
+  Vorschau: Texte und Tokens prüft nur `nc:check`; ein Test mit echter Mail ist Sache des Menschen.
 
 ### RockSolid Custom Elements (Typen `rsce_*`)
 - *Lesen ja, Schreiben gesperrt:* `record:get` zeigt `rsce_data` als JSON-Text. `rsce_data`, `rsce_field_*`, ein Typwechsel auf,

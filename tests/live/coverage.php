@@ -662,6 +662,10 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         [$status, $evidence] = ['grenze', 'Beispiel ungültig, Contao lehnt schon das Original ab (Pflichtfeld leer): '.implode(', ', array_keys($errors))];
     } elseif (null !== $dead) {
         [$status, $evidence] = ['grenze', $dead];
+    } elseif (2 === $exit && 'invalid_input' === ($json['code'] ?? null) && str_starts_with($type, 'rsce_') && str_contains((string) ($json['error'] ?? ''), 'RockSolid Custom Elements')) {
+        // RSCE-Elemente: Anlegen sperrt die Bridge bis R1 (Datenverlust: rsce_data würde leer gespeichert). Keine Zeile angelegt und
+        // Daten unverändert sind oben geprüft (MAX(id), CHECKSUM TABLE); Lesen (get) war ok.
+        [$status, $evidence] = ['gesperrt', 'RSCE-Sperre bis R1: Exit 2 invalid_input, keine Zeile angelegt, Daten unverändert (CHECKSUM TABLE); '.($json['error'] ?? '')];
     } elseif (3 === $exit && true === ($dcaTable['config']['closed'] ?? false)) {
         // Tabelle mit config.closed (Anmeldungen der Booking-Erweiterung): das Backend bietet kein Anlegen an; keine Zeile entstanden (oben geprüft).
         [$status, $evidence] = ['gesperrt', 'DCA config.closed=true (Inventar), Exit 3, keine Zeile angelegt, Daten unverändert; Anmeldungen entstehen im Frontend-Formular'];
@@ -694,6 +698,14 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     }
 
     row($table, $type, 'create', $role, $status, 0 === $exit ? 'id '.$json['id'].', Version '.$json['version'] : $evidence);
+
+    // RSCE: auch ein Probelauf-Update mit rsce_data endet vor jeder Wirkung mit Exit 2 (Schreiben bis R1 gesperrt).
+    if ('gesperrt' === $status && str_starts_with($type, 'rsce_') && 'it-admin' === $role) {
+        $before = scope();
+        [$probeExit, $probe] = console(['agent:record:update', $table, (string) $id, '--dry-run', $operator], ['rsce_data' => '{}']);
+        $locked = 2 === $probeExit && 'invalid_input' === ($probe['code'] ?? null) && scope() === $before;
+        row($table, $type, 'update-rsce-data', $role, $locked ? 'gesperrt' : 'fehler', $locked ? 'Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); '.($probe['error'] ?? '') : "Exit $probeExit ".json_encode($probe));
+    }
 
     if (0 !== $exit) {
         return;
@@ -883,7 +895,8 @@ if ($bookingEvent > 0) {
     $samples[] = ['tl_calendar', 'reg_* (Booking Test)', (int) sql("SELECT pid FROM tl_calendar_events WHERE id = $bookingEvent")[0][0]];
     $samples[] = ['tl_event_registration', '-', (int) sql("SELECT MIN(id) FROM tl_event_registration WHERE pid = $bookingEvent")[0][0]];
 
-    foreach (['tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language'] as $table) {
+    // tl_nc_gateway ist seit N1 schreibgeschützt: eigene Zeilen in gatewayMatrix(), kein Lebenszyklus.
+    foreach (['tl_nc_notification', 'tl_nc_message', 'tl_nc_language'] as $table) {
         $samples[] = [$table, '-', (int) sql("SELECT MIN(id) FROM $table")[0][0]];
     }
 }
@@ -1585,7 +1598,7 @@ function bookingMatrix(): void
 
     // Redakteur und Benutzer ohne Rechte: Ändern verweigert mit Beleg aus den Rechten, Zustand unverändert.
     foreach (['it-editor' => 'h.lewis', 'it-norights' => 'agent-norights'] as $role => $user) {
-        foreach ([[$T, $first, ['confirmed' => true]], ['tl_nc_gateway', 1, ['title' => 'x']]] as [$table, $id, $values]) {
+        foreach ([[$T, $first, ['confirmed' => true]]] as [$table, $id, $values]) {
             $before = md5(serialize(sql("CHECKSUM TABLE $table")));
             $proof = tableDenied($user, $table, 'update');
             [$exit, $json] = console(['agent:record:update', $table, (string) $id, '--operator='.$role], $values);
@@ -1641,4 +1654,258 @@ function bookingMatrix(): void
 if (null === $only || str_starts_with('tl_event_registration', $only)) {
     fwrite(STDERR, "$version tl_event_registration Booking\n");
     bookingMatrix();
+}
+
+/*
+ * Notification Center (N2): tl_nc_gateway ist seit N1 für Agenten schreibgeschützt (lesbar); agent:nc:show/nc:check mit Rechten;
+ * Löschschutz verwendeter Benachrichtigungen (Exit 4, --force, undo). Nachweise unabhängig vom Befehl: SQL (Verwender, Ketten
+ * Benachrichtigung → Nachricht → Sprache), CHECKSUM TABLE (scope()), AUTO_INCREMENT, Rechte aus der Datenbank, Mailpit und
+ * tl_message_queue. Zustände, die Contao beim Speichern ablehnt, werden per SQL gesetzt und byteweise zurückgestellt.
+ */
+function autoIncrement(string $table): string
+{
+    return (string) (sql("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'")[0][0] ?? '');
+}
+
+function gatewayMatrix(): void
+{
+    $T = 'tl_nc_gateway';
+    $id = (int) (sql("SELECT MIN(id) FROM $T")[0][0] ?? 0);
+
+    if (0 === $id) {
+        row($T, '-', 'testdaten', 'it-admin', 'fehler', 'kein Gateway in der Instanz');
+
+        return;
+    }
+
+    $raw = fullRow($T, $id, ['title', 'type']);
+    [$exit, $json] = console(['agent:record:get', $T, (string) $id, '--operator=it-admin']);
+    $ok = 0 === $exit && ($json['record']['title'] ?? null) === $raw['title'] && ($json['record']['type'] ?? null) === $raw['type'];
+    row($T, $raw['type'], 'lesen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'title und type gleich SQL; Lesen bleibt erlaubt' : "Exit $exit ".json_encode($json));
+
+    $all = [
+        'create' => [['agent:record:create', $T], ['title' => 'x', 'type' => 'mailer']],
+        'update' => [['agent:record:update', $T, (string) $id], ['title' => 'x']],
+        'update-dry-run' => [['agent:record:update', $T, (string) $id, '--dry-run'], ['title' => 'x']],
+        'loeschen' => [['agent:record:delete', $T, (string) $id], null],
+        'sichtbarkeit' => [['agent:record:visibility', $T, (string) $id, '--hide'], null],
+        'verschieben' => [['agent:record:move', $T, (string) $id, '--before='.$id], null],
+    ];
+
+    foreach (['it-admin' => array_keys($all), 'it-editor' => ['update', 'loeschen'], 'it-norights' => ['update', 'loeschen']] as $role => $operations) {
+        foreach ($operations as $operation) {
+            [$args, $stdin] = $all[$operation];
+            [$scope, $increment] = [scope(), autoIncrement($T)];
+            [$exit, $json] = console([...$args, '--operator='.$role], $stdin);
+            $ok = 3 === $exit && 'denied' === ($json['code'] ?? null) && str_contains((string) ($json['error'] ?? ''), 'read-only') && scope() === $scope && autoIncrement($T) === $increment;
+            row($T, $raw['type'], $operation, $role, $ok ? 'gesperrt' : 'fehler', $ok ? 'Exit 3 denied (read-only, eigene Schreibsperre); CHECKSUM TABLE aller Matrix-Tabellen und AUTO_INCREMENT unverändert' : "Exit $exit ".json_encode($json));
+        }
+    }
+}
+
+/**
+ * Benachrichtigung, Nachrichten und Sprachen mit allen Spalten.
+ *
+ * @return list<list<list<string>>>
+ */
+function ncChain(int $id): array
+{
+    return [
+        sql("SELECT * FROM tl_nc_notification WHERE id = $id"),
+        sql("SELECT * FROM tl_nc_message WHERE pid = $id ORDER BY id"),
+        sql("SELECT l.* FROM tl_nc_language l JOIN tl_nc_message m ON l.pid = m.id WHERE m.pid = $id ORDER BY l.id"),
+    ];
+}
+
+/**
+ * Wert einer Spalte per SQL setzen, Probe laufen lassen, byteweise zurückstellen.
+ */
+function tampered(string $table, string $column, int $row, string $value, callable $probe): mixed
+{
+    $hex = (string) sql("SELECT HEX(CAST(`$column` AS CHAR)) FROM $table WHERE id = $row")[0][0];
+    sql("UPDATE $table SET `$column` = $value WHERE id = $row");
+
+    try {
+        return $probe();
+    } finally {
+        sql("UPDATE $table SET `$column` = CONVERT(UNHEX('$hex') USING utf8mb4) WHERE id = $row");
+    }
+}
+
+function ncMatrix(): void
+{
+    $N = 'tl_nc_notification';
+    $find = static fn (string $suffix): int => (int) (sql("SELECT id FROM $N WHERE title = 'Booking Test $suffix'")[0][0] ?? 0);
+    [$form, $advancement] = [$find('Formular'), $find('Nachrücken')];
+    $eventB = (int) (sql("SELECT id FROM tl_calendar_events WHERE alias = 'booking-test-b'")[0][0] ?? 0);
+    $formRecord = (int) (sql("SELECT id FROM tl_form WHERE nc_notification = $form")[0][0] ?? 0);
+
+    if (0 === $form || 0 === $advancement || 0 === $eventB || 0 === $formRecord) {
+        row($N, '-', 'testdaten', 'it-admin', 'fehler', 'Booking-Testdaten (Formular, Nachrück-Benachrichtigung, Termin B) fehlen');
+
+        return;
+    }
+
+    $type = (string) sql("SELECT type FROM $N WHERE id = $form")[0][0];
+    $advancementType = (string) sql("SELECT type FROM $N WHERE id = $advancement")[0][0];
+    $message = (int) sql("SELECT id FROM tl_nc_message WHERE pid = $form ORDER BY id LIMIT 1")[0][0];
+    $language = (int) sql("SELECT id FROM tl_nc_language WHERE pid = $message ORDER BY id LIMIT 1")[0][0];
+    $messages = (int) sql("SELECT COUNT(*) FROM tl_nc_message WHERE pid = $form")[0][0];
+    $languages = (int) sql("SELECT COUNT(*) FROM tl_nc_language l JOIN tl_nc_message m ON l.pid = m.id WHERE m.pid = $form")[0][0];
+    $admin = '--operator=it-admin';
+    $scopeStart = scope();
+    [$queue, $mailpit] = [queueCount(), mails()];
+
+    $usagesOf = static function (array $json): array {
+        $usages = array_map(static fn (array $u): array => [$u['table'], (int) $u['id'], $u['field']], $json['usages'] ?? []);
+        sort($usages);
+
+        return $usages;
+    };
+    $referrers = static function (int $id): array {
+        $rows = array_map(static fn (array $r): array => [$r[0], (int) $r[1], $r[2]], sql("SELECT 'tl_form', id, 'nc_notification' FROM tl_form WHERE nc_notification = $id
+            UNION ALL SELECT 'tl_module', id, 'nc_notification' FROM tl_module WHERE nc_notification = $id
+            UNION ALL SELECT 'tl_module', id, 'nc_activation_notification' FROM tl_module WHERE nc_activation_notification = $id
+            UNION ALL SELECT 'tl_calendar_events', id, 'reg_waitingListAdvancementNotification' FROM tl_calendar_events WHERE reg_waitingListAdvancementNotification = $id"));
+        sort($rows);
+
+        return $rows;
+    };
+    $codes = static fn (array $json): array => array_column($json['findings'] ?? [], 'code');
+
+    // nc:show (Admin): Verwender gleich SQL, Tokens, Kette.
+    [$exit, $json] = console(['agent:nc:show', (string) $form, $admin]);
+    $ok = 0 === $exit && [] !== $referrers($form) && $usagesOf($json) === $referrers($form) && in_array('form_email', $json['tokens']['email'] ?? [], true) && count($json['messages'] ?? []) === $messages;
+    row($N, $type, 'nc-show', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "Verwender gleich SQL (tl_form $formRecord), Token form_email für Empfänger, $messages Nachricht(en)" : "Exit $exit ".json_encode($json));
+
+    [$exit, $json] = console(['agent:nc:show', (string) $advancement, $admin]);
+    $ok = 0 === $exit && [['tl_calendar_events', $eventB, 'reg_waitingListAdvancementNotification']] === $usagesOf($json) && $usagesOf($json) === $referrers($advancement);
+    row($N, $advancementType, 'nc-show', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "Verwender gleich SQL (Termin B, tl_calendar_events $eventB)" : "Exit $exit ".json_encode($json));
+
+    // nc:check (Admin): sauber, mit ausgeblendeter Nachricht und mit unbekanntem Token (Zustand per SQL, danach zurück).
+    [$exit, $json] = console(['agent:nc:check', (string) $form, $admin]);
+    row($N, $type, 'nc-check', 'it-admin', 0 === $exit && [] === ($json['findings'] ?? null) ? 'ok' : 'fehler', 0 === $exit && [] === ($json['findings'] ?? null) ? 'keine Befunde bei der unveränderten Testbenachrichtigung; Exit 0' : "Exit $exit ".json_encode($json));
+
+    [$exit, $json] = console(['agent:nc:check', $admin]);
+    row($N, '-', 'nc-check', 'it-admin', 0 === $exit && is_array($json['findings'] ?? null) ? 'ok' : 'fehler', 0 === $exit && is_array($json['findings'] ?? null) ? 'alle Benachrichtigungen, '.count($json['findings']).' Befund(e), Exit 0 auch mit Befunden' : "Exit $exit ".json_encode($json));
+
+    [$hidden, $hiddenSql] = tampered('tl_nc_message', 'published', $message, '0', static function () use ($form, $admin, $message): array {
+        [$exit, $json] = console(['agent:nc:check', (string) $form, $admin]);
+
+        return [[$exit, array_column($json['findings'] ?? [], 'code')], sql("SELECT published FROM tl_nc_message WHERE id = $message")[0][0] ?? null];
+    });
+    $ok = [0, ['message_unpublished', 'no_active_message']] === $hidden && '0' === $hiddenSql;
+    row($N, $type, 'nc-check-ausgeblendet', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Nachricht per SQL ausgeblendet (published 0): message_unpublished und no_active_message; danach zurückgestellt' : 'Exit '.$hidden[0].' '.json_encode($hidden[1]).' published='.json_encode($hiddenSql));
+
+    [$unknown, $found] = tampered('tl_nc_language', 'email_text', $language, "'Danke ##form_emial## ##foo##.'", static function () use ($form, $admin): array {
+        [$exit, $json] = console(['agent:nc:check', (string) $form, $admin]);
+
+        return [$exit, array_map(static fn (array $f): array => [$f['code'], $f['token'] ?? ''], $json['findings'] ?? [])];
+    });
+    $ok = 0 === $unknown && [['unknown_token', 'form_emial'], ['unknown_token', 'foo']] === $found;
+    row($N, $type, 'nc-check-token', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Tippfehler ##form_emial## und ##foo## im Text (per SQL gesetzt): unknown_token; danach zurückgestellt' : "Exit $unknown ".json_encode($found));
+
+    // Ohne Modul nc_notifications: nc:show, nc:check und Löschen verweigert (Rechtebeleg aus der Datenbank), nichts verändert.
+    foreach (['it-editor' => 'h.lewis', 'it-norights' => 'agent-norights'] as $role => $user) {
+        $missing = !in_array('nc_notifications', userRights($user, 'modules') ?? ['nc_notifications'], true);
+
+        foreach ([['nc-show', ['agent:nc:show', (string) $form]], ['nc-check', ['agent:nc:check']]] as [$operation, $args]) {
+            $before = scope();
+            [$exit, $json] = console([...$args, '--operator='.$role]);
+            $ok = 3 === $exit && 'denied' === ($json['code'] ?? null) && $missing && str_contains((string) ($json['error'] ?? ''), 'nc_notifications') && scope() === $before;
+            row($N, $type, $operation, $role, $ok ? 'verweigert' : 'fehler', $ok ? 'Exit 3; Modul nc_notifications fehlt in den Rechten (Datenbank, Benutzer und Gruppen); Daten unverändert' : "Exit $exit ".json_encode($json), $ok);
+        }
+
+        $before = [scope(), ncChain($form)];
+        $proof = tableDenied($user, $N, 'delete');
+        [$exit, $json] = console(['agent:record:delete', $N, (string) $form, '--operator='.$role]);
+        $ok = 3 === $exit && null !== $proof && [scope(), ncChain($form)] === $before;
+        row($N, $type, 'loeschen', $role, $ok ? 'verweigert' : 'fehler', $ok ? "Exit 3 vor dem Löschschutz (Rechte zuerst); $proof; Benachrichtigung samt Kette unverändert" : "Exit $exit ".json_encode($json).' Beleg: '.($proof ?? 'keiner'), $ok);
+    }
+
+    // Redakteur mit Modul (und in 5.7 dem Löschrecht): Details nur aus Tabellen, die er sehen darf; der Löschschutz zählt ungefiltert.
+    $grants = ['modules' => 'nc_notifications'];
+
+    if ([] !== sql("SHOW COLUMNS FROM tl_user LIKE 'cud'")) {
+        $grants['cud'] = 'tl_nc_notification::delete';
+    }
+
+    $userSum = md5(serialize(sql('CHECKSUM TABLE tl_user')));
+    $saved = [];
+
+    foreach ($grants as $column => $value) {
+        $saved[$column] = (string) (sql("SELECT HEX(`$column`) FROM tl_user WHERE username = 'h.lewis'")[0][0] ?? '');
+        $list = preg_match('/^([0-9A-F]{2})+$/', $saved[$column]) ? (@unserialize((string) hex2bin($saved[$column]), ['allowed_classes' => false]) ?: []) : [];
+        sql("UPDATE tl_user SET `$column` = UNHEX('".bin2hex(serialize([...$list, $value]))."') WHERE username = 'h.lewis'");
+    }
+
+    try {
+        $modules = userRights('h.lewis', 'modules') ?? [];
+        $formHidden = !in_array('form', $modules, true);
+        $calendarShown = in_array('calendar', $modules, true);
+
+        [$exit, $json] = console(['agent:nc:show', (string) $form, '--operator=it-editor']);
+        $ok = 0 === $exit && $formHidden && [] === ($json['usages'] ?? null) && ['tl_form' => 1] === ($json['counts'] ?? null) && !in_array('form_email', $json['tokens']['email'] ?? [], true);
+        row($N, $type, 'nc-show-modul', 'it-editor', $ok ? 'ok' : 'fehler', $ok ? 'Modul form fehlt in den Rechten (Datenbank): Formular nur als Anzahl (tl_form 1), keine Feldnamen des Formulars unter den Tokens' : "Exit $exit ".json_encode($json));
+
+        [$exit, $json] = console(['agent:nc:show', (string) $advancement, '--operator=it-editor']);
+        $ok = 0 === $exit && $calendarShown && [['tl_calendar_events', $eventB, 'reg_waitingListAdvancementNotification']] === $usagesOf($json);
+        row($N, $advancementType, 'nc-show-modul', 'it-editor', $ok ? 'ok' : 'fehler', $ok ? "Modul calendar in den Rechten (Datenbank): Termin B (id $eventB) im Detail" : "Exit $exit ".json_encode($json));
+
+        $before = [scope(), ncChain($form)];
+        [$exit, $json] = console(['agent:record:delete', $N, (string) $form, '--operator=it-editor']);
+        $ok = 4 === $exit && 'conflict' === ($json['code'] ?? null) && ['tl_form' => '1'] === ($json['fields'] ?? null) && [scope(), ncChain($form)] === $before;
+        row($N, $type, 'loeschschutz', 'it-editor', $ok ? 'gesperrt' : 'fehler', $ok ? 'Exit 4 conflict, Verweis tl_form 1 (SQL), obwohl der Redakteur Formulare nicht sehen darf; Daten unverändert' : "Exit $exit ".json_encode($json));
+    } finally {
+        foreach ($saved as $column => $hex) {
+            sql("UPDATE tl_user SET `$column` = UNHEX('$hex') WHERE username = 'h.lewis'");
+        }
+    }
+
+    if (md5(serialize(sql('CHECKSUM TABLE tl_user'))) !== $userSum) {
+        row('tl_user', '-', 'aufraeumen', 'it-editor', 'fehler', 'Rechte des Redakteurs nicht byteweise zurückgestellt');
+    }
+
+    // Löschschutz (Admin): Exit 4 ohne --force (auch im Probelauf), mit --force gelöscht, hängender Verweis, undo.
+    $referrer = ['tl_form' => (string) count(array_filter($referrers($form), static fn (array $r): bool => 'tl_form' === $r[0]))];
+    $chain = ncChain($form);
+    $before = scope();
+
+    foreach ([[], ['--dry-run']] as $extra) {
+        [$exit, $json] = console(['agent:record:delete', $N, (string) $form, $admin, ...$extra]);
+        $ok = 4 === $exit && 'conflict' === ($json['code'] ?? null) && $referrer === ($json['fields'] ?? null) && str_contains((string) ($json['error'] ?? ''), 'agent:nc:show '.$form) && scope() === $before && ncChain($form) === $chain;
+        row($N, $type, [] === $extra ? 'loeschschutz' : 'loeschschutz-dry-run', 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? 'Exit 4 conflict, Verwender gleich SQL (tl_form '.$referrer['tl_form'].'), Hinweis auf agent:nc:show; Daten unverändert (CHECKSUM TABLE)' : "Exit $exit ".json_encode($json));
+    }
+
+    [$exit, $json] = console(['agent:record:delete', $N, (string) $form, '--force', $admin]);
+    $undoId = $json['undo_id'] ?? null;
+    $ok = 0 === $exit && true === ($json['deleted'] ?? null) && ['tl_nc_message' => $messages, 'tl_nc_language' => $languages] === ($json['cascade'] ?? null)
+        && '0' === sql("SELECT COUNT(*) FROM $N WHERE id = $form")[0][0] && (string) $form === sql("SELECT nc_notification FROM tl_form WHERE id = $formRecord")[0][0];
+    row($N, $type, 'loeschen-force', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "gelöscht trotz Verwender; Kaskade $messages Nachricht(en), $languages Sprache(n) gleich SQL; tl_form $formRecord verweist noch (hängender Verweis)" : "Exit $exit ".json_encode($json));
+
+    if (0 === $exit && null !== $undoId) {
+        [$exitCheck, $check] = console(['agent:nc:check', $admin]);
+        $dangling = array_filter($check['findings'] ?? [], static fn (array $f): bool => 'dangling_reference' === $f['code'] && 'tl_form' === ($f['table'] ?? null) && $formRecord === (int) ($f['id'] ?? 0) && $form === (int) ($f['notification'] ?? 0));
+        row($N, $type, 'nc-check-haengend', 'it-admin', 0 === $exitCheck && 1 === count($dangling) ? 'ok' : 'fehler', 0 === $exitCheck && 1 === count($dangling) ? "dangling_reference tl_form $formRecord → Benachrichtigung $form" : "Exit $exitCheck ".json_encode($check));
+
+        [$exit, $undo] = console(['agent:undo', (string) $undoId, $admin]);
+        [, $check] = console(['agent:nc:check', $admin]);
+        $ok = 0 === $exit && ncChain($form) === $chain && [] === array_filter($codes($check), static fn (string $code): bool => 'dangling_reference' === $code);
+        row($N, $type, 'undo-force', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Benachrichtigung, Nachricht(en) und Sprache(n) mit allen Spalten wiederhergestellt (SQL), hängender Verweis verschwunden' : "Exit $exit ".json_encode($undo));
+    }
+
+    // Kein Pflegeschritt hat eine Mail ausgelöst; alles wie vor den NC-Zeilen.
+    $same = mails() === $mailpit && queueCount() === $queue;
+    row($N, '-', 'keine-mail', 'it-admin', $same ? 'ok' : 'fehler', $same ? "Mailpit $mailpit und tl_message_queue $queue unverändert nach allen Zeilen" : 'Mailpit oder tl_message_queue verändert');
+    row($N, '-', 'zustand', 'it-admin', scope() === $scopeStart ? 'ok' : 'fehler', scope() === $scopeStart ? 'CHECKSUM TABLE aller Matrix-Tabellen wie vor den NC-Zeilen' : 'Matrix-Tabellen nach den NC-Zeilen verändert');
+}
+
+if (null === $only || str_starts_with('tl_nc_gateway', $only)) {
+    fwrite(STDERR, "$version tl_nc_gateway\n");
+    gatewayMatrix();
+}
+
+if (null === $only || str_starts_with('tl_nc_notification', $only)) {
+    fwrite(STDERR, "$version tl_nc_notification Benachrichtigungen\n");
+    ncMatrix();
 }

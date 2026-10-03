@@ -7,6 +7,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- N2 Abdeckung Notification Center und RSCE (Testwerkzeug und Doku, kein Bundle-Code): Die Matrix (`tests/live/run.sh`,
+  `docs/abdeckung.tsv`) führt `tl_nc_gateway` als `gesperrt` (Exit 3, Tabellen und AUTO_INCREMENT unverändert) statt im
+  Lebenszyklus, `agent:nc:show`/`nc:check` (Admin ok; Redakteur und Benutzer ohne Modul `nc_notifications` `verweigert`;
+  Redakteur mit Modul sieht Details nur sichtbarer Tabellen), den Löschschutz (Exit 4 ohne `--force`, mit `--force` und
+  `agent:undo`, hängender Verweis) und je `rsce_*`-Typ der Instanz `lesen` ok, `create` und `update-rsce-data` `gesperrt`.
+  Ohne `fehler` und ohne `offen`. `docs/grenzen.md`, SKILL und README (DE/EN) nachgezogen.
 - R0 RockSolid Custom Elements, Schreibsperre: `record:update`, `record:create` und `record:visibility` lehnen in jeder Tabelle
   `rsce_data` und `rsce_field_*` in der Nutzlast, einen Typwechsel auf, weg von oder zwischen `rsce_*` und das Anlegen eines
   `rsce_*`-Typs mit Exit 2 `invalid_input` ab (RSCE 2.5.1 hätte `rsce_data` als `{}` gespeichert). Der Typ wird so verglichen,

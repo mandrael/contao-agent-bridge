@@ -8,8 +8,8 @@ DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 
 **Status: vor der ersten Version.** Lesen, Erkunden, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und
 Versionen, Dateien (finden, Verwendung, Ordner, Upload, Metadaten, verschieben, löschen) sowie Fachbefehle sind fertig und an
-der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Anmeldungen (`inspiredminds/contao-event-registration`) und die Tabellen des Notification Centers
-sind in der Matrix abgedeckt. Als Nächstes folgen Module für weitere Erweiterungen (RSCE, Notification Center) und ein MCP-Zugang als eigenes Paket.
+der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Anmeldungen (`inspiredminds/contao-event-registration`), das Notification Center (Tabellen, `nc:show`, `nc:check`, Löschschutz)
+und die RSCE-Schreibsperre sind in der Matrix abgedeckt. Als Nächstes folgen RSCE-Schreiben, Themes und Templates, weitere Module und ein MCP-Zugang als eigenes Paket.
 Privates Repository (`mandrael/contao-agent-bridge`); keine Veröffentlichung und keine Packagist-Anmeldung
 ohne ausdrücklichen Auftrag.
 
@@ -107,6 +107,8 @@ Anmeldungen mit (`agent:undo` stellt sie wieder her). Details und Belege: [docs/
 Benachrichtigungen (Notification Center 2, nur mit `terminal42/notification_center`): Pflege über `record:*` (`tl_nc_notification` →
 `tl_nc_message` → `tl_nc_language`), vorher `agent:nc:show`, nach jeder Textänderung `agent:nc:check <id>`. Speichern verschickt
 keine Mail, wirkt aber sofort auf den nächsten echten Versand. Gateways (`tl_nc_gateway`) sind nur lesbar (Schreiben Exit 3).
+Eine verwendete Benachrichtigung löscht `record:delete` nicht (Exit 4 mit den Verwendern); `--force` erst nach `agent:nc:show`,
+`agent:undo` stellt sie samt Nachrichten und Sprachen wieder her.
 `fallback: true` an einer Sprache nimmt der bisherigen Fallback-Sprache den Fallback ohne Version; die Antwort nennt sie in
 `side_effects`. Einen Sende- oder Vorschaubefehl gibt es nicht.
 

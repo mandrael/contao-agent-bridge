@@ -8,8 +8,8 @@ callbacks. Every response is JSON.
 
 **Status: before the first release.** Reading, exploring, updating, creating, moving, deleting with undo and
 versions, files (find, usages, folders, upload, metadata, move, delete) as well as task commands are done and tested against
-the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Registrations (`inspiredminds/contao-event-registration`) and the Notification Center tables
-are covered by the matrix. Next: modules for further extensions (RSCE, Notification Center) and MCP access as a separate package.
+the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Registrations (`inspiredminds/contao-event-registration`), the Notification Center (tables, `nc:show`, `nc:check`, delete protection)
+and the RSCE write lock are covered by the matrix. Next: writing RSCE data, themes and templates, further modules and MCP access as a separate package.
 Private repository (`mandrael/contao-agent-bridge`); no publication and no Packagist registration
 without explicit instruction.
 
@@ -106,9 +106,10 @@ registrations with it (`agent:undo` restores them). Details and evidence (German
 
 Notifications (Notification Center 2, only with `terminal42/notification_center`): edit through `record:*` (`tl_nc_notification` →
 `tl_nc_message` → `tl_nc_language`), `agent:nc:show` first, `agent:nc:check <id>` after every text change. Saving sends no mail
-but takes effect on the next real delivery. Gateways (`tl_nc_gateway`) are read only (writing: exit 3). `fallback: true` on a
-language takes the fallback from the previous fallback language without a version; the response names it in `side_effects`.
-There is no send or preview command.
+but takes effect on the next real delivery. Gateways (`tl_nc_gateway`) are read only (writing: exit 3). `record:delete` refuses a
+notification in use (exit 4 with its users); `--force` only after `agent:nc:show`, `agent:undo` restores it with its messages and
+languages. `fallback: true` on a language takes the fallback from the previous fallback language without a version; the
+response names it in `side_effects`. There is no send or preview command.
 
 RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements`): elements and modules of type `rsce_*` are readable
 (`record:get` returns `rsce_data` as JSON text), but their RSCE data is **not writable yet**. `rsce_data` or `rsce_field_*` in the

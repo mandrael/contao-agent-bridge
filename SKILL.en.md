@@ -132,8 +132,10 @@ possible (they arise through the frontend form).
   message, missing language, fallback or gateway, language without recipients, type mismatch, dangling reference.
 - *Fallback language:* `fallback: true` takes the fallback from the previous fallback language without a version; the response
   names it under `side_effects`. Tell the human.
-- *Deleting:* a notification in use ends with exit 4 (counts per table); `--force` only after asking, undo with
-  `agent:undo <undo_id>`. Gateways (`tl_nc_gateway`) are read only. There is no send or preview.
+- *Delete only after `agent:nc:show <id>`:* that tells who uses the notification. One in use ends with exit 4 (counts per
+  table, also with `--dry-run`); `--force` only after asking the human (the references dangle, `nc:check` reports them), undo
+  with `agent:undo <undo_id>`. Gateways (`tl_nc_gateway`) are read only (exit 3). There is no send and no preview: only
+  `nc:check` checks texts and tokens; a test with a real mail is for the human.
 
 ### RockSolid Custom Elements (types `rsce_*`)
 - *Reading yes, writing blocked:* `record:get` shows `rsce_data` as JSON text. `rsce_data`, `rsce_field_*`, a type change to,
