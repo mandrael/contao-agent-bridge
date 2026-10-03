@@ -34,7 +34,7 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
 | 2 | `validation` | Contao hat den Wert abgelehnt; `fields` nennt Feld und Meldung | Wert korrigieren |
 | 2 | `not_found` | Datensatz, Seite oder Tabelle fehlt | ID prüfen |
 | 3 | `denied` | Rechte des Backend-Benutzers, gesperrte Tabelle oder verborgenes Feld | nicht umgehen; Mensch fragen |
-| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt, Deadlock; bei Dateien: Ziel vorhanden, Datei in Verwendung | neu lesen, dann erneut schreiben; bei Dateien siehe Abschnitt Dateien |
+| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt, Deadlock; bei Dateien: Ziel vorhanden, Datei in Verwendung; Benachrichtigung in Verwendung | neu lesen, dann erneut schreiben; bei Dateien und Benachrichtigungen siehe dort |
 | 1 | `internal`, `callback_response`, `restore_failed` | Fehler in Contao oder einem Callback | Meldung weitergeben, nicht blind wiederholen |
 | 1 | `inconsistent` | Dateioperation: Platte und `tl_files` weichen nach dem Schreiben ab; `fields` nennt den vorgefundenen Zustand | nicht wiederholen; mit `file:get` und `file:list` nachprüfen, Zustand melden |
 
@@ -120,6 +120,19 @@ wartend, frei und `pending_advancement` (wer von der Warteliste nachrückt). Anm
 - *Personendaten:* Formulardaten nur mit `--with-data` und nur, wenn die Aufgabe sie braucht. `record:get` und `record:list`
   geben `form_data` ohne Schalter aus; dort nicht nach `form_data` fragen, wenn die Aufgabe es nicht braucht. Der Storno-Schlüssel
   `uuid` erscheint nie.
+
+### Notification Center (nur mit `terminal42/notification_center`)
+- *Vor dem Ändern* `agent:nc:show <id> --operator=<label>`: Kette Benachrichtigung → Nachrichten → Sprachen mit IDs, Verwender
+  (Formulare, Module, Termine) und die Tokens je Feldkontext (`email` für Empfänger und Absender, `text`, `html`, `file`).
+  Gepflegt wird mit `record:*` an `tl_nc_language` (Betreff, Text, Empfänger), `tl_nc_message` und `tl_nc_notification`.
+  Speichern verschickt keine Mail, wirkt aber sofort auf den nächsten echten Versand.
+- *Nach jeder Textänderung* `agent:nc:check <id> --operator=<label>`: `unknown_token` ist ein Fehler (Tippfehler ergibt leeren
+  Text), `unverified_token` heißt nur „nicht prüfbar“ (Platzhalter wie `reg_*`). Weitere Befunde: Nachricht ausgeblendet, keine
+  aktive Nachricht, ohne Sprache, Fallback oder Gateway, Sprache ohne Empfänger, Typ passt nicht, hängender Verweis.
+- *Fallback-Sprache:* `fallback: true` nimmt der bisherigen Fallback-Sprache den Fallback ohne Version; die Antwort nennt sie
+  unter `side_effects`. Dem Menschen melden.
+- *Löschen:* eine verwendete Benachrichtigung endet mit Exit 4 (Anzahl je Tabelle); nur nach Rückfrage mit `--force`, Undo mit
+  `agent:undo <undo_id>`. Gateways (`tl_nc_gateway`) nur lesen. Senden oder Vorschau gibt es nicht.
 
 ## Grenzen
 

@@ -41,7 +41,7 @@ without explicit instruction.
 | `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Create a record and save it right away (like “New” and “Save” in the backend), values as JSON on stdin |
 | `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Move a record (like “Cut” and “Paste”) |
 | `agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Show or hide a record, with version |
-| `agent:record:delete <table> <id> --operator=<label> [--dry-run]` | Delete a record, restorable via `undo_id`; `cascade` lists the number of rows deleted with it per table (e.g. the registrations of an event), `--dry-run` shows it, rolls back the database and calls no `ondelete_callback` (cache tags are still invalidated) |
+| `agent:record:delete <table> <id> [--force] --operator=<label> [--dry-run]` | Delete a record, restorable via `undo_id`; `cascade` lists the number of rows deleted with it per table (e.g. the registrations of an event), `--dry-run` shows it, rolls back the database and calls no `ondelete_callback` (cache tags are still invalidated); a notification in use (`tl_nc_notification`) only with `--force` (otherwise exit 4 with counts per table, also in a dry run) |
 | `agent:undo <undo-id> --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
 | `agent:version:list <table> <id>` | Stored versions of a record (read only) |
 | `agent:version:restore <table> <id> <version> --operator=<label>` | Restore a version (like the backend version menu) |
@@ -61,6 +61,8 @@ without explicit instruction.
 | `agent:page:anchors <id\|alias>` | Anchors of a page (articles, content elements with CSS ID) with a ready link `{{link_url::<id>}}#<anchor>`, duplicate IDs reported (read only) |
 | `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=YYYY-MM-DD] [--search=] [--limit=50]` | System log, newest first, tokens in URLs and e-mail and IP addresses redacted (read only) |
 | `agent:booking:list <event-id> [--with-data] [--limit=100]` | Registrations of an event (only with `inspiredminds/contao-event-registration`): the extension's own numbers (booked, waiting, cancelled, free, full), deadlines, `pending_advancement` (who moves up from the waiting list on the next save of a registration or cron run, with mail); form data only with `--with-data`, the cancellation key `uuid` never (read only) |
+| `agent:nc:show <id> [--with-text] --operator=<label>` | Notification (only with `terminal42/notification_center`) with messages, gateway, languages (without text, all fields with `--with-text`), users (forms, modules, events; only counts from modules the user may not open) and tokens per field context, for forms with `form_<field>` (read only) |
+| `agent:nc:check [<id>] --operator=<label>` | Checks without sending: tokens `unknown`/`unverified`, hidden message, missing language, fallback or gateway, language without recipients, no active message, type not matching the user, dangling references; exit 0 also with findings (read only) |
 | `agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
 | `agent:skill [--lang=de\|en] [--format=text\|json]` | Agent guide (`SKILL.md`) of the installed version as plain text with a header line (bundle and Contao version); `--format=json` in the usual envelope; no path argument, read from the package directory (read only) |
 
@@ -101,6 +103,12 @@ confirm (`confirmed`) and cancel (`cancelled`, `--dry-run` first: `mails_trigger
 decides who moves up from the waiting list: right away when a registration is saved, after changes to `reg_*` and after deleting
 only with the hourly cron job (upcoming events only); `booking:list` shows it as `pending_advancement`. Deleting an event deletes its
 registrations with it (`agent:undo` restores them). Details and evidence (German): [docs/grenzen.md](docs/grenzen.md).
+
+Notifications (Notification Center 2, only with `terminal42/notification_center`): edit through `record:*` (`tl_nc_notification` →
+`tl_nc_message` → `tl_nc_language`), `agent:nc:show` first, `agent:nc:check <id>` after every text change. Saving sends no mail
+but takes effect on the next real delivery. Gateways (`tl_nc_gateway`) are read only (writing: exit 3). `fallback: true` on a
+language takes the fallback from the previous fallback language without a version; the response names it in `side_effects`.
+There is no send or preview command.
 
 Example: `echo '{"headline":{"value":"New","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 

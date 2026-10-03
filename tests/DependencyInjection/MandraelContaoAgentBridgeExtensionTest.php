@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\DependencyInjection;
 
 use Mandrael\ContaoAgentBridgeBundle\Command\BookingListCommand;
+use Mandrael\ContaoAgentBridgeBundle\Command\NcCheckCommand;
+use Mandrael\ContaoAgentBridgeBundle\Command\NcShowCommand;
+use Mandrael\ContaoAgentBridgeBundle\Service\NotificationInspector;
+use Mandrael\ContaoAgentBridgeBundle\Service\NotificationUsages;
 use Mandrael\ContaoAgentBridgeBundle\DependencyInjection\MandraelContaoAgentBridgeExtension;
 use Mandrael\ContaoAgentBridgeBundle\Service\MailCounter;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * Ohne inspiredminds/contao-event-registration darf keine Definition auf die Erweiterung verweisen (Container bootet).
+ * Ohne inspiredminds/contao-event-registration bzw. terminal42/notification_center darf keine Definition auf die
+ * Erweiterung verweisen (Container bootet); der Löschschutz (NotificationUsages) kommt ohne sie aus.
  */
 class MandraelContaoAgentBridgeExtensionTest extends TestCase
 {
@@ -29,6 +34,11 @@ class MandraelContaoAgentBridgeExtensionTest extends TestCase
                 {
                     return $this->available;
                 }
+
+                protected function hasNotificationCenter(): bool
+                {
+                    return $this->available;
+                }
             };
 
             $extension->load([], $container);
@@ -37,6 +47,12 @@ class MandraelContaoAgentBridgeExtensionTest extends TestCase
             $services = array_filter($container->getDefinitions(), static fn ($definition): bool => !$definition->hasTag('container.excluded'));
 
             $this->assertSame($available, isset($services[BookingListCommand::class]));
+
+            foreach ([NcShowCommand::class, NcCheckCommand::class, NotificationInspector::class] as $class) {
+                $this->assertSame($available, isset($services[$class]), $class);
+            }
+
+            $this->assertTrue(isset($services[NotificationUsages::class]));
             $this->assertTrue(isset($services[MailCounter::class]));
         }
     }

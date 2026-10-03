@@ -10,6 +10,7 @@ use Contao\CoreBundle\Exception\RedirectResponseException;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Security\ContaoCorePermissions;
 use Contao\CoreBundle\Security\DataContainer\CreateAction;
+use Contao\CoreBundle\Security\DataContainer\DeleteAction;
 use Contao\DataContainer;
 use Contao\Date;
 use Contao\DC_Table;
@@ -43,6 +44,9 @@ class RecordWriter
     // die wie diese eval.fieldType tragen (z. B. nodePicker aus terminal42/contao-node).
     private const LIST_AS_STRING_WIDGETS = ['fileTree', 'pageTree', 'picker'];
 
+    // Lesbar, aber für Agenten nie schreibbar (auch nicht über undo): Gateways tragen die Transport-Einstellungen jeder Mail.
+    public const READ_ONLY_TABLES = ['tl_nc_gateway'];
+
     public function __construct(
         private readonly ContaoFramework $framework,
         private readonly BackendContext $backend,
@@ -50,6 +54,7 @@ class RecordWriter
         private readonly LoggerInterface $logger,
         private readonly RecordReader $reader,
         private readonly FileReader $files,
+        private readonly NotificationUsages $notifications,
     ) {
     }
 
@@ -105,6 +110,7 @@ class RecordWriter
     {
         $this->backend->assertOperator($operator);
         $this->reader->assertTable($table);
+        $this->assertWritable($table);
         [$mode, $pid, $ptable, $parentId] = $this->resolvePosition($table, $position, $ptable);
 
         $query = array_filter(['act' => 'create', 'mode' => $mode, 'pid' => $pid], static fn ($value) => null !== $value);
@@ -195,15 +201,22 @@ class RecordWriter
     /**
      * Löschen wie im Backend: Kinder mit, Wiederherstellung über tl_undo. `cascade` nennt je Tabelle die Zahl der
      * mitgelöschten Zeilen (ohne den Datensatz selbst). Mit $dryRun läuft delete() samt Kaskade und wird zurückgerollt.
+     * Löschschutz: eine verwendete Benachrichtigung (Formular, Modul, Termin …) nur mit $force (auch im Probelauf geprüft).
      *
      * @return array<string, mixed>
      */
-    public function delete(string $table, int $id, string $operator, string|null $ifMatch = null, bool $dryRun = false): array
+    public function delete(string $table, int $id, string $operator, string|null $ifMatch = null, bool $dryRun = false, bool $force = false): array
     {
         $before = $this->prepare($operator, $table, $id);
+        $guarded = NotificationUsages::TABLE === $table;
 
-        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'delete', 'id' => $id], function () use ($table, $id, $operator, $ifMatch, $dryRun): array {
+        if ($force && !$guarded) {
+            throw new AgentException('invalid_input', \sprintf('Option --force only applies to tables with delete protection (%s).', NotificationUsages::TABLE));
+        }
+
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'delete', 'id' => $id], function () use ($table, $id, $operator, $ifMatch, $dryRun, $force, $guarded): array {
             $this->assertFingerprint($table, $id, $ifMatch);
+            $usages = $guarded ? $this->assertUnused($table, $id, $force) : null;
 
             $maxUndo = (int) $this->connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM tl_undo');
 
@@ -231,14 +244,40 @@ class RecordWriter
                 }
             }
 
+            // Verwender, die nach dem Löschen ins Leere zeigen (nur mit --force > 0); agent:undo heilt sie.
+            $extra = null === $usages ? [] : ['usages' => $usages];
+
             if ($dryRun) {
-                throw new DryRunRollback(['table' => $table, 'id' => $id, 'deleted' => false, 'undo_id' => null, 'cascade' => (object) $cascade, 'dry_run' => true]);
+                throw new DryRunRollback(['table' => $table, 'id' => $id, 'deleted' => false, 'undo_id' => null, 'cascade' => (object) $cascade] + $extra + ['dry_run' => true]);
             }
 
-            $this->log($operator, 'deleted', $table, $id, []);
+            $this->log($operator, 'deleted', $table, $id, [], null === $usages || 0 === $usages ? '' : ' despite '.$usages.' usage(s) (--force)');
 
-            return ['table' => $table, 'id' => $id, 'deleted' => true, 'undo_id' => $undo ? (int) $undo['id'] : null, 'cascade' => (object) $cascade, 'dry_run' => false];
+            return ['table' => $table, 'id' => $id, 'deleted' => true, 'undo_id' => $undo ? (int) $undo['id'] : null, 'cascade' => (object) $cascade] + $extra + ['dry_run' => false];
         });
+    }
+
+    /**
+     * Löschschutz wie file:delete: Rechte zuerst (sonst verriete der Konflikt Verwender an Unberechtigte), dann alle
+     * Verweise ohne Rechtefilter zählen; der Konflikt nennt nur Anzahlen je Tabelle (Details: agent:nc:show).
+     *
+     * @return int Zahl der Verweise
+     */
+    private function assertUnused(string $table, int $id, bool $force): int
+    {
+        if (!System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new DeleteAction($table, $this->fetchRow($table, $id)))) {
+            throw new AgentException('denied', \sprintf('The backend user may not delete %s.id=%d.', $table, $id));
+        }
+
+        $references = $this->notifications->references($id);
+
+        if ([] !== $references && !$force) {
+            $counts = array_count_values(array_column($references, 'table'));
+
+            throw new AgentException('conflict', \sprintf('Notification %d is used by %d reference(s); see agent:nc:show %d, or pass --force to delete it anyway (agent:undo restores it).', $id, \count($references), $id), array_map(strval(...), $counts));
+        }
+
+        return \count($references);
     }
 
     /**
@@ -385,6 +424,7 @@ class RecordWriter
         $dc->requestedFields = array_keys($values);
         $dc->dryRun = $dryRun;
         $dc->forceSave = $forceSave;
+        $siblings = $this->fallbackSiblings($table, $before);
 
         try {
             // Als Text wie aus der Backend-URL: Callbacks vergleichen strikt mit new_records (z. B. Auto-Artikel).
@@ -395,7 +435,7 @@ class RecordWriter
             $changed = array_values(array_diff(array_keys($dc->pendingValues), ['tstamp']));
 
             // Virtuelle Felder (5.7) zuerst aus der alten JSON-Spalte auflösen, dann die neuen Werte darüberlegen.
-            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true));
+            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true) + $this->sideEffects($siblings));
         } catch (RedirectResponseException $e) {
             // Das Backend leitet nach erfolgreichem Speichern weiter. Eine Weiterleitung vor dem Abschluss
             // von submit() (z. B. aus einem save_callback) ist kein Erfolg.
@@ -407,13 +447,71 @@ class RecordWriter
             $changed = $this->changedFields($table, $before, $after);
             $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed);
 
-            return $this->result($table, $id, $changed, $after, $before, false);
+            return $this->result($table, $id, $changed, $after, $before, false) + $this->sideEffects($siblings);
         }
 
         throw new AgentException('validation', 'The record was not saved.', $dc->fieldErrors ?: ['_record' => $this->messages()]);
     }
 
 
+
+    /**
+     * Notification Center: der save_callback an tl_nc_language.fallback nimmt der bisherigen Fallback-Sprache derselben
+     * Nachricht den Fallback per SQL (ohne Version, ohne tstamp). Stand der Geschwister vor dem Speichern, für side_effects.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array{int, array<int, array{language: string, fallback: bool}>}|null
+     */
+    private function fallbackSiblings(string $table, array $row): array|null
+    {
+        if ('tl_nc_language' !== $table) {
+            return null;
+        }
+
+        return [(int) $row['pid'], $this->languages((int) $row['pid'], (int) $row['id'])];
+    }
+
+    /**
+     * Geänderte Geschwister nach dem Speichern (auch im Probelauf vor dem Rollback), damit der Agent zurückstellen kann.
+     *
+     * @param array{int, array<int, array{language: string, fallback: bool}>}|null $siblings
+     *
+     * @return array<string, mixed>
+     */
+    private function sideEffects(array|null $siblings): array
+    {
+        if (null === $siblings) {
+            return [];
+        }
+
+        [$pid, $before] = $siblings;
+        $effects = [];
+
+        foreach ($this->languages($pid, null) as $id => $now) {
+            if (isset($before[$id]) && $before[$id]['fallback'] !== $now['fallback']) {
+                $effects[] = ['table' => 'tl_nc_language', 'id' => $id, 'language' => $now['language'], 'field' => 'fallback', 'old' => $before[$id]['fallback'], 'new' => $now['fallback'], 'versioned' => false];
+            }
+        }
+
+        return ['side_effects' => $effects];
+    }
+
+    /**
+     * @return array<int, array{language: string, fallback: bool}>
+     */
+    private function languages(int $pid, int|null $except): array
+    {
+        $languages = [];
+
+        foreach ($this->connection->fetchAllAssociative('SELECT id, language, fallback FROM tl_nc_language WHERE pid = ? ORDER BY id', [$pid]) as $row) {
+            if ((int) $row['id'] !== $except) {
+                $languages[(int) $row['id']] = ['language' => (string) $row['language'], 'fallback' => (bool) $row['fallback']];
+            }
+        }
+
+        return $languages;
+    }
 
     /**
      * --ptable wählt nur das Backend-Modul; die Elterntabelle bestimmt Contao daraus. Weicht sie ab, wäre die Position falsch.
@@ -473,7 +571,7 @@ class RecordWriter
      */
     private function assertUndoAllowed(string $fromTable, array $data): void
     {
-        $blocked = array_intersect(array_keys($data), RecordReader::BLOCKED_TABLES);
+        $blocked = array_intersect(array_keys($data), [...RecordReader::BLOCKED_TABLES, ...self::READ_ONLY_TABLES]);
 
         if ([] !== $blocked) {
             throw new AgentException('denied', \sprintf('Records of table "%s" cannot be restored by agents.', implode('", "', $blocked)));
@@ -512,8 +610,16 @@ class RecordWriter
     {
         $this->backend->assertOperator($operator);
         $this->reader->assertTable($table);
+        $this->assertWritable($table);
 
         return $this->fetchRow($table, $id);
+    }
+
+    private function assertWritable(string $table): void
+    {
+        if (\in_array($table, self::READ_ONLY_TABLES, true)) {
+            throw new AgentException('denied', \sprintf('Table "%s" is read-only for agents (transport settings of every mail); change it in the backend.', $table));
+        }
     }
 
     /**
@@ -712,9 +818,9 @@ class RecordWriter
     /**
      * @param list<string> $changed
      */
-    private function log(string $operator, string $action, string $table, int $id, array $changed): void
+    private function log(string $operator, string $action, string $table, int $id, array $changed, string $suffix = ''): void
     {
-        $this->logger->info(\sprintf('contao-agent-bridge: operator "%s" %s %s.id=%d%s', $operator, $action, $table, $id, [] === $changed ? '' : ' ('.implode(', ', $changed).')'));
+        $this->logger->info(\sprintf('contao-agent-bridge: operator "%s" %s %s.id=%d%s%s', $operator, $action, $table, $id, [] === $changed ? '' : ' ('.implode(', ', $changed).')', $suffix));
     }
 
     /**

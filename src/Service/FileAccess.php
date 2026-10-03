@@ -29,7 +29,10 @@ class FileAccess
     ) {
     }
 
-    public function enter(string|null $operator): void
+    /**
+     * $module/$table: Backend-Modul, das der Befehl verlangt (Dateien; Notification Center: nc_notifications).
+     */
+    public function enter(string|null $operator, string $module = 'files', string $table = 'tl_files'): void
     {
         $this->framework->initialize();
 
@@ -37,13 +40,13 @@ class FileAccess
             return;
         }
 
-        $this->backend->enter($operator, ['do' => 'files', 'table' => 'tl_files']);
+        $this->backend->enter($operator, ['do' => $module, 'table' => $table]);
         $this->entered = true;
         $user = $this->security->getUser();
         $this->admin = $user instanceof BackendUser && $user->isAdmin;
 
-        if (!$this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, 'files')) {
-            throw new AgentException('denied', 'The backend user may not access module "files".');
+        if (!$this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, $module)) {
+            throw new AgentException('denied', \sprintf('The backend user may not access module "%s".', $module));
         }
     }
 

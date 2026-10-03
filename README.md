@@ -41,7 +41,7 @@ ohne ausdrücklichen Auftrag.
 | `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Datensatz anlegen und sofort speichern (wie „Neu“ und „Speichern“ im Backend), Werte als JSON über stdin |
 | `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Datensatz verschieben (wie „Ausschneiden“ und „Einfügen“) |
 | `agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Datensatz ein- oder ausblenden, mit Version |
-| `agent:record:delete <table> <id> --operator=<label> [--dry-run]` | Datensatz löschen, wiederherstellbar über `undo_id`; `cascade` nennt je Tabelle die Zahl der mitgelöschten Zeilen (z. B. Anmeldungen eines Termins), `--dry-run` zeigt sie, rollt die Datenbank zurück und ruft keine `ondelete_callback` auf (Cache-Tags werden trotzdem invalidiert) |
+| `agent:record:delete <table> <id> [--force] --operator=<label> [--dry-run]` | Datensatz löschen, wiederherstellbar über `undo_id`; `cascade` nennt je Tabelle die Zahl der mitgelöschten Zeilen (z. B. Anmeldungen eines Termins), `--dry-run` zeigt sie, rollt die Datenbank zurück und ruft keine `ondelete_callback` auf (Cache-Tags werden trotzdem invalidiert); eine verwendete Benachrichtigung (`tl_nc_notification`) nur mit `--force` (sonst Exit 4 mit Anzahl je Tabelle, auch im Probelauf) |
 | `agent:undo <undo-id> --operator=<label>` | Gelöschten Datensatz mit Original-ID wiederherstellen (wie „Wiederherstellen“) |
 | `agent:version:list <table> <id>` | Gespeicherte Versionen eines Datensatzes (nur lesend) |
 | `agent:version:restore <table> <id> <version> --operator=<label>` | Version wiederherstellen (wie das Versionsmenü im Backend) |
@@ -61,6 +61,8 @@ ohne ausdrücklichen Auftrag.
 | `agent:page:anchors <id\|alias>` | Sprungmarken einer Seite (Artikel, Inhaltselemente mit CSS-ID) mit fertigem Link `{{link_url::<id>}}#<anker>`, doppelte IDs gemeldet (nur lesend) |
 | `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=JJJJ-MM-TT] [--search=] [--limit=50]` | Systemprotokoll, neueste zuerst, Tokens in URLs sowie E-Mail- und IP-Adressen geschwärzt (nur lesend) |
 | `agent:booking:list <termin-id> [--with-data] [--limit=100]` | Anmeldungen eines Termins (nur mit `inspiredminds/contao-event-registration`): Zahlen der Erweiterung (belegt, wartend, storniert, frei, voll), Fristen, `pending_advancement` (wer beim nächsten Speichern einer Anmeldung oder Cronlauf von der Warteliste nachrückt, mit Mail); Formulardaten nur mit `--with-data`, der Storno-Schlüssel `uuid` nie (nur lesend) |
+| `agent:nc:show <id> [--with-text] --operator=<label>` | Benachrichtigung (nur mit `terminal42/notification_center`) mit Nachrichten, Gateway, Sprachen (ohne Text, mit `--with-text` alle Felder), Verwendern (Formulare, Module, Termine; aus Modulen ohne Recht nur Anzahlen) und Tokens je Feldkontext, bei Formularen mit `form_<feld>` (nur lesend) |
+| `agent:nc:check [<id>] --operator=<label>` | Prüft ohne Versand: Tokens `unknown`/`unverified`, Nachricht ausgeblendet, ohne Sprache, Fallback oder Gateway, Sprache ohne Empfänger, keine aktive Nachricht, Typ passt nicht zum Verwender, hängende Verweise; Exit 0 auch mit Befunden (nur lesend) |
 | `agent:inventory` | Bausteine der Installation als JSON: Inhaltselemente, Module, Formularfelder, Backend-Module, Seitentypen, Hooks, DCA aller Tabellen mit Callbacks (nur lesend) |
 | `agent:skill [--lang=de\|en] [--format=text\|json]` | Anleitung für Agenten (`SKILL.md`) der installierten Version als Klartext mit Kopfzeile (Bundle- und Contao-Version); `--format=json` im üblichen Umschlag; ohne Pfad-Argument, aus dem Paketverzeichnis (nur lesend) |
 
@@ -101,6 +103,12 @@ zeigt die Nachrück-Mail). Anlegen und Export gibt es nicht; `waiting` und `form
 bestimmt die Erweiterung: sofort beim Speichern einer Anmeldung, nach Änderungen an `reg_*` und nach dem Löschen erst der stündliche
 Cronjob (nur anstehende Termine); `booking:list` zeigt es als `pending_advancement`. Einen Termin zu löschen löscht seine
 Anmeldungen mit (`agent:undo` stellt sie wieder her). Details und Belege: [docs/grenzen.md](docs/grenzen.md).
+
+Benachrichtigungen (Notification Center 2, nur mit `terminal42/notification_center`): Pflege über `record:*` (`tl_nc_notification` →
+`tl_nc_message` → `tl_nc_language`), vorher `agent:nc:show`, nach jeder Textänderung `agent:nc:check <id>`. Speichern verschickt
+keine Mail, wirkt aber sofort auf den nächsten echten Versand. Gateways (`tl_nc_gateway`) sind nur lesbar (Schreiben Exit 3).
+`fallback: true` an einer Sprache nimmt der bisherigen Fallback-Sprache den Fallback ohne Version; die Antwort nennt sie in
+`side_effects`. Einen Sende- oder Vorschaubefehl gibt es nicht.
 
 Beispiel: `echo '{"headline":{"value":"Neu","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 

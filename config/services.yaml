@@ -21,6 +21,10 @@ services:
             - '../src/Backend/AgentUpload.php'
             # Nur mit inspiredminds/contao-event-registration, siehe MandraelContaoAgentBridgeExtension
             - '../src/Command/BookingListCommand.php'
+            # Nur mit terminal42/notification_center
+            - '../src/Command/NcShowCommand.php'
+            - '../src/Command/NcCheckCommand.php'
+            - '../src/Service/NotificationInspector.php'
 
     Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext:
         arguments:

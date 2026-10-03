@@ -291,10 +291,11 @@ class FileUsages
 
     /**
      * DC_Table-Tabellen mit Spalten, wie der Installer sie kennt: alle DCA-Dateien erster Ebene aller Bundles.
+     * Auch für die Verwender von Benachrichtigungen (NotificationUsages).
      *
      * @return array<string, array<string, Column>> Tabelle => Spalten nach echtem Namen
      */
-    private function tables(): array
+    public function tables(): array
     {
         if (null !== $this->tables) {
             return $this->tables;

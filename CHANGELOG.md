@@ -7,6 +7,18 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- N1 Notification Center (nur mit `terminal42/notification_center` registriert): `agent:nc:show <id> --operator=` zeigt
+  Benachrichtigung, Nachrichten (Gateway, `published`, Zeitraum, aktiv), Sprachen (ohne `--with-text` nur Sprache, Fallback,
+  Modus und ob Empfänger gesetzt sind; Gateway-Details nur mit Modul `nc_gateways`), Verwender (Formulare, Module, Termine,
+  markocupic-Kalender, fail-safe jedes Auswahlfeld auf `…notification`; aus Modulen ohne Recht nur `counts`) und Tokens je Feldkontext, bei Formularen mit
+  `form_<feld>`. `agent:nc:check [<id>] --operator=` prüft ohne Versand: `unknown_token`/`unverified_token`, ausgeblendete oder
+  abgelaufene Nachricht, keine aktive Nachricht, Nachricht ohne Sprache, Fallback oder Gateway, Sprache ohne Empfänger,
+  unbekannter Typ, Typ passt nicht zum Verwender, hängende Verweise; Exit 0 auch mit Befunden. Beide verlangen das Modul
+  `nc_notifications`.
+  Löschschutz: `record:delete tl_nc_notification` einer verwendeten Benachrichtigung endet mit Exit 4 `conflict` (Anzahl je
+  Tabelle, auch im Probelauf, gezählt ohne Rechtefilter nach Contaos Löschrecht); neue Option `--force` (nur dort, sonst
+  Exit 2), Antwort mit `usages`. Schreibantworten an `tl_nc_language` melden `side_effects` (Fallback einer anderen Sprache
+  per SQL zurückgesetzt). `tl_nc_gateway` ist für Agenten nur lesbar (Schreiben, Löschen, Undo: Exit 3).
 - N0 Describe-Korrekturen und Lösch-Probelauf: `agent:record:delete --dry-run` führt `delete()` samt Kaskade über `ctable` in der
   Transaktion aus, meldet je Tabelle die Zahl der mitgelöschten Zeilen (`cascade`, z. B. `{"tl_event_registration":3}`) und rollt
   zurück (Rechte wie echtes Löschen, Mail-Zähler wie bei anderen Probeläufen); das echte Löschen meldet dieselbe `cascade`.

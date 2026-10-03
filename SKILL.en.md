@@ -34,7 +34,7 @@ printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line w
 | 2 | `validation` | Contao rejected the value; `fields` names field and message | fix the value |
 | 2 | `not_found` | record, page or table missing | check the ID |
 | 3 | `denied` | permissions of the backend user, blocked table or hidden field | do not work around it; ask a human |
-| 4 | `conflict` | fingerprint outdated, uniqueness violated, deadlock; for files: target exists, file in use | read again, then write again; for files see the Files section |
+| 4 | `conflict` | fingerprint outdated, uniqueness violated, deadlock; for files: target exists, file in use; notification in use | read again, then write again; for files and notifications see there |
 | 1 | `internal`, `callback_response`, `restore_failed` | error in Contao or a callback | report the message, do not retry blindly |
 | 1 | `inconsistent` | file operation: disk and `tl_files` differ after writing; `fields` names the state found | do not retry; verify with `file:get` and `file:list`, report the state |
 
@@ -121,6 +121,19 @@ possible (they arise through the frontend form).
 - *Personal data:* form data only with `--with-data` and only when the task needs it. `record:get` and `record:list` return
   `form_data` without a switch; do not ask for `form_data` there unless the task needs it. The cancellation key `uuid` never
   appears.
+
+### Notification Center (only with `terminal42/notification_center`)
+- *Before changing* run `agent:nc:show <id> --operator=<label>`: chain notification → messages → languages with IDs, users
+  (forms, modules, events) and the tokens per field context (`email` for recipients and sender, `text`, `html`, `file`).
+  Edit with `record:*` on `tl_nc_language` (subject, text, recipients), `tl_nc_message` and `tl_nc_notification`. Saving sends
+  no mail but takes effect on the next real delivery.
+- *After every text change* run `agent:nc:check <id> --operator=<label>`: `unknown_token` is an error (a typo gives empty text),
+  `unverified_token` only means "cannot be checked" (placeholders such as `reg_*`). Further findings: hidden message, no active
+  message, missing language, fallback or gateway, language without recipients, type mismatch, dangling reference.
+- *Fallback language:* `fallback: true` takes the fallback from the previous fallback language without a version; the response
+  names it under `side_effects`. Tell the human.
+- *Deleting:* a notification in use ends with exit 4 (counts per table); `--force` only after asking, undo with
+  `agent:undo <undo_id>`. Gateways (`tl_nc_gateway`) are read only. There is no send or preview.
 
 ## Limits
 
