@@ -60,19 +60,24 @@ function sql(string $query): array
  *
  * @return array<string, mixed>
  */
-function dcaOf(string $table): array
+function inventory(): array
 {
     static $inventory = null;
 
     if (null === $inventory) {
-        $inventory = console(['agent:inventory'])[1]['dca'] ?? [];
+        $inventory = console(['agent:inventory'])[1];
 
-        if ([] === $inventory) {
+        if ([] === ($inventory['dca'] ?? [])) {
             throw new RuntimeException('agent:inventory liefert kein DCA; die Matrix hätte keine Sollwerte.');
         }
     }
 
-    return $inventory[$table] ?? [];
+    return $inventory;
+}
+
+function dcaOf(string $table): array
+{
+    return inventory()['dca'][$table] ?? [];
 }
 
 function mails(): int
@@ -109,7 +114,7 @@ function status(int $exit, array $json): array
 
 // Tabellen, die ein fehlgeschlagener Schritt nicht ändern darf: alle Tabellen der Matrix, Artikel und Inhalte (auch als
 // Nebenwirkung, z. B. Auto-Artikel einer Seite), Versionen und Undo-Daten.
-const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_version', 'tl_undo'];
+const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_event_registration', 'tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language', 'tl_version', 'tl_undo'];
 
 /**
  * Prüfsumme über den ganzen Inhalt dieser Tabellen (CHECKSUM TABLE liest jede Zeile).
@@ -205,13 +210,21 @@ function staticPalette(array $dcaTable, array $raw): array
 
 /**
  * Wert für strenge Vergleiche: Skalare als Text (Contao speichert Zahlen in Arrays mal als int, mal als Text), null wie
- * '' (leere Texte in NULL-Spalten speichert Contao als NULL), Schlüssel und Reihenfolge bleiben. '001' und '1' bleiben
- * verschieden.
+ * '' (leere Texte in NULL-Spalten speichert Contao als NULL), Schlüssel bleiben, Listen behalten die Reihenfolge. '001' und '1'
+ * bleiben verschieden.
  */
 function canon(mixed $value): mixed
 {
     return match (true) {
-        is_array($value) => array_map('canon', $value),
+        // Zuordnungen: Schlüsselreihenfolge ohne Bedeutung (headline: der InputUnit-Baustein schreibt unit vor value, ein per
+        // DCA-Standard angelegtes Modul value vor unit); Listen behalten ihre Reihenfolge.
+        is_array($value) => (static function (array $mapped): array {
+            if (!array_is_list($mapped)) {
+                ksort($mapped);
+            }
+
+            return $mapped;
+        })(array_map('canon', $value)),
         is_bool($value) => $value ? '1' : '',
         default => (string) $value,
     };
@@ -388,6 +401,38 @@ function deniedProven(string $table, string $message): bool
         return '' !== $type && !in_array($type, editorGroupValues('elements'), true);
     }
 
+    // Anderer Tabellenzugriff laut Bridge (Beleg aus den Rechten wie Contaos TableAccessVoter, siehe tableDenied()).
+    if (preg_match('/may not edit (tl_\w+)\.id=(\d+)/', $message, $m) && 'tl_content' !== $m[1]) {
+        // Kalender und Termine: der Kalender fehlt in calendars (CalendarAccessVoter, ParentAccessTrait), sonst Tabellenzugriff.
+        $calendar = match ($m[1]) {
+            'tl_calendar' => (int) $m[2],
+            'tl_calendar_events' => (int) (sql('SELECT pid FROM tl_calendar_events WHERE id = '.(int) $m[2])[0][0] ?? 0),
+            default => 0,
+        };
+
+        return $calendar > 0 ? !in_array((string) $calendar, userRights('h.lewis', 'calendars') ?? [(string) $calendar], true) : null !== tableDenied('h.lewis', $m[1], 'update');
+    }
+
+    // Kalender-Voter (calendar-bundle): Anlegen eines Kalenders braucht calendarp=create (5.7: cud), alles andere den Kalender in calendars.
+    if (preg_match('/Not enough permissions to (\w+) \[Subject: Source: (tl_calendar(?:_events)?)(?:; ID: (\d+))?\]/', $message, $m)) {
+        global $sampleCalendar;
+
+        if ('tl_calendar' === $m[2] && 'create' === $m[1]) {
+            // Contao 5.7 kennt calendarp nicht mehr: dort das Recht cud je Tabelle (DcaPermissionVoter).
+            return [] !== sql("SHOW COLUMNS FROM tl_user_group LIKE 'calendarp'")
+                ? !in_array('create', userRights('h.lewis', 'calendarp') ?? ['create'], true)
+                : null !== tableDenied('h.lewis', 'tl_calendar', 'create');
+        }
+
+        $calendar = match (true) {
+            'tl_calendar' === $m[2] && isset($m[3]) => (int) $m[3],
+            isset($m[3]) => (int) (sql('SELECT pid FROM tl_calendar_events WHERE id = '.(int) $m[3])[0][0] ?? 0),
+            default => (int) $sampleCalendar,
+        };
+
+        return $calendar > 0 && !in_array((string) $calendar, userRights('h.lewis', 'calendars') ?? [(string) $calendar], true);
+    }
+
     if (preg_match('/may not access module "([^"]+)"/', $message, $m)) {
         $own = @unserialize(sql("SELECT modules FROM tl_user WHERE username = 'h.lewis'")[0][0] ?? '', ['allowed_classes' => false]) ?: [];
 
@@ -428,6 +473,12 @@ function uniquePayload(string $table, array $payload): array
     global $version, $marker;
 
     $dca = dcaOf($table)['fields'] ?? [];
+
+    // Notification Center: die Sprache ist je Nachricht eindeutig (Prüfung per Callback, nicht eval.unique): Kopie mit anderer Sprache, ohne Fallback.
+    if ('tl_nc_language' === $table) {
+        $payload['language'] = 'fr';
+        $payload['fallback'] = false;
+    }
 
     foreach ($payload as $field => $value) {
         $eval = $dca[$field]['eval'] ?? [];
@@ -517,6 +568,30 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     $original = $json['record'];
     $payload = uniquePayload($table, $original);
 
+    // dcaWizard (Notification Center: Sprachen einer Nachricht) ist eine Liste der Kindsätze, kein Wert; Contao 5.7 führt sie als
+    // virtuelles Feld (jsonData) und record:get gibt null aus, das Zurückschreiben meldet „not processed“. Belegt wie bei Mitgliedern
+    // ohne Login: Probelauf mit genau diesem Feld scheitert mit not_in_palette, Daten unverändert; die Kopie lässt das Feld aus.
+    $wizards = array_keys(array_filter($payload, static fn ($value, $field): bool => 'dcaWizard' === ($dca[$field]['inputType'] ?? null) && null === $value, ARRAY_FILTER_USE_BOTH));
+
+    if ([] !== $wizards && 'it-admin' === $role) {
+        $before = scope();
+        $proof = [];
+
+        foreach ($wizards as $wizard) {
+            [$probeExit, $probe] = console(['agent:record:update', $table, (string) $id, '--dry-run', $operator], [$wizard => null]);
+            $proof[] = $wizard.': Exit '.$probeExit.' '.($probe['code'] ?? '?').', foreignTable '.($dca[$wizard]['foreignTable'] ?? '?');
+            $wizards = 2 === $probeExit && 'not_in_palette' === ($probe['code'] ?? null) && scope() === $before ? $wizards : [];
+        }
+
+        if ([] !== $wizards) {
+            row($table, $type, 'create-dcawizard', $role, 'grenze', 'dcaWizard-Feld ohne Wert, nicht schreibbar (Kindsätze über die eigene Tabelle): '.implode('; ', $proof));
+        }
+    }
+
+    foreach ($wizards as $wizard) {
+        unset($payload[$wizard]);
+    }
+
     // Mitglieder mit Login brauchen ein Passwort; Passwortfelder sind für Agenten gesperrt. Kopie ohne Login.
     if ('tl_member' === $table && ($payload['login'] ?? false)) {
         row($table, $type, 'create-mit-login', $role, 'grenze', 'Passwort ist Pflicht und für Agenten gesperrt');
@@ -585,6 +660,9 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         [$status, $evidence] = ['grenze', 'Beispiel ungültig, Contao lehnt schon das Original ab (Pflichtfeld leer): '.implode(', ', array_keys($errors))];
     } elseif (null !== $dead) {
         [$status, $evidence] = ['grenze', $dead];
+    } elseif (3 === $exit && true === ($dcaTable['config']['closed'] ?? false)) {
+        // Tabelle mit config.closed (Anmeldungen der Booking-Erweiterung): das Backend bietet kein Anlegen an; keine Zeile entstanden (oben geprüft).
+        [$status, $evidence] = ['gesperrt', 'DCA config.closed=true (Inventar), Exit 3, keine Zeile angelegt, Daten unverändert; Anmeldungen entstehen im Frontend-Formular'];
     } elseif (2 === $exit && 'it-admin' !== $role && 'ok' === ($adminCreate[$key]['status'] ?? null)) {
         // Verweigert nur mit Rechte-Erklärung: Der Admin hat dieselben Werte gespeichert, der Redakteur sendet kein Feld
         // mehr, ihm fehlen nur ausgeschlossene Felder ohne Feldrecht (alexf), und der Fehler ist eine Option außerhalb
@@ -663,7 +741,8 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         }
     }
 
-    $note = count($payload).' Felder gleich'.([] === $normalized ? '' : ', von Contao normalisiert: '.implode(', ', $normalized));
+    $reg = count(array_filter(array_keys($payload), static fn (string $field): bool => str_starts_with($field, 'reg_')));
+    $note = count($payload).' Felder gleich'.(0 === $reg ? '' : ", davon $reg reg_*").([] === $normalized ? '' : ', von Contao normalisiert: '.implode(', ', $normalized));
     row($table, $type, 'rundlauf', $role, 0 === $exit && [] === $diff ? 'ok' : 'fehler', [] === $diff ? $note : 'abweichend: '.implode(', ', array_unique($diff)));
 
     if ('tl_page' === $table) {
@@ -794,6 +873,20 @@ foreach (['tl_article', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar_ev
     $samples[] = [$table, '-', (int) sql("SELECT MIN(id) FROM $table $where")[0][0]];
 }
 
+// Booking (inspiredminds/contao-event-registration, terminal42/notification_center): Testdaten aus tests/live/booking-testdaten.sh.
+$bookingEvent = (int) (sql("SELECT id FROM tl_calendar_events WHERE alias = 'booking-test-b'")[0][0] ?? 0);
+
+if ($bookingEvent > 0) {
+    $samples[] = ['tl_calendar_events', 'reg_* (Termin B)', $bookingEvent];
+    $samples[] = ['tl_calendar', 'reg_* (Booking Test)', (int) sql("SELECT pid FROM tl_calendar_events WHERE id = $bookingEvent")[0][0]];
+    $samples[] = ['tl_event_registration', '-', (int) sql("SELECT MIN(id) FROM tl_event_registration WHERE pid = $bookingEvent")[0][0]];
+
+    foreach (['tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language'] as $table) {
+        $samples[] = [$table, '-', (int) sql("SELECT MIN(id) FROM $table")[0][0]];
+    }
+}
+
+$sampleCalendar = 0;
 $only = getenv('ACLI_ONLY') ?: null;
 
 foreach ($samples as [$table, $type, $id]) {
@@ -802,10 +895,15 @@ foreach ($samples as [$table, $type, $id]) {
     }
 
     fwrite(STDERR, "$version $table $type #$id\n");
+    $sampleCalendar = match (true) {
+        !str_starts_with($type, 'reg_') => 0,
+        'tl_calendar' === $table => $id,
+        default => (int) sql("SELECT pid FROM tl_calendar_events WHERE id = $id")[0][0],
+    };
     lifecycle($table, $type, $id, 'it-admin');
 
-    // Redakteur: Inhalte und News sind sein Arbeitsbereich.
-    if (in_array($table, ['tl_content', 'tl_news', 'tl_calendar_events', 'tl_faq'], true)) {
+    // Redakteur: Inhalte und News sind sein Arbeitsbereich; Booking-Beispiele liegen in einem Kalender ohne seine Rechte.
+    if (in_array($table, ['tl_content', 'tl_news', 'tl_calendar_events', 'tl_faq', 'tl_event_registration'], true) || str_starts_with($type, 'reg_')) {
         lifecycle($table, $type, $id, 'it-editor');
     }
 }
@@ -894,7 +992,9 @@ function logged(string $role, string $path): bool
  */
 function userRights(string $username, string $column): array|null
 {
-    [$admin, $inherit, $groups, $own] = sql("SELECT admin, inherit, IFNULL(HEX(`groups`), ''), IFNULL(HEX(`$column`), '') FROM tl_user WHERE username = '$username'")[0];
+    // Contao 5 kennt manche Rechte (alexf) nur an Gruppen: ohne Spalte in tl_user bleibt der eigene Wert leer.
+    $ownColumn = [] === sql("SHOW COLUMNS FROM tl_user LIKE '$column'") ? "''" : "IFNULL(HEX(`$column`), '')";
+    [$admin, $inherit, $groups, $own] = sql("SELECT admin, inherit, IFNULL(HEX(`groups`), ''), $ownColumn FROM tl_user WHERE username = '$username'")[0];
 
     if ('1' === $admin) {
         return null;
@@ -1285,4 +1385,258 @@ function filesMatrix(): void
 if (null === $only || str_starts_with('tl_files', $only)) {
     fwrite(STDERR, "$version tl_files Dateien\n");
     filesMatrix();
+}
+
+/*
+ * Booking (B2): Anmeldungen (tl_event_registration) an Termin B der Testdaten, Kaskade beim Löschen des Termins und Rechte.
+ * Nachweise unabhängig vom Befehl: SQL (Anmeldungen, tl_message_queue), CHECKSUM TABLE, Mailpit und die Rechte aus der
+ * Datenbank bzw. dem DCA des Inventars. Jeder Fall stellt seinen Ausgangszustand selbst wieder her (SQL bzw. undo) und
+ * entfernt nur die eigenen eingereihten Mails (id über dem Stand vor dem Fall); die Warteschlange wird nie konsumiert.
+ */
+function queueCount(): int
+{
+    return (int) sql('SELECT COUNT(*) FROM tl_message_queue')[0][0];
+}
+
+function registrationSum(): string
+{
+    return md5(serialize(sql('CHECKSUM TABLE tl_event_registration')));
+}
+
+/**
+ * Jede Adresse in den eingereihten Mails über $queueId liegt unter @example.test (und es gibt mindestens eine).
+ */
+function onlyTestAddresses(int $queueId): bool
+{
+    $body = implode("\n", array_column(sql("SELECT body FROM tl_message_queue WHERE id > $queueId"), 0));
+    preg_match_all('/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/', $body, $matches);
+
+    return [] !== $matches[0] && [] === array_filter($matches[0], static fn (string $address): bool => !str_ends_with($address, '@example.test'));
+}
+
+/**
+ * Beleg, dass der Benutzer die Aktion (create, update, delete) auf der Tabelle nicht ausführen darf, wie Contaos Voter prüfen:
+ * kein Modul mit dieser Tabelle in seinen Rechten (TableAccessVoter), bei create/update die Tabelle ohne Feld ohne exclude und er
+ * ohne Feldrecht (alexf), und ab Contao 5.7 der DcaPermissionVoter: config.permissions nennt die Aktion, sein Recht cud hat
+ * „<tabelle>::<aktion>“ nicht. Null: keiner dieser Gründe trifft zu.
+ */
+function tableDenied(string $user, string $table, string $action): string|null
+{
+    $modules = [];
+
+    foreach (inventory()['globals']['BE_MOD'] ?? [] as $group) {
+        foreach ($group as $name => $config) {
+            if (in_array($table, $config['tables'] ?? [], true)) {
+                $modules[] = $name;
+            }
+        }
+    }
+
+    $reasons = [];
+
+    if ([] === array_intersect($modules, userRights($user, 'modules') ?? $modules)) {
+        $reasons[] = 'Modul '.implode('/', $modules).' fehlt in den Rechten (Datenbank)';
+    }
+
+    $open = array_filter(dcaOf($table)['fields'] ?? [], static fn ($config): bool => is_array($config) && false === ($config['exclude'] ?? true));
+    $alexf = array_filter(userRights($user, 'alexf') ?? ["$table::x"], static fn (string $field): bool => str_starts_with($field, "$table::"));
+
+    if ('delete' !== $action && [] === $open && [] === $alexf) {
+        $reasons[] = "alle Felder ausgeschlossen (DCA), kein Feldrecht für $table (Datenbank)";
+    }
+
+    if (in_array($action, dcaOf($table)['config']['permissions'] ?? [], true) && [] !== sql("SHOW COLUMNS FROM tl_user_group LIKE 'cud'") && !in_array("$table::$action", userRights($user, 'cud') ?? ["$table::$action"], true)) {
+        $reasons[] = "config.permissions nennt $action (DCA), Recht cud ohne $table::$action (Datenbank)";
+    }
+
+    return [] === $reasons ? null : implode('; ', $reasons);
+}
+
+/**
+ * Rücknahme (agent:undo) des Löschens einer Anmeldung. Contao 5.3 stellt her; ab 5.7 verweigert der DcaPermissionVoter das Anlegen in
+ * Tabellen mit config.closed, auch beim Wiederherstellen (UndoOperationListener blendet die Schaltfläche aus, assertUndoAllowed
+ * der Bridge folgt dem): Exit 3, Zeile bleibt gelöscht. Beleg dafür: Voter-Datei in der Instanz und closed im DCA des Inventars.
+ *
+ * @param array<string, string> $before Spalten der Zeile vor dem Löschen
+ */
+function registrationUndo(string $operation, string $role, int|string $undoId, int $id, array $columns, array $before, string $success): void
+{
+    $T = 'tl_event_registration';
+    [$exit, $json] = console(['agent:undo', (string) $undoId, '--operator='.$role]);
+    $back = 1 === (int) sql("SELECT COUNT(*) FROM $T WHERE id = $id")[0][0];
+    $voter = 'y' === disk('test -f vendor/contao/core-bundle/src/Security/Voter/DataContainer/DcaPermissionVoter.php && echo y || echo n');
+
+    if (0 === $exit) {
+        $same = $back && fullRow($T, $id, $columns) === $before;
+        row($T, '-', $operation, $role, $same ? 'ok' : 'fehler', $same ? $success : 'Exit 0, Zeile nicht unverändert wiederhergestellt');
+    } elseif (3 === $exit && !$back && $voter && true === (dcaOf($T)['config']['closed'] ?? false)) {
+        row($T, '-', $operation, $role, 'verweigert', 'Exit 3; DcaPermissionVoter der Instanz (Contao ab 5.7) verweigert Anlegen bei config.closed=true (DCA), auch beim Wiederherstellen; Zeile bleibt gelöscht (SQL), das Löschen einer Anmeldung ist hier nicht rücknehmbar', true);
+    } else {
+        row($T, '-', $operation, $role, 'fehler', "Exit $exit ".json_encode($json));
+    }
+}
+
+function bookingMatrix(): void
+{
+    $T = 'tl_event_registration';
+    $event = (int) sql("SELECT id FROM tl_calendar_events WHERE alias = 'booking-test-b'")[0][0];
+    $columns = array_column(sql("SHOW COLUMNS FROM $T"), 0);
+    $ids = array_map('intval', array_column(sql("SELECT id FROM $T WHERE pid = $event AND waiting = 0 ORDER BY id"), 0));
+    $waiting = (int) sql("SELECT id FROM $T WHERE pid = $event AND waiting = 1")[0][0];
+    $fields = dcaOf($T)['fields'] ?? [];
+    $mails = static fn (array $json): array => [$json['mails_triggered'] ?? -1, $json['mails_queued'] ?? -1, $json['mails_sent'] ?? -1];
+    $admin = '--operator=it-admin';
+
+    if (count($ids) < 2) {
+        row($T, '-', 'testdaten', 'it-admin', 'fehler', 'Termin B braucht zwei belegte und eine wartende Anmeldung');
+
+        return;
+    }
+
+    [$first, $second] = $ids;
+    $snapshot = sql("SELECT id, confirmed, cancelled, waiting, tstamp FROM $T ORDER BY id");
+    $queueId = (int) sql('SELECT COALESCE(MAX(id), 0) FROM tl_message_queue')[0][0];
+
+    $restore = static function () use ($snapshot, $queueId): void {
+        foreach ($snapshot as [$id, $confirmed, $cancelled, $waiting, $tstamp]) {
+            sql("UPDATE tl_event_registration SET confirmed = $confirmed, cancelled = $cancelled, waiting = $waiting, tstamp = $tstamp WHERE id = $id");
+        }
+
+        sql("DELETE FROM tl_message_queue WHERE id > $queueId");
+    };
+
+    // Sicherung der Zeile, die gelöscht wird: ab Contao 5.7 lässt sich das Löschen einer Anmeldung nicht per undo zurücknehmen.
+    sql('DROP TABLE IF EXISTS acli_backup_reg');
+    sql("CREATE TABLE acli_backup_reg AS SELECT * FROM $T WHERE id = $second");
+    $reinsert = static function () use ($T, $second): void {
+        if (0 === (int) sql("SELECT COUNT(*) FROM $T WHERE id = $second")[0][0]) {
+            sql("INSERT INTO $T SELECT * FROM acli_backup_reg");
+        }
+    };
+
+    // Bestätigen: nur das Feld, keine Mail (das Backend schickt keine Bestätigungsmail).
+    [$queue, $mailpit] = [queueCount(), mails()];
+    [$exit, $json] = console(['agent:record:update', $T, (string) $first, $admin], ['confirmed' => true]);
+    $ok = 0 === $exit && ['confirmed'] === ($json['changed'] ?? null) && '1' === sql("SELECT confirmed FROM $T WHERE id = $first")[0][0] && [0, 0, 0] === $mails($json) && queueCount() === $queue && mails() === $mailpit;
+    row($T, 'confirmed', 'update', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "id $first: confirmed 0 → 1 (SQL), mails_triggered 0, tl_message_queue und Mailpit unverändert" : "Exit $exit ".json_encode($json));
+    $restore();
+
+    // Von Contao nicht gespeicherte Felder (disabled/readonly): not_in_palette, Tabelle unverändert.
+    foreach (['waiting' => true, 'form_data' => '{"email":"x@example.test"}'] as $field => $value) {
+        $before = registrationSum();
+        [$exit, $json] = console(['agent:record:update', $T, (string) $first, $admin], [$field => $value]);
+        $locked = ($fields[$field]['eval']['disabled'] ?? false) || ($fields[$field]['eval']['readonly'] ?? false);
+        $ok = 2 === $exit && 'not_in_palette' === ($json['code'] ?? null) && [$field] === array_keys($json['fields'] ?? []) && $locked && registrationSum() === $before;
+        row($T, $field, 'update', 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? 'Exit 2 not_in_palette; DCA eval '.(($fields[$field]['eval']['disabled'] ?? false) ? 'disabled' : 'readonly').' (Inventar); CHECKSUM TABLE unverändert' : "Exit $exit ".json_encode($json));
+    }
+
+    // Spalte ohne Eingabefeld (Storno-Schlüssel uuid): als Filter gesperrt.
+    [$exit, $json] = console(['agent:record:list', $T, '--where=uuid=x']);
+    $ok = 3 === $exit && 'denied' === ($json['code'] ?? null) && !isset($fields['uuid']['inputType']);
+    row($T, 'uuid', 'filter', 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? 'Exit 3 denied; uuid hat im DCA kein Eingabefeld (Inventar)' : "Exit $exit ".json_encode($json));
+
+    // Stornieren: zuerst Probelauf (vollständiges Speichern mit onsubmit, Mail gezählt und verworfen, nichts verändert) …
+    [$before, $queue, $mailpit] = [registrationSum(), queueCount(), mails()];
+    [$exit, $json] = console(['agent:record:update', $T, (string) $first, $admin, '--dry-run'], ['cancelled' => true]);
+    $ok = 0 === $exit && true === ($json['dry_run'] ?? null) && [1, 1, 0] === $mails($json) && registrationSum() === $before && queueCount() === $queue && mails() === $mailpit;
+    row($T, 'cancelled', 'stornieren-probelauf', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'mails_triggered 1 (Nachrück-Mail würde ausgelöst), CHECKSUM TABLE, tl_message_queue und Mailpit unverändert' : "Exit $exit ".json_encode($json));
+
+    // … dann echt: Wartende rückt nach, genau eine Mail eingereiht (an @example.test), nicht versendet.
+    [$exit, $json] = console(['agent:record:update', $T, (string) $first, $admin], ['cancelled' => true]);
+    $ok = 0 === $exit && [1, 1, 0] === $mails($json) && ['1', '0'] === sql("SELECT cancelled, (SELECT waiting FROM $T WHERE id = $waiting) FROM $T WHERE id = $first")[0]
+        && queueCount() === $queue + 1 && onlyTestAddresses($queueId) && mails() === $mailpit;
+    row($T, 'cancelled', 'stornieren', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "id $first: cancelled 1, wartende id $waiting rückt nach (waiting 1 → 0), tl_message_queue +1 an @example.test, Mailpit unverändert (nicht konsumiert)" : "Exit $exit ".json_encode($json));
+    $restore();
+
+    // Löschen: keine Mail, Nachrücken erst später (booking:list zeigt pending_advancement), undo stellt die Zeile unverändert her.
+    $columnsRow = fullRow($T, $second, $columns);
+    [$exit, $json] = console(['agent:record:delete', $T, (string) $second, $admin]);
+    $gone = 0 === (int) sql("SELECT COUNT(*) FROM $T WHERE id = $second")[0][0];
+    [, $list] = console(['agent:booking:list', (string) $event]);
+    [[$max, $booked]] = sql("SELECT reg_max, (SELECT COALESCE(SUM(amount), 0) FROM $T WHERE pid = $event AND cancelled != 1 AND waiting != 1) FROM tl_calendar_events WHERE id = $event");
+    $pending = (int) $max - (int) $booked > 0 ? 1 : 0;
+    $ok = 0 === $exit && $gone && [0, 0, 0] === $mails($json) && queueCount() === $queue && $pending === ($list['pending_advancement'] ?? -1);
+    row($T, '-', 'loeschen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "Zeile weg (SQL), mails_triggered 0, tl_message_queue unverändert; reg_max $max, belegt $booked (SQL) → booking:list pending_advancement $pending" : "Exit $exit ".json_encode($json));
+
+    if (0 === $exit) {
+        registrationUndo('undo', 'it-admin', $json['undo_id'], $second, $columns, $columnsRow, "id $second mit allen Spalten (uuid, form_data) wiederhergestellt (SQL)");
+    }
+
+    $reinsert();
+    $restore();
+
+    // Kaskade: Löschen eines Termins löscht seine Anmeldungen mit (DC_Table ctable), ohne Probelauf und ohne Mail; undo bringt alles zurück.
+    $eventColumns = array_column(sql('SHOW COLUMNS FROM tl_calendar_events'), 0);
+    $eventRow = fullRow('tl_calendar_events', $event, $eventColumns);
+    $rows = array_map(static fn (array $r): array => fullRow($T, (int) $r[0], $columns), sql("SELECT id FROM $T WHERE pid = $event ORDER BY id"));
+    [$exit, $json] = console(['agent:record:delete', 'tl_calendar_events', (string) $event, $admin]);
+    $gone = [0, 0] === array_map('intval', sql("SELECT (SELECT COUNT(*) FROM tl_calendar_events WHERE id = $event), (SELECT COUNT(*) FROM $T WHERE pid = $event)")[0]);
+    $ok = 0 === $exit && $gone && count($rows) >= 3 && [0, 0, 0] === $mails($json) && queueCount() === $queue;
+    row('tl_calendar_events', 'reg_* (Termin B)', 'loeschen-kaskade', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Termin und seine '.count($rows).' Anmeldungen weg (SQL), kein --dry-run vorhanden, mails_triggered 0, tl_message_queue unverändert' : "Exit $exit ".json_encode($json));
+
+    if (0 === $exit) {
+        [$exit, $undo] = console(['agent:undo', (string) $json['undo_id'], $admin]);
+        $again = array_map(static fn (array $r): array => fullRow($T, (int) $r['id'], $columns), $rows);
+        $same = 0 === $exit && fullRow('tl_calendar_events', $event, $eventColumns) === $eventRow && $again === $rows;
+        row('tl_calendar_events', 'reg_* (Termin B)', 'undo-kaskade', 'it-admin', $same ? 'ok' : 'fehler', $same ? 'Termin und '.count($rows).' Anmeldungen mit allen Spalten wiederhergestellt (SQL)' : "Exit $exit ".json_encode($undo));
+    }
+
+    // Redakteur und Benutzer ohne Rechte: Ändern verweigert mit Beleg aus den Rechten, Zustand unverändert.
+    foreach (['it-editor' => 'h.lewis', 'it-norights' => 'agent-norights'] as $role => $user) {
+        foreach ([[$T, $first, ['confirmed' => true]], ['tl_nc_gateway', 1, ['title' => 'x']]] as [$table, $id, $values]) {
+            $before = md5(serialize(sql("CHECKSUM TABLE $table")));
+            $proof = tableDenied($user, $table, 'update');
+            [$exit, $json] = console(['agent:record:update', $table, (string) $id, '--operator='.$role], $values);
+            $ok = 3 === $exit && null !== $proof && md5(serialize(sql("CHECKSUM TABLE $table"))) === $before;
+            row($table, '-', 'update', $role, $ok ? 'verweigert' : 'fehler', $ok ? "Exit 3; $proof; Tabelle unverändert" : "Exit $exit ".json_encode($json).' Beleg: '.($proof ?? 'keiner'), $ok);
+        }
+    }
+
+    // Termin B im Kalender ohne Rechte des Redakteurs: Ändern und Löschen verweigert (Kalender fehlt in calendars), Anmeldungen bleiben.
+    foreach ([['update', ['agent:record:update', 'tl_calendar_events', (string) $event, '--operator=it-editor'], ['reg_max' => 5]], ['loeschen', ['agent:record:delete', 'tl_calendar_events', (string) $event, '--operator=it-editor'], null]] as [$operation, $args, $values]) {
+        $before = md5(serialize(sql("CHECKSUM TABLE tl_calendar_events, $T")));
+        [$exit, $json] = console($args, $values);
+        $ok = 3 === $exit && deniedProven('tl_calendar_events', (string) ($json['error'] ?? '')) && md5(serialize(sql("CHECKSUM TABLE tl_calendar_events, $T"))) === $before;
+        row('tl_calendar_events', 'reg_* (Termin B)', $operation, 'it-editor', $ok ? 'verweigert' : 'fehler', $ok ? 'Exit 3; Kalender '.sql("SELECT pid FROM tl_calendar_events WHERE id = $event")[0][0].' fehlt in calendars des Redakteurs (Datenbank); Termin und Anmeldungen unverändert (CHECKSUM TABLE)' : "Exit $exit ".json_encode($json), $ok);
+    }
+
+    // Löschen einer Anmeldung: Contao prüft nur das Modul (kein Kalender): der Redakteur darf, wer das Modul nicht hat, nicht.
+    [$exit, $json] = console(['agent:record:delete', $T, (string) $first, '--operator=it-norights']);
+    $proof = tableDenied('agent-norights', $T, 'delete');
+    row($T, '-', 'loeschen', 'it-norights', 3 === $exit && null !== $proof && 1 === (int) sql("SELECT COUNT(*) FROM $T WHERE id = $first")[0][0] ? 'verweigert' : 'fehler', 3 === $exit && null !== $proof ? "Exit 3; $proof; Zeile vorhanden" : "Exit $exit ".json_encode($json), true);
+
+    $calendar = (int) sql("SELECT pid FROM tl_calendar_events WHERE id = $event")[0][0];
+    $foreign = !in_array((string) $calendar, userRights('h.lewis', 'calendars') ?? [(string) $calendar], true);
+    $columnsRow = fullRow($T, $second, $columns);
+    $proof = tableDenied('h.lewis', $T, 'delete');
+    [$exit, $json] = console(['agent:record:delete', $T, (string) $second, '--operator=it-editor']);
+    $gone = 0 === (int) sql("SELECT COUNT(*) FROM $T WHERE id = $second")[0][0];
+
+    if (null !== $proof) {
+        // Contao 5.7: Recht cud je Tabelle (DcaPermissionVoter), dem Redakteur fehlt „delete“.
+        row($T, '-', 'loeschen', 'it-editor', 3 === $exit && !$gone ? 'verweigert' : 'fehler', 3 === $exit && !$gone ? "Exit 3; $proof; Zeile vorhanden (SQL)" : "Exit $exit ".json_encode($json), true);
+    } else {
+        $ok = 0 === $exit && $gone && $foreign;
+        row($T, '-', 'loeschen', 'it-editor', $ok ? 'ok' : 'fehler', $ok
+            ? "Contao prüft beim Löschen nur das Modul calendar (TableAccessVoter), nicht den Kalender: Kalender $calendar steht nicht in calendars des Redakteurs (Datenbank), Zeile weg (SQL)" : "Exit $exit ".json_encode($json));
+
+        if (0 === $exit) {
+            // Wiederherstellen verlangt das Recht, den Datensatz anzulegen (assertUndoAllowed): dem Redakteur fehlt es (Feldrecht), der Admin stellt her.
+            [$exit, $undo] = console(['agent:undo', (string) $json['undo_id'], '--operator=it-editor']);
+            $proof = tableDenied('h.lewis', $T, 'create');
+            $still = 0 === (int) sql("SELECT COUNT(*) FROM $T WHERE id = $second")[0][0];
+            row($T, '-', 'undo', 'it-editor', 3 === $exit && null !== $proof && $still ? 'verweigert' : 'fehler', 3 === $exit && null !== $proof && $still ? "Exit 3; $proof; Zeile bleibt gelöscht (SQL)" : "Exit $exit ".json_encode($undo), true);
+
+            registrationUndo('undo-nach-redakteur', 'it-admin', $json['undo_id'], $second, $columns, $columnsRow, "id $second mit allen Spalten wiederhergestellt (SQL), Rücknahme des Löschens durch den Redakteur");
+        }
+    }
+
+    $reinsert();
+    sql('DROP TABLE acli_backup_reg');
+    $restore();
+}
+
+if (null === $only || str_starts_with('tl_event_registration', $only)) {
+    fwrite(STDERR, "$version tl_event_registration Booking\n");
+    bookingMatrix();
 }

@@ -104,6 +104,15 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - `agent:describe` kennzeichnet `readonly`- und `disabled`-Felder (`writable: false`).
 - `record:create` legt in Bäumen (`tl_node`, `tl_page`) ohne Position eine Wurzel am Ende an, nur wo das Backend „Einfügen in
   die Wurzel“ anbietet (`rootPaste` nach den onload_callbacks); sonst Exit 3. `record:move` in die Wurzel prüft dasselbe.
+- B2 Booking, Abdeckung und Doku: Abdeckungsmatrix um `tl_event_registration` (Lesen, Anlegen als `gesperrt` wegen `closed`,
+  Bestätigen, Stornieren mit Probelauf und Mail-Zähler, Löschen und `undo`, `waiting`/`form_data`/`uuid` gesperrt, Redakteur und
+  Benutzer ohne Rechte), `tl_calendar_events` (`reg_*`, auch Löschen des Termins mit seinen Anmeldungen samt `undo`), `tl_calendar`
+  (`reg_*`) und `tl_nc_gateway`/`tl_nc_notification`/`tl_nc_message`/`tl_nc_language` erweitert, je Version mit unabhängigem
+  Nachweis (SQL, `CHECKSUM TABLE`, `tl_message_queue`, Mailpit, Rechte aus der Datenbank). `docs/grenzen.md`: Anlegen, `waiting`/
+  `form_data`, Warteliste und Cronjob, Export, Kaskade beim Löschen eines Termins, Löschen von Anmeldungen ohne Kalenderrecht;
+  `SKILL.md`/`SKILL.en.md` mit Ablauf für Einrichten, Bestätigen, Stornieren, Löschen und `booking:list` nach Änderungen.
+  Die Matrix vergleicht Zuordnungen ohne Rücksicht auf die Schlüsselreihenfolge (`headline`: `unit` vor `value` oder umgekehrt) und
+  führt `dcaWizard`-Felder ohne Wert als `grenze` (`create-dcawizard`).
 
 ### Geändert
 - Name vor der ersten Version festgelegt: Paket `mandrael/contao-agent-bridge` („Agent Bridge for Contao“), Namespace

@@ -8,8 +8,8 @@ DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 
 **Status: vor der ersten Version.** Lesen, Erkunden, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und
 Versionen, Dateien (finden, Verwendung, Ordner, Upload, Metadaten, verschieben, löschen) sowie Fachbefehle sind fertig und an
-der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Als Nächstes folgen Module für Erweiterungen (RSCE, Booking, Notification Center) und ein
-MCP-Zugang als eigenes Paket.
+der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Anmeldungen (`inspiredminds/contao-event-registration`) und die Tabellen des Notification Centers
+sind in der Matrix abgedeckt. Als Nächstes folgen Module für weitere Erweiterungen (RSCE, Notification Center) und ein MCP-Zugang als eigenes Paket.
 Privates Repository (`mandrael/contao-agent-bridge`); keine Veröffentlichung und keine Packagist-Anmeldung
 ohne ausdrücklichen Auftrag.
 
@@ -93,6 +93,14 @@ Maßgeblich ist `mails_triggered > 0`. Erfasst wird nur, was über den Symfony M
 Gateway „mailer“); eigene Gateways oder Transporte ohne Event-Dispatcher sieht der Zähler nicht. Mit `--dry-run` geht keine
 über den Symfony Mailer versandte Mail hinaus; für Anmeldungen (`tl_event_registration`) läuft der Probelauf samt
 `onsubmit_callback` und zeigt so die Mail, die das echte Speichern auslösen würde.
+
+Anmeldungen (Booking, nur mit `inspiredminds/contao-event-registration`): Anmeldung am Termin einrichten (`reg_*` mit `reg_enable`
+und `reg_form` in einer Nutzlast per `record:update tl_calendar_events`), Anmeldungen mit `agent:booking:list` zählen, über
+`record:update tl_event_registration` bestätigen (`confirmed`) und stornieren (`cancelled`, vorher `--dry-run`: `mails_triggered`
+zeigt die Nachrück-Mail). Anlegen und Export gibt es nicht; `waiting` und `form_data` sind nicht schreibbar. Wer von der Warteliste nachrückt,
+bestimmt die Erweiterung: sofort beim Speichern einer Anmeldung, nach Änderungen an `reg_*` und nach dem Löschen erst der stündliche
+Cronjob (nur anstehende Termine); `booking:list` zeigt es als `pending_advancement`. Einen Termin zu löschen löscht seine
+Anmeldungen mit (`agent:undo` stellt sie wieder her). Details und Belege: [docs/grenzen.md](docs/grenzen.md).
 
 Beispiel: `echo '{"headline":{"value":"Neu","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 

@@ -91,17 +91,36 @@ without `--operator` runs without a user context; with an operator the backend u
 - Never run file write commands in parallel; after every write check with `file:get`/`file:list` and `log:list --operator=…`.
 
 **Registrations (booking, only with `inspiredminds/contao-event-registration`).** `booking:list <event-id>` shows booked,
-waiting, free and `pending_advancement` (who moves up from the waiting list). Confirm and cancel through
-`record:update tl_event_registration <id>` with `{"confirmed":true}` or `{"cancelled":true}`; creating is not possible.
-*Every write result reports `mails_triggered` (sum of `mails_queued` and `mails_sent`).* Before any cancellation or
-confirmation run `--dry-run` first: if `mails_triggered` is above 0, a real participant would get a mail; clear that with
-the human first. The counter only sees mail through the Symfony Mailer; if the installation uses another delivery system
-(custom gateway, Notification Center Pro), 0 proves nothing: ask the human. After changing `reg_*` of an event and after
-deleting a registration read `booking:list`: `pending_advancement` above 0 means these registrations move up right away on
-the next save of a registration of the event, otherwise with the hourly cron job (upcoming events only); they get a mail only
-if `reg_waitingListAdvancementNotification` is `true`.
-Form data (personal data) only with `--with-data` and only when the task needs it. `record:get` and `record:list` return
-`form_data` without a switch; do not ask for `form_data` there unless the task needs it.
+waiting, free and `pending_advancement` (who moves up from the waiting list). Creating or exporting registrations is not
+possible (they arise through the frontend form).
+- *Mail counter.* Every write result reports `mails_triggered` (sum of `mails_queued` and `mails_sent`). Before any cancellation or
+  confirmation run `--dry-run` first: for `tl_event_registration` the dry run is complete (including the waiting-list advance),
+  rolls back and discards every mail. If `mails_triggered` is above 0, a real participant would get a mail; clear that with the
+  human first. The counter only sees mail through the Symfony Mailer; if the installation uses another delivery system (custom
+  gateway, Notification Center Pro), 0 proves nothing: ask the human.
+- *Set up registration on an event:* all `reg_*` in **one** payload to `record:update tl_calendar_events <id>` (or
+  `record:create`): `{"reg_enable":true,"reg_form":<form-id>,"reg_max":10,"reg_enableWaitingList":true,
+  "reg_waitingListAdvancementNotification":<notification-id>}`. The fields sit behind `reg_enable` (and the advancement
+  notification behind `reg_enableWaitingList`): without the switch in the same payload exit 2 `not_in_palette`. `reg_form` is
+  mandatory (without a form no registration is possible). Create the notifications for confirmation, cancellation and advancement beforehand
+  in `tl_nc_*` (`describe`); their recipient tokens are `##reg_<form field>##` (e.g. `##reg_email##`). Then read `booking:list`.
+- *Confirm:* `record:update tl_event_registration <id> --dry-run` with `{"confirmed":true}`; with `mails_triggered` 0 repeat
+  without `--dry-run`. The back end sends no confirmation mail; a waiting registration may still move up.
+- *Cancel:* `{"cancelled":true}`; `--dry-run` first. `mails_triggered` 1 means a waiting registration moves up right away and gets
+  the advancement mail (if `reg_waitingListAdvancementNotification` is set). The back end never sends a cancellation mail.
+  Only `confirmed`, `cancelled`, `amount` are writable; `waiting` and `form_data` return exit 2 `not_in_palette`.
+- *After changing `reg_*` (raising `reg_max`, `reg_requireConfirm`, `reg_enableWaitingList`) and after deleting a registration
+  read `booking:list`:* `pending_advancement` above 0 means these registrations move up right away on the next save of a
+  registration of the event, otherwise with the hourly cron job (published events that have not ended only, never in the past);
+  they get a mail only if `reg_waitingListAdvancementNotification` is `true`. The bridge does not trigger the cron; tell the
+  human that the mail follows later.
+- *Deleting:* deleting a registration sends no mail, but from Contao 5.7 on it cannot be undone with `agent:undo` (only after
+  asking the human); deleting an event deletes **all its registrations with it**, without
+  confirmation and without `--dry-run` (`record:delete` has none). Read `booking:list` first; if registrations exist, ask the
+  human. Undo with `agent:undo <undo_id>` (restores event and registrations).
+- *Personal data:* form data only with `--with-data` and only when the task needs it. `record:get` and `record:list` return
+  `form_data` without a switch; do not ask for `form_data` there unless the task needs it. The cancellation key `uuid` never
+  appears.
 
 ## Limits
 

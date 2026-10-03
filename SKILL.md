@@ -90,18 +90,36 @@ und IP-Adressen geschwärzt). Frontend prüfen: Seite abrufen; Contao invalidier
   ausdrückliche Anweisung. Ordner mit Inhalt brauchen `--recursive` (Recht f4); sonst Exit 2 bzw. 3.
 - Schreibbefehle für Dateien nie parallel; nach jedem Schreiben `file:get`/`file:list` und `log:list --operator=…` zur Kontrolle.
 
-**Anmeldungen (Booking, nur mit `inspiredminds/contao-event-registration`).** `booking:list <termin-id>` zeigt belegt, wartend,
-frei und `pending_advancement` (wer von der Warteliste nachrückt). Bestätigen und Stornieren über
-`record:update tl_event_registration <id>` mit `{"confirmed":true}` bzw. `{"cancelled":true}`; Anlegen geht nicht.
-*Jede Schreibantwort nennt `mails_triggered` (Summe aus `mails_queued` und `mails_sent`).* Vor jedem Storno und jeder
-Bestätigung erst `--dry-run`: ist `mails_triggered` größer 0, bekäme ein echter Teilnehmer eine Mail; das vorher mit dem
-Menschen klären. Der Zähler sieht nur Mails über den Symfony Mailer; nutzt die Installation ein anderes Versandsystem
-(eigenes Gateway, Notification Center Pro), ist 0 kein Beleg: dann den Menschen fragen. Nach Änderungen an `reg_*` eines
-Termins und nach dem Löschen einer Anmeldung `booking:list` lesen: `pending_advancement` größer 0 heißt, diese Anmeldungen
-rücken beim nächsten Speichern einer Anmeldung des Termins sofort nach, sonst beim stündlichen Cronjob (nur bei anstehenden
-Terminen); eine Mail bekommen sie nur, wenn `reg_waitingListAdvancementNotification` `true` ist.
-Formulardaten (Personendaten) nur mit `--with-data` und nur, wenn die Aufgabe sie braucht. `record:get` und `record:list`
-geben `form_data` ohne Schalter aus; dort nicht nach `form_data` fragen, wenn die Aufgabe es nicht braucht.
+**Anmeldungen (Booking, nur mit `inspiredminds/contao-event-registration`).** `booking:list <termin-id>` zeigt belegt,
+wartend, frei und `pending_advancement` (wer von der Warteliste nachrückt). Anmeldungen anlegen oder exportieren geht nicht
+(sie entstehen im Frontend-Formular).
+- *Mail-Zähler.* Jede Schreibantwort nennt `mails_triggered` (Summe aus `mails_queued` und `mails_sent`). Vor jedem Storno und jeder
+  Bestätigung erst `--dry-run`: für `tl_event_registration` läuft der Probelauf vollständig (auch das Nachrücken), rollt zurück und
+  verwirft jede Mail. Ist `mails_triggered` größer 0, bekäme ein echter Teilnehmer eine Mail; das vorher mit dem Menschen klären.
+  Der Zähler sieht nur Mails über den Symfony Mailer; nutzt die Installation ein anderes Versandsystem (eigenes Gateway,
+  Notification Center Pro), ist 0 kein Beleg: dann den Menschen fragen.
+- *Anmeldung an einem Termin einrichten:* alle `reg_*` in **einer** Nutzlast an `record:update tl_calendar_events <id>` (oder
+  `record:create`): `{"reg_enable":true,"reg_form":<formular-id>,"reg_max":10,"reg_enableWaitingList":true,
+  "reg_waitingListAdvancementNotification":<benachrichtigung-id>}`. Die Felder liegen hinter `reg_enable` (und die Nachrück-
+  Benachrichtigung hinter `reg_enableWaitingList`): ohne den Schalter in derselben Nutzlast Exit 2 `not_in_palette`. `reg_form`
+  ist Pflicht (ohne Formular ist keine Anmeldung möglich). Die Benachrichtigungen für Bestätigung, Storno und Nachrücken legt man vorher in
+  `tl_nc_*` an (`describe`); ihre Empfänger-Token heißen `##reg_<formularfeld>##` (z. B. `##reg_email##`). Danach `booking:list` lesen.
+- *Bestätigen:* `record:update tl_event_registration <id> --dry-run` mit `{"confirmed":true}`, bei `mails_triggered` 0 ohne
+  `--dry-run` wiederholen. Das Backend verschickt keine Bestätigungsmail; nachrücken kann eine Wartende trotzdem.
+- *Stornieren:* `{"cancelled":true}`; erst `--dry-run`. `mails_triggered` 1 heißt: eine Wartende rückt sofort nach und bekommt die
+  Nachrück-Mail (wenn `reg_waitingListAdvancementNotification` gesetzt ist). Eine Stornomail geht vom Backend nie hinaus.
+  Nur die Felder `confirmed`, `cancelled`, `amount` sind schreibbar; `waiting` und `form_data` liefern Exit 2 `not_in_palette`.
+- *Nach Änderungen an `reg_*` (`reg_max` erhöhen, `reg_requireConfirm`, `reg_enableWaitingList`) und nach dem Löschen einer
+  Anmeldung `booking:list` lesen:* `pending_advancement` größer 0 heißt, diese Anmeldungen rücken beim nächsten Speichern einer
+  Anmeldung des Termins sofort nach, sonst beim stündlichen Cronjob (nur veröffentlichte, noch nicht beendete Termine, nie in
+  der Vergangenheit); eine Mail bekommen sie nur, wenn `reg_waitingListAdvancementNotification` `true` ist. Die Bridge löst den Cron nicht aus; den Menschen darauf hinweisen, dass die Mail später folgt.
+- *Löschen:* eine Anmeldung zu löschen löst keine Mail aus, ist aber ab Contao 5.7 nicht per `agent:undo` rücknehmbar (nur nach
+  Rückfrage beim Menschen); ein Termin zu löschen löscht **alle seine Anmeldungen mit**, ohne
+  Rückfrage und ohne `--dry-run` (`record:delete` hat keinen). Vorher `booking:list` lesen; sind Anmeldungen da, den Menschen
+  fragen. Rückgängig mit `agent:undo <undo_id>` (stellt Termin und Anmeldungen wieder her).
+- *Personendaten:* Formulardaten nur mit `--with-data` und nur, wenn die Aufgabe sie braucht. `record:get` und `record:list`
+  geben `form_data` ohne Schalter aus; dort nicht nach `form_data` fragen, wenn die Aufgabe es nicht braucht. Der Storno-Schlüssel
+  `uuid` erscheint nie.
 
 ## Grenzen
 

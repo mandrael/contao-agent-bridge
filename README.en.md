@@ -8,8 +8,8 @@ callbacks. Every response is JSON.
 
 **Status: before the first release.** Reading, exploring, updating, creating, moving, deleting with undo and
 versions, files (find, usages, folders, upload, metadata, move, delete) as well as task commands are done and tested against
-the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Next: modules for extensions (RSCE, Booking, Notification Center) and MCP access as a
-separate package.
+the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Registrations (`inspiredminds/contao-event-registration`) and the Notification Center tables
+are covered by the matrix. Next: modules for further extensions (RSCE, Notification Center) and MCP access as a separate package.
 Private repository (`mandrael/contao-agent-bridge`); no publication and no Packagist registration
 without explicit instruction.
 
@@ -93,6 +93,14 @@ Only mail through the Symfony Mailer is seen (Notification Center 2 with the "ma
 transports without the event dispatcher are not. With `--dry-run` no mail sent through the Symfony Mailer goes out; for
 registrations (`tl_event_registration`) the dry run includes the `onsubmit_callback` and so shows the mail the real save
 would trigger.
+
+Registrations (booking, only with `inspiredminds/contao-event-registration`): set up registration on an event (`reg_*` with
+`reg_enable` and `reg_form` in one payload via `record:update tl_calendar_events`), count registrations with `agent:booking:list`,
+confirm (`confirmed`) and cancel (`cancelled`, `--dry-run` first: `mails_triggered` shows the advancement mail) through
+`record:update tl_event_registration`. There is no create and no export; `waiting` and `form_data` are not writable. The extension
+decides who moves up from the waiting list: right away when a registration is saved, after changes to `reg_*` and after deleting
+only with the hourly cron job (upcoming events only); `booking:list` shows it as `pending_advancement`. Deleting an event deletes its
+registrations with it (`agent:undo` restores them). Details and evidence (German): [docs/grenzen.md](docs/grenzen.md).
 
 Example: `echo '{"headline":{"value":"New","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 
