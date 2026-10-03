@@ -1,0 +1,7 @@
+<div class="rsce-acli-nested">
+  <?php foreach ($this->karten ?: [] as $karte): ?>
+    <section><h4><?= $karte->titel ?></h4><ul>
+      <?php foreach ($karte->punkte ?: [] as $punkt): ?><li><?= $punkt->text ?></li><?php endforeach; ?>
+    </ul></section>
+  <?php endforeach; ?>
+</div>

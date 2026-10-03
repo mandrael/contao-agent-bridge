@@ -1,0 +1,5 @@
+{"do":"article","table":"tl_content","pid":"PID","type":"rsce_acli_nested","values":{
+ "rsce_field_karten__0__titel":"Karte „eins“ & Co.",
+ "rsce_field_karten__0__punkte__0__text":"Punkt 1.1 \"ü\"","rsce_field_karten__0__punkte__1__text":"Punkt 1.2 & mehr",
+ "rsce_field_karten__1__titel":"Karte zwei Ä","rsce_field_karten__1__punkte__0__text":"Punkt 2.1 'ß'"},
+ "extra_form_fields":["rsce_field_karten__0__titel","rsce_field_karten__0__punkte__0__text","rsce_field_karten__0__punkte__1__text","rsce_field_karten__1__titel","rsce_field_karten__1__punkte__0__text"]}

@@ -7,6 +7,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- R0 RockSolid Custom Elements, Schreibsperre: `record:update`, `record:create` und `record:visibility` lehnen in jeder Tabelle
+  `rsce_data` und `rsce_field_*` in der Nutzlast, einen Typwechsel auf, weg von oder zwischen `rsce_*` und das Anlegen eines
+  `rsce_*`-Typs mit Exit 2 `invalid_input` ab (RSCE 2.5.1 hätte `rsce_data` als `{}` gespeichert). Der Typ wird so verglichen,
+  wie Contao ihn speichert (getrimmt, `null` als leer, nicht skalar → Exit 2); `create` wird vor dem INSERT abgelehnt. Lesen bleibt erlaubt; andere
+  Felder, Sichtbarkeit, Verschieben, Löschen mit Undo und `version:restore` lassen `rsce_data` byte-gleich (Integrationstest
+  `RsceTest`). Testvorlagen `tests/live/rsce-templates/` (sechs Typen, darunter ein Modul) samt Backend-Referenz `referenz-rsce_data.json`.
 - N1 Notification Center (nur mit `terminal42/notification_center` registriert): `agent:nc:show <id> --operator=` zeigt
   Benachrichtigung, Nachrichten (Gateway, `published`, Zeitraum, aktiv), Sprachen (ohne `--with-text` nur Sprache, Fallback,
   Modus und ob Empfänger gesetzt sind; Gateway-Details nur mit Modul `nc_gateways`), Verwender (Formulare, Module, Termine,

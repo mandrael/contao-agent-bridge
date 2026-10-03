@@ -1,0 +1,5 @@
+{"do":"article","table":"tl_content","pid":"PID","type":"rsce_acli_depends","values":{
+ "rsce_field_modus":"b","rsce_field_nur_b":"Nur B & „sichtbar“ \"ö\"","rsce_field_zeigen":"","rsce_field_hinweis":null,
+ "rsce_field_zeilen__0__text":"Zeile & eins","rsce_field_zeilen__0__extra":"Extra „B“",
+ "rsce_field_zeilen__1__text":"Zeile zwei Ü","rsce_field_zeilen__1__extra":"Extra 2"},
+ "extra_form_fields":["rsce_field_zeilen__0__text,rsce_field_zeilen__0__extra","rsce_field_zeilen__1__text,rsce_field_zeilen__1__extra"]}

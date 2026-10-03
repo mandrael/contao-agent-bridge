@@ -1,0 +1,5 @@
+<ul class="rsce-acli-list">
+  <?php foreach ($this->eintraege ?: [] as $eintrag): ?>
+    <li><?php if ($eintrag->url): ?><a href="<?= $eintrag->url ?>"><?= $eintrag->text ?></a><?php else: ?><?= $eintrag->text ?><?php endif; ?></li>
+  <?php endforeach; ?>
+</ul>

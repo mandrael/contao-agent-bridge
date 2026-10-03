@@ -135,6 +135,13 @@ possible (they arise through the frontend form).
 - *Deleting:* a notification in use ends with exit 4 (counts per table); `--force` only after asking, undo with
   `agent:undo <undo_id>`. Gateways (`tl_nc_gateway`) are read only. There is no send or preview.
 
+### RockSolid Custom Elements (types `rsce_*`)
+- *Reading yes, writing blocked:* `record:get` shows `rsce_data` as JSON text. `rsce_data`, `rsce_field_*`, a type change to,
+  from or between `rsce_*` and creating an `rsce_*` type end with exit 2. The human edits the content of such elements in the
+  backend; do not work around it with SQL.
+- *Allowed:* other palette fields (e.g. `cssID`, `invisible`, module `name`), `record:visibility`, `record:move`,
+  `record:delete` with `agent:undo`, `agent:version:restore`; `rsce_data` stays unchanged.
+
 ## Limits
 
 Blocked: `tl_user`, `tl_user_group` (read and write); not readable through the read commands: `tl_undo`, `tl_version`,

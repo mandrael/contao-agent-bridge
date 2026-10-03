@@ -110,6 +110,12 @@ but takes effect on the next real delivery. Gateways (`tl_nc_gateway`) are read 
 language takes the fallback from the previous fallback language without a version; the response names it in `side_effects`.
 There is no send or preview command.
 
+RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements`): elements and modules of type `rsce_*` are readable
+(`record:get` returns `rsce_data` as JSON text), but their RSCE data is **not writable yet**. `rsce_data` or `rsce_field_*` in the
+payload, a type change to, from or between `rsce_*` and creating an `rsce_*` type end with exit 2 in every table (RSCE would
+save the data empty). Other palette fields, visibility, moving, deleting with `agent:undo` and `agent:version:restore` leave
+`rsce_data` unchanged; `version:restore` also brings lost data back from a version.
+
 Example: `echo '{"headline":{"value":"New","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 
 Write commands need a mapping operator → backend user in the Contao installation (`config/config.yaml`):

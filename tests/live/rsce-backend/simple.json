@@ -1,0 +1,7 @@
+{"do":"article","table":"tl_content","pid":146,"type":"rsce_acli_simple","values":{
+ "headline[value]":"RSCE einfach & „Test“","headline[unit]":"h2","cssID[]":["acli-simple","acli & \"klasse\""],
+ "rsce_field_titel":"Grüße & „Zitat“ \"doppelt\" 'einfach' Ä Ö Ü ß",
+ "rsce_field_text":"Zeile 1 & <b>fett</b>\nZeile 2 „Anführung“ \"x\"",
+ "rsce_field_link":"https://example.test/pfad?a=1&b=ä",
+ "rsce_field_linktext":"Mehr & „lesen“",
+ "rsce_field_ziel":"_blank","rsce_field_neu":"1"}}

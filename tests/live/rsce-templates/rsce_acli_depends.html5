@@ -1,0 +1,5 @@
+<div class="rsce-acli-depends mode-<?= $this->modus ?>">
+  <?= $this->nur_b ?>
+  <?php if ($this->zeigen): ?><p><?= $this->hinweis ?></p><?php endif; ?>
+  <?php foreach ($this->zeilen ?: [] as $zeile): ?><p><?= $zeile->text ?> <?= $zeile->extra ?></p><?php endforeach; ?>
+</div>

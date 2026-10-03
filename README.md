@@ -110,6 +110,12 @@ keine Mail, wirkt aber sofort auf den nächsten echten Versand. Gateways (`tl_nc
 `fallback: true` an einer Sprache nimmt der bisherigen Fallback-Sprache den Fallback ohne Version; die Antwort nennt sie in
 `side_effects`. Einen Sende- oder Vorschaubefehl gibt es nicht.
 
+RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements`): Elemente und Module vom Typ `rsce_*` sind lesbar
+(`record:get` gibt `rsce_data` als JSON-Text aus), ihre RSCE-Daten aber noch **nicht schreibbar**. `rsce_data` oder `rsce_field_*`
+in der Nutzlast, ein Typwechsel auf, weg von oder zwischen `rsce_*` und das Anlegen eines `rsce_*`-Typs enden in jeder Tabelle mit
+Exit 2 (RSCE würde die Daten leer speichern). Andere Felder der Palette, Sichtbarkeit, Verschieben, Löschen mit `agent:undo` und
+`agent:version:restore` lassen `rsce_data` unverändert; `version:restore` holt auch verlorene Daten aus einer Version zurück.
+
 Beispiel: `echo '{"headline":{"value":"Neu","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 
 Schreibbefehle brauchen in der Contao-Installation eine Zuordnung Operator → Backend-Benutzer (`config/config.yaml`):

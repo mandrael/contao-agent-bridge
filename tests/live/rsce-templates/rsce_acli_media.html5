@@ -1,0 +1,4 @@
+<figure class="rsce-acli-media">
+  <?php if ($this->bild): ?><?= $this->figure($this->bild, $this->groesse) ?><?php endif; ?>
+  <figcaption><?= $this->beschriftung ?></figcaption>
+</figure>

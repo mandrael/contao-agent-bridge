@@ -111,6 +111,8 @@ class RecordWriter
         $this->backend->assertOperator($operator);
         $this->reader->assertTable($table);
         $this->assertWritable($table);
+        // Vor INSERT und oncreate_callback (auch im Probelauf): kein verbrauchter AUTO_INCREMENT, keine Wirkung nach außen.
+        $this->assertNoCustomElementData($values, [], true);
         [$mode, $pid, $ptable, $parentId] = $this->resolvePosition($table, $position, $ptable);
 
         $query = array_filter(['act' => 'create', 'mode' => $mode, 'pid' => $pid], static fn ($value) => null !== $value);
@@ -417,6 +419,8 @@ class RecordWriter
      */
     private function edit(Request $request, string $table, int $id, array $values, array $before, string $operator, bool $dryRun, bool $forceSave): array
     {
+        $this->assertNoCustomElementData($values, $before, $forceSave);
+
         $request->request->replace(['FORM_SUBMIT' => $table] + $this->toPost($table, $values));
 
         // Im Konstruktor laufen onload_callbacks; auch sie gehören in die Transaktion und unter die Rechteprüfung.
@@ -454,6 +458,40 @@ class RecordWriter
     }
 
 
+
+    /**
+     * RockSolid Custom Elements: RSCE speichert rsce_data nur aus einzeln geposteten rsce_field_*; ein gesendetes
+     * rsce_data wird zu {} (Datenverlust), ein Typwechsel auf rsce_* legt ein leeres Gerüst an, einer weg von rsce_*
+     * oder zwischen Typen verwirft die Daten beim nächsten Speichern. Bis zum RSCE-Modul alles davon ablehnen, für jede
+     * Tabelle (tl_content, tl_module, tl_form_field). Andere Felder, visibility, move, undo und version:restore lassen
+     * rsce_data unberührt. Typerkennung über das Präfix wie RSCE selbst.
+     *
+     * @param array<string, mixed> $values
+     * @param array<string, mixed> $before
+     */
+    private function assertNoCustomElementData(array $values, array $before, bool $create): void
+    {
+        foreach (array_keys($values) as $field) {
+            if ('rsce_data' === $field || str_starts_with((string) $field, 'rsce_field_')) {
+                throw new AgentException('invalid_input', \sprintf('Field "%s" of RockSolid Custom Elements cannot be written by agents yet (it would be saved empty); edit it in the backend.', $field));
+            }
+        }
+
+        $old = (string) ($before['type'] ?? '');
+
+        if (!\array_key_exists('type', $values)) {
+            $new = $old;
+        } elseif (null === $values['type'] || \is_scalar($values['type'])) {
+            // Wie es gespeichert würde: null wird '' (scalarToPost), das Widget trimmt (" rsce_x" → "rsce_x").
+            $new = trim((string) self::scalarToPost($values['type']));
+        } else {
+            throw new AgentException('invalid_input', 'Field "type" expects a single value.');
+        }
+
+        if (($create && str_starts_with($new, 'rsce_')) || ($new !== $old && (str_starts_with($new, 'rsce_') || str_starts_with($old, 'rsce_')))) {
+            throw new AgentException('invalid_input', \sprintf('Creating RockSolid Custom Elements or changing the type to or from one (%s → %s) is not supported for agents yet; use the backend.', '' === $old || $create ? '-' : $old, $new));
+        }
+    }
 
     /**
      * Notification Center: der save_callback an tl_nc_language.fallback nimmt der bisherigen Fallback-Sprache derselben

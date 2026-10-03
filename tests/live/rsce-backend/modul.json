@@ -1,0 +1,5 @@
+{"do":"themes","table":"tl_module","pid":1,"type":"rsce_acli_modul","values":{
+ "name":"ACLI RSCE Modul & „Test“",
+ "rsce_field_links__0__label":"Start & „Home“ \"ä\"","rsce_field_links__0__url":"https://example.test/?a=1&b=2",
+ "rsce_field_links__1__label":"Kontakt Öffnung","rsce_field_links__1__url":"{{link_url::2}}"},
+ "extra_form_fields":["rsce_field_links__0__label,rsce_field_links__0__url","rsce_field_links__1__label,rsce_field_links__1__url"]}

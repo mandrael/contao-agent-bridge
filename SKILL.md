@@ -134,6 +134,13 @@ wartend, frei und `pending_advancement` (wer von der Warteliste nachrückt). Anm
 - *Löschen:* eine verwendete Benachrichtigung endet mit Exit 4 (Anzahl je Tabelle); nur nach Rückfrage mit `--force`, Undo mit
   `agent:undo <undo_id>`. Gateways (`tl_nc_gateway`) nur lesen. Senden oder Vorschau gibt es nicht.
 
+### RockSolid Custom Elements (Typen `rsce_*`)
+- *Lesen ja, Schreiben gesperrt:* `record:get` zeigt `rsce_data` als JSON-Text. `rsce_data`, `rsce_field_*`, ein Typwechsel auf,
+  weg von oder zwischen `rsce_*` und das Anlegen eines `rsce_*`-Typs enden mit Exit 2. Inhalte solcher Elemente ändert der Mensch
+  im Backend; nicht per SQL ausweichen.
+- *Erlaubt:* andere Felder der Palette (z. B. `cssID`, `invisible`, Modul-`name`), `record:visibility`, `record:move`,
+  `record:delete` mit `agent:undo`, `agent:version:restore`; `rsce_data` bleibt dabei unverändert.
+
 ## Grenzen
 
 Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,

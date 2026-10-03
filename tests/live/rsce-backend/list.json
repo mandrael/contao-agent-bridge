@@ -1,0 +1,5 @@
+{"do":"article","table":"tl_content","pid":"PID","type":"rsce_acli_list","values":{
+ "rsce_field_eintraege__0__text":"Erster & „Eintrag“ \"ä\"","rsce_field_eintraege__0__url":"https://example.test/1?x=1&y=2",
+ "rsce_field_eintraege__1__text":"Zweiter Eintrag Öl","rsce_field_eintraege__1__url":"",
+ "rsce_field_eintraege__2__text":"Dritter 'Eintrag' ß","rsce_field_eintraege__2__url":"https://example.test/3"},
+ "extra_form_fields":["rsce_field_eintraege__0__text,rsce_field_eintraege__0__url","rsce_field_eintraege__1__text,rsce_field_eintraege__1__url","rsce_field_eintraege__2__text,rsce_field_eintraege__2__url"]}
