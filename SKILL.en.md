@@ -1,14 +1,19 @@
 ---
 name: contao-agent-bridge
-description: Read and write Contao 5.3/5.7 through the agent:* console commands (content, pages, news, events, forms, modules, members) – like the backend, with versions, undo and cache invalidation. Use when an agent has to explore or change content of a Contao installation.
+description: Read and write Contao 5.3/5.7 through the agent:* console commands (content, pages, news, events, forms, modules, members, files) – like the backend, with versions, undo and cache invalidation. Use when an agent has to explore or change content of a Contao installation.
 ---
 
 # Operating Contao through agent:*
 
-German version (source): [SKILL.md](SKILL.md). Command overview: [README.en.md](README.en.md).
+German version (source): [SKILL.md](SKILL.md). Command overview: [README.en.md](README.en.md). This guide of the installed version is
+printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line with bundle and Contao version).
 
 ## Ground rules
 
+- **Bridge missing or command missing: do not work around it, report it.** If `vendor/bin/contao-console list agent` shows no
+  `agent:*` commands or there is no command for the task, do not use SQL, a PHP script, `curl` against the backend or changes to
+  files (`cp`, `mv`, `rm`, writing into `files/`). That bypasses permissions, versions, log and cache. Report what is missing and
+  let the human decide.
 - Call: `vendor/bin/contao-console agent:<command> …` in the Contao directory (locally often `ddev exec contao-console …`).
 - The response is always **one JSON line**: `{"status":"ok",…}` or `{"status":"error","code":"…","error":"…","fields":{…}}`.
 - Values only as a **JSON object on stdin**, never as an argument: `echo '{"text":"<p>New</p>"}' | … record:update tl_content 42 --operator=claude`.
@@ -29,10 +34,11 @@ German version (source): [SKILL.md](SKILL.md). Command overview: [README.en.md](
 | 2 | `validation` | Contao rejected the value; `fields` names field and message | fix the value |
 | 2 | `not_found` | record, page or table missing | check the ID |
 | 3 | `denied` | permissions of the backend user, blocked table or hidden field | do not work around it; ask a human |
-| 4 | `conflict` | fingerprint outdated, uniqueness violated or deadlock | read again, then write again |
+| 4 | `conflict` | fingerprint outdated, uniqueness violated, deadlock; for files: target exists, file in use | read again, then write again; for files see the Files section |
 | 1 | `internal`, `callback_response`, `restore_failed` | error in Contao or a callback | report the message, do not retry blindly |
+| 1 | `inconsistent` | file operation: disk and `tl_files` differ after writing; `fields` names the state found | do not retry; verify with `file:get` and `file:list`, report the state |
 
-On exit 2, 3 and 4 nothing has been saved.
+On exit 2, 3 and 4 nothing has been saved (for files: nothing written).
 
 ## Workflows
 
@@ -62,9 +68,32 @@ with a CSS ID and reports duplicate IDs.
 **Verify.** `log:list --operator=<label> --limit=20` shows what this operator wrote (tokens, e-mail and IP addresses
 redacted). Check the website: fetch the page; Contao invalidates the cache of affected pages itself.
 
+**Files.** Paths always `files/…` (relative to the project, no `..`, no symlink); files can also be addressed by UUID. Reading
+without `--operator` runs without a user context; with an operator the backend user's `files` module and filemounts apply.
+- *Find:* `file:list files/folder [--deep] [--name=] [--ext=] [--type=file|folder]`, `file:get <path|uuid>` (UUID, dimensions,
+  metadata per language, public, URL, `fingerprint`), `file:usages <path|uuid>` (where it is used: `direct`, `indirect` through
+  folders, free-text matches separately as `hints`).
+- *Folders:* `file:mkdir files/a/b [--public] --operator=…` (nested; below a public folder it is public).
+- *Upload:* raw bytes on stdin, target folder and name separate: `file:upload files/folder photo.jpg --operator=… < photo.jpg`;
+  `--dry-run` first. The target must not exist (otherwise exit 4); `--overwrite` replaces the file (the UUID stays, the old
+  content is gone, users are removed from the cache). Active content (`html`, `js`, `exe`, `php*` …) is always blocked (exit 2).
+  If `proper-filenames` would change the name, exit 2 answers with the suggestion in `fields.name`: upload again with it.
+  `warnings` (e.g. compression for non-images) are not errors; read `size_before`, `size_after`, `sha256`, `compressed`.
+- *Use:* `record:create`/`record:update` take a UUID or path in file fields (`singleSRC`, `multiSRC` …):
+  `{"type":"image","singleSRC":"files/folder/photo.jpg","size":["","",""]}`; an unknown file gives exit 2 with the field name.
+- *Metadata:* `echo '{"meta":{"de":{"alt":"…","title":"…"}}}' | file:meta files/folder/photo.jpg --operator=…`; other languages
+  are kept, `null` removes a language; `--if-match=<fingerprint>` as with records.
+- *Move and rename:* `file:move <from> <to> --operator=…` (the UUID stays, users follow). Exit 2 "not in sync" (mainly Contao
+  5.7): let the human run `contao:filesync <path>`; do not change files yourself.
+- *Deleting is final, there is no undo.* `file:usages` first, then `file:delete <path|uuid> --dry-run`, then delete. Exit 4: the
+  file is in use (the response counts per table): adjust the users or ask the human; `--force` only on their explicit
+  instruction. Folders with content need `--recursive` (right f4); otherwise exit 2 or 3.
+- Never run file write commands in parallel; after every write check with `file:get`/`file:list` and `log:list --operator=…`.
+
 ## Limits
 
 Blocked: `tl_user`, `tl_user_group` (read and write); not readable through the read commands: `tl_undo`, `tl_version`,
 `tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`; passwords, 2FA data and columns without an input field never appear in output.
-DC_Table tables only (no files `tl_files`, no settings `tl_settings`). Members with login need a password and are
+`record:*` for DC_Table tables only (files only through `file:*`, no settings `tl_settings`). Files: only below `files/`, no
+copying, no source editing, no synchronization (the human runs `contao:filesync`). Members with login need a password and are
 therefore created without login. All documented limits (German): [docs/grenzen.md](docs/grenzen.md).

@@ -7,8 +7,8 @@ safely**: through Contao itself instead of raw SQL, with versioning, backend log
 callbacks. Every response is JSON.
 
 **Status: before the first release.** Reading, exploring, updating, creating, moving, deleting with undo and
-versions as well as task commands are done and tested against the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`,
-limits in `docs/grenzen.md`). Next: modules for extensions (RSCE, Booking, Notification Center) and MCP access as a
+versions, files (find, usages, folders, upload, metadata, move, delete) as well as task commands are done and tested against
+the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Next: modules for extensions (RSCE, Booking, Notification Center) and MCP access as a
 separate package.
 Private repository (`mandrael/contao-agent-bridge`); no publication and no Packagist registration
 without explicit instruction.
@@ -61,6 +61,7 @@ without explicit instruction.
 | `agent:page:anchors <id\|alias>` | Anchors of a page (articles, content elements with CSS ID) with a ready link `{{link_url::<id>}}#<anchor>`, duplicate IDs reported (read only) |
 | `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=YYYY-MM-DD] [--search=] [--limit=50]` | System log, newest first, tokens in URLs and e-mail and IP addresses redacted (read only) |
 | `agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
+| `agent:skill [--lang=de\|en] [--format=text\|json]` | Agent guide (`SKILL.md`) of the installed version as plain text with a header line (bundle and Contao version); `--format=json` in the usual envelope; no path argument, read from the package directory (read only) |
 
 Positions: `--into` appends to the end of the children of `<pid>`, `--after` places behind, `--before` in front of the sibling.
 Tables without parent records (e.g. `tl_member`, `tl_theme`, `tl_form`) are created without a position option.
@@ -76,6 +77,10 @@ Files: paths are relative to the project and lie exactly below `files/` (no `..`
 `--operator` the command reads without a user context, with an operator the backend user's `files` module and filemounts
 apply. File fields (`singleSRC`, `multiSRC` …) accept a UUID or a path `files/…` in `record:create` and `record:update`;
 an unknown file gives exit 2 naming the field. `record:list --where=singleSRC=<uuid>` filters on UUID columns.
+Writing file commands change the disk and `tl_files` without a shared transaction and read the result back (mismatch: exit 1
+`inconsistent`); `file:delete` is final (no undo) and refuses files in use without `--force`; upload only through stdin, active
+content (`html`, `js`, `php` …) always blocked. Limits: [docs/grenzen.md](docs/grenzen.md) (German). Agents fetch the guide that matches
+the installed version with `agent:skill`.
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).

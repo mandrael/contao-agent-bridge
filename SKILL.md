@@ -1,14 +1,19 @@
 ---
 name: contao-agent-bridge
-description: Contao 5.3/5.7 über die Konsolenbefehle agent:* lesen und schreiben (Inhalte, Seiten, News, Termine, Formulare, Module, Mitglieder) – wie im Backend, mit Versionen, Rücknahme und Cache-Invalidierung. Verwenden, wenn ein Agent Inhalte einer Contao-Installation erkunden oder ändern soll.
+description: Contao 5.3/5.7 über die Konsolenbefehle agent:* lesen und schreiben (Inhalte, Seiten, News, Termine, Formulare, Module, Mitglieder, Dateien) – wie im Backend, mit Versionen, Rücknahme und Cache-Invalidierung. Verwenden, wenn ein Agent Inhalte einer Contao-Installation erkunden oder ändern soll.
 ---
 
 # Contao über agent:* bedienen
 
-Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](README.md).
+Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](README.md). Diese Anleitung der installierten Version gibt
+`vendor/bin/contao-console agent:skill [--lang=de|en]` aus (Kopfzeile mit Bundle- und Contao-Version).
 
 ## Grundregeln
 
+- **Bridge fehlt oder Befehl fehlt: nicht ausweichen, melden.** Gibt `vendor/bin/contao-console list agent` keine `agent:*`-Befehle
+  aus oder gibt es für die Aufgabe keinen Befehl, nicht per SQL, PHP-Skript, `curl` ins Backend oder durch Ändern von Dateien
+  (`cp`, `mv`, `rm`, Schreiben in `files/`) umgehen. Das umgeht Rechte, Versionen, Protokoll und Cache. Melden, was fehlt, und den
+  Menschen entscheiden lassen.
 - Aufruf: `vendor/bin/contao-console agent:<befehl> …` im Contao-Verzeichnis (lokal oft `ddev exec contao-console …`).
 - Antwort immer **eine JSON-Zeile**: `{"status":"ok",…}` oder `{"status":"error","code":"…","error":"…","fields":{…}}`.
 - Werte nur als **JSON-Objekt über stdin**, nie als Argument: `echo '{"text":"<p>Neu</p>"}' | … record:update tl_content 42 --operator=claude`.
@@ -29,10 +34,11 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
 | 2 | `validation` | Contao hat den Wert abgelehnt; `fields` nennt Feld und Meldung | Wert korrigieren |
 | 2 | `not_found` | Datensatz, Seite oder Tabelle fehlt | ID prüfen |
 | 3 | `denied` | Rechte des Backend-Benutzers, gesperrte Tabelle oder verborgenes Feld | nicht umgehen; Mensch fragen |
-| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt oder Deadlock | neu lesen, dann erneut schreiben |
+| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt, Deadlock; bei Dateien: Ziel vorhanden, Datei in Verwendung | neu lesen, dann erneut schreiben; bei Dateien siehe Abschnitt Dateien |
 | 1 | `internal`, `callback_response`, `restore_failed` | Fehler in Contao oder einem Callback | Meldung weitergeben, nicht blind wiederholen |
+| 1 | `inconsistent` | Dateioperation: Platte und `tl_files` weichen nach dem Schreiben ab; `fields` nennt den vorgefundenen Zustand | nicht wiederholen; mit `file:get` und `file:list` nachprüfen, Zustand melden |
 
-Bei Exit 2, 3 und 4 ist nichts gespeichert.
+Bei Exit 2, 3 und 4 ist nichts gespeichert (bei Dateien: nichts geschrieben).
 
 ## Abläufe
 
@@ -62,9 +68,32 @@ löst Wiederholungen auf (`occurrences`); ganztägige Termine als Datum, sonst I
 **Nachprüfen.** `log:list --operator=<etikett> --limit=20` zeigt, was dieser Operator geschrieben hat (Tokens, E-Mail-
 und IP-Adressen geschwärzt). Frontend prüfen: Seite abrufen; Contao invalidiert den Cache der betroffenen Seiten selbst.
 
+**Dateien.** Pfade immer `files/…` (relativ zum Projekt, kein `..`, kein Symlink), Dateien auch per UUID. Lesen ohne
+`--operator` ohne Benutzerkontext, mit Operator gelten Modul `files` und Filemounts des Backend-Benutzers.
+- *Finden:* `file:list files/ordner [--deep] [--name=] [--ext=] [--type=file|folder]`, `file:get <pfad|uuid>` (UUID, Maße,
+  Metadaten je Sprache, öffentlich, URL, `fingerprint`), `file:usages <pfad|uuid>` (wo verwendet: `direct`, `indirect` über Ordner,
+  Freitext-Treffer getrennt als `hints`).
+- *Ordner:* `file:mkdir files/a/b [--public] --operator=…` (verschachtelt; unter einem öffentlichen Ordner ist er öffentlich).
+- *Hochladen:* rohe Bytes über stdin, Zielordner und Name getrennt: `file:upload files/ordner bild.jpg --operator=… < bild.jpg`;
+  vorher `--dry-run`. Das Ziel darf nicht existieren (sonst Exit 4); `--overwrite` ersetzt die Datei (UUID bleibt, der alte Inhalt
+  ist weg, Verwender werden aus dem Cache genommen). Aktive Inhalte (`html`, `js`, `exe`, `php*` …) sind immer gesperrt (Exit 2).
+  Würde `proper-filenames` den Namen ändern, antwortet Exit 2 mit dem Vorschlag in `fields.name`: damit erneut hochladen.
+  `warnings` (z. B. Kompression bei Nicht-Bildern) sind kein Fehler; `size_before`, `size_after`, `sha256`, `compressed` nachlesen.
+- *Einsetzen:* `record:create`/`record:update` nehmen in Datei-Feldern (`singleSRC`, `multiSRC` …) UUID oder Pfad:
+  `{"type":"image","singleSRC":"files/ordner/bild.jpg","size":["","",""]}`; eine unbekannte Datei liefert Exit 2 mit dem Feldnamen.
+- *Metadaten:* `echo '{"meta":{"de":{"alt":"…","title":"…"}}}' | file:meta files/ordner/bild.jpg --operator=…`; andere Sprachen
+  bleiben, `null` entfernt eine Sprache; `--if-match=<fingerprint>` wie bei Datensätzen.
+- *Verschieben und Umbenennen:* `file:move <von> <nach> --operator=…` (UUID bleibt, Verwender folgen). Exit 2 „not in sync“ (vor
+  allem Contao 5.7): den Menschen `contao:filesync <pfad>` ausführen lassen, nicht selbst Dateien ändern.
+- *Löschen ist endgültig, es gibt kein Undo.* Erst `file:usages`, dann `file:delete <pfad|uuid> --dry-run`, dann löschen. Exit 4:
+  die Datei wird verwendet (die Antwort zählt je Tabelle): Verwender anpassen oder den Menschen fragen; `--force` nur auf dessen
+  ausdrückliche Anweisung. Ordner mit Inhalt brauchen `--recursive` (Recht f4); sonst Exit 2 bzw. 3.
+- Schreibbefehle für Dateien nie parallel; nach jedem Schreiben `file:get`/`file:list` und `log:list --operator=…` zur Kontrolle.
+
 ## Grenzen
 
 Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,
 `tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`; Passwörter, 2FA-Daten und Spalten ohne Eingabefeld erscheinen nie in Ausgaben.
-Nur DC_Table-Tabellen (keine Dateien `tl_files`, keine Einstellungen `tl_settings`). Mitglieder mit Login brauchen ein
+`record:*` nur für DC_Table-Tabellen (Dateien nur über `file:*`, keine Einstellungen `tl_settings`). Dateien: nur unter `files/`,
+kein Kopieren, kein Quelltext bearbeiten, kein Abgleich (`contao:filesync` macht der Mensch). Mitglieder mit Login brauchen ein
 Passwort und werden daher ohne Login angelegt. Alle belegten Grenzen: [docs/grenzen.md](docs/grenzen.md).

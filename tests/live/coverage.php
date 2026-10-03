@@ -35,11 +35,13 @@ function run(array $command, string|null $input = null): array
 }
 
 /**
+ * @param array<string, mixed>|string|null $stdin JSON-Werte oder rohe Bytes (agent:file:upload)
+ *
  * @return array{int, array<string, mixed>}
  */
-function console(array $args, array|null $stdin = null): array
+function console(array $args, array|string|null $stdin = null): array
 {
-    [$exit, $out] = run(['ddev', 'exec', 'contao-console', ...$args], null === $stdin ? null : json_encode($stdin, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    [$exit, $out] = run(['ddev', 'exec', 'contao-console', ...$args], null === $stdin || is_string($stdin) ? $stdin : json_encode($stdin, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
     return [$exit, json_decode($out, true) ?? ['status' => 'error', 'code' => 'no_json', 'error' => trim(substr($out, 0, 200))]];
 }
@@ -51,6 +53,28 @@ function sql(string $query): array
     return '' === $out ? [] : array_map(static fn (string $line) => explode("\t", $line), explode("\n", rtrim($out, "\n")));
 }
 
+/**
+ * DCA einer Tabelle aus dem Inventar der Instanz selbst (agent:inventory, einmal je Lauf). Das eingecheckte Inventar unter
+ * docs/inventar kennt Erweiterungen nicht, die später in die Instanz kamen (Booking, Kompression, proper-filenames); die
+ * Sollwerte müssen zur laufenden Instanz passen.
+ *
+ * @return array<string, mixed>
+ */
+function dcaOf(string $table): array
+{
+    static $inventory = null;
+
+    if (null === $inventory) {
+        $inventory = console(['agent:inventory'])[1]['dca'] ?? [];
+
+        if ([] === $inventory) {
+            throw new RuntimeException('agent:inventory liefert kein DCA; die Matrix hätte keine Sollwerte.');
+        }
+    }
+
+    return $inventory[$table] ?? [];
+}
+
 function mails(): int
 {
     [, $out] = run(['ddev', 'exec', 'curl -s "http://127.0.0.1:8025/api/v1/messages?limit=1"']);
@@ -58,12 +82,13 @@ function mails(): int
     return (int) (json_decode($out, true)['total'] ?? -1);
 }
 
-function row(string $table, string $type, string $operation, string $role, string $status, string $evidence = ''): void
+function row(string $table, string $type, string $operation, string $role, string $status, string $evidence = '', bool $proven = false): void
 {
     global $version;
 
     // Jede Verweigerung braucht einen Rechtebeleg (beim Anlegen schon in lifecycle() geprüft); der Admin darf alles.
-    if ('verweigert' === $status && !str_starts_with($evidence, 'Admin speichert') && ('it-editor' !== $role || !deniedProven($table, $evidence))) {
+    // $proven: der Aufrufer hat den Beleg aus der Datenbank selbst geführt (Dateien, siehe fileRefused()).
+    if ('verweigert' === $status && !$proven && !str_starts_with($evidence, 'Admin speichert') && ('it-editor' !== $role || !deniedProven($table, $evidence))) {
         [$status, $evidence] = ['fehler', 'Verweigerung ohne Rechtebeleg: '.$evidence];
     }
 
@@ -352,7 +377,7 @@ function deniedProven(string $table, string $message): bool
     global $version;
 
     if (preg_match('/may not edit these fields: (.+?)\.?$/', $message, $m)) {
-        $dca = json_decode((string) @file_get_contents(__DIR__."/../../docs/inventar/$version/dca/$table.json"), true)['fields'] ?? [];
+        $dca = dcaOf($table)['fields'] ?? [];
 
         return [] === array_filter(array_map('trim', explode(',', $m[1])), static fn (string $field): bool => !excludable($dca[$field] ?? []) || in_array("$table::$field", editorFields(), true));
     }
@@ -402,7 +427,7 @@ function uniquePayload(string $table, array $payload): array
 {
     global $version, $marker;
 
-    $dca = json_decode((string) @file_get_contents(__DIR__."/../../docs/inventar/$version/dca/$table.json"), true)['fields'] ?? [];
+    $dca = dcaOf($table)['fields'] ?? [];
 
     foreach ($payload as $field => $value) {
         $eval = $dca[$field]['eval'] ?? [];
@@ -422,6 +447,42 @@ function uniquePayload(string $table, array $payload): array
 }
 
 /**
+ * Beleg für tote Datei-Verweise: Jedes beanstandete Feld ist eine Datei-Spalte (binary(16) oder serialisierte UUID-Liste), deren
+ * Wert im Original gesetzt ist und mindestens eine UUID enthält, die in tl_files fehlt. Null, wenn das nicht für jedes Feld gilt.
+ *
+ * @param list<string> $fields
+ */
+function deadReferences(string $table, int $id, array $fields): string|null
+{
+    $evidence = [];
+
+    foreach ($fields as $field) {
+        if (!preg_match('/^\w+$/', $field)) {
+            return null;
+        }
+
+        $type = (string) (sql("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table' AND COLUMN_NAME = '$field'")[0][0] ?? '');
+        $hex = (string) (sql("SELECT IFNULL(HEX(`$field`), '') FROM $table WHERE id = $id")[0][0] ?? '');
+
+        // Einzelne Datei: binary(16); mehrere: serialisierte Liste von UUIDs (blob).
+        $uuids = match (true) {
+            'binary(16)' === $type && '' !== $hex => [$hex],
+            str_contains($type, 'blob') && '' !== $hex => array_map(static fn ($uuid): string => strtoupper(bin2hex((string) $uuid)), (array) @unserialize((string) hex2bin($hex), ['allowed_classes' => false])),
+            default => [],
+        };
+        $dead = array_filter($uuids, static fn (string $uuid): bool => 32 === strlen($uuid) && 0 === (int) sql("SELECT COUNT(*) FROM tl_files WHERE uuid = UNHEX('$uuid')")[0][0]);
+
+        if ([] === $dead) {
+            return null;
+        }
+
+        $evidence[] = "$field: ".count($dead).' UUID von '."$table.id=$id nicht in tl_files (SQL)".('binary(16)' === $type ? '; alle Zeilen mit toter UUID: '.(sql("SELECT GROUP_CONCAT(id ORDER BY id) FROM $table WHERE `$field` IS NOT NULL AND `$field` NOT IN (SELECT uuid FROM tl_files)")[0][0] ?? '') : '');
+    }
+
+    return 'Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – '.implode('; ', $evidence);
+}
+
+/**
  * Ein Beispiel durch den Lebenszyklus. Ohne Rechte endet die Kette beim ersten verweigerten Schritt.
  */
 function lifecycle(string $table, string $type, int $id, string $role): void
@@ -430,7 +491,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     $operator = '--operator='.$role;
     $columns = array_column(sql("SHOW COLUMNS FROM $table"), 0);
-    $dcaTable = json_decode((string) @file_get_contents(__DIR__."/../../docs/inventar/$version/dca/$table.json"), true) ?? [];
+    $dcaTable = dcaOf($table);
     $dca = $dcaTable['fields'] ?? [];
     $key = "$table:$type";
     $rawOriginal = fullRow($table, $id, $columns);
@@ -508,6 +569,12 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         }
     }
 
+    // Tote Datei-Verweise der Demo: die Bridge lehnt eine UUID ab, die es in tl_files nicht gibt (ein Backend-Formular
+    // speicherte sie still weiter). Belegt über die Datenbank: jedes beanstandete Feld ist eine binary(16)-Spalte, deren
+    // Wert im Original gesetzt ist und in tl_files fehlt.
+    $dead = 2 === $exit && 'invalid_input' === ($json['code'] ?? null) && [] !== $errors && $scopeAfter === $scopeBefore
+        ? deadReferences($table, $id, array_keys($errors)) : null;
+
     if (0 !== $exit && sql("SELECT MAX(id) FROM $table")[0][0] !== $maxBefore) {
         [$status, $evidence] = ['fehler', 'Zeile trotz Fehler angelegt: '.$evidence];
     } elseif ($scopeAfter !== $scopeBefore) {
@@ -516,6 +583,8 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         [$status, $evidence] = ['fehler', 'Probelauf am Original hat Daten verändert'];
     } elseif ($incomplete) {
         [$status, $evidence] = ['grenze', 'Beispiel ungültig, Contao lehnt schon das Original ab (Pflichtfeld leer): '.implode(', ', array_keys($errors))];
+    } elseif (null !== $dead) {
+        [$status, $evidence] = ['grenze', $dead];
     } elseif (2 === $exit && 'it-admin' !== $role && 'ok' === ($adminCreate[$key]['status'] ?? null)) {
         // Verweigert nur mit Rechte-Erklärung: Der Admin hat dieselben Werte gespeichert, der Redakteur sendet kein Feld
         // mehr, ihm fehlen nur ausgeschlossene Felder ohne Feldrecht (alexf), und der Fehler ist eine Option außerhalb
@@ -746,4 +815,474 @@ foreach (['tl_user' => 'gesperrt', 'tl_user_group' => 'gesperrt', 'tl_files' => 
     [$exit, $json] = console(['agent:record:get', $table, '1']);
     $match = ('gesperrt' === $expected && 3 === $exit) || ('grenze' === $expected && 2 === $exit);
     row($table, '-', 'get', 'it-admin', $match ? $expected : 'fehler', ($json['code'] ?? '').': '.($json['error'] ?? ''));
+}
+
+/*
+ * Dateien (M8): agent:file:list/get/usages/mkdir/upload/meta/move/delete als Admin, Redakteur (Mount files/acli-test,
+ * fop f1–f3, ohne f4) und Benutzer ohne Rechte. Arbeitsordner files/acli-test/<marker>; Nachweise unabhängig vom Befehl:
+ * Platte (ddev exec), tl_files, tl_version, tl_log, tl_content und HTTP. Verweigerungen und Sperren brauchen den Beleg aus
+ * der Datenbank (Rechte des Benutzers) bzw. unveränderten Zustand. Aufgeräumt wird über die Bridge (delete --recursive).
+ */
+const FILE_BASE = 'files/acli-test';
+const FILE_USERS = ['it-admin' => 'agent', 'it-editor' => 'h.lewis', 'it-norights' => 'agent-norights'];
+
+function disk(string $command): string
+{
+    return trim(run(['ddev', 'exec', $command])[1]);
+}
+
+function onDisk(string $path): bool
+{
+    return 'y' === disk("test -e $path && echo y || echo n");
+}
+
+function sha(string $path): string
+{
+    return (string) strtok(disk("sha256sum $path"), ' ');
+}
+
+/**
+ * @return array{int, string} HTTP-Status und Inhalt einer öffentlichen Datei
+ */
+function httpGet(string $path): array
+{
+    global $dir;
+
+    [, $out] = run(['curl', '-sk', '-w', "\n%{http_code}", 'https://'.basename($dir).'.ddev.site/'.$path]);
+    $cut = (int) strrpos($out, "\n");
+
+    return [(int) substr($out, $cut + 1), substr($out, 0, $cut)];
+}
+
+function uuidOf(string $path): string|null
+{
+    $hex = sql("SELECT LOWER(HEX(uuid)) FROM tl_files WHERE path = '$path'")[0][0] ?? null;
+
+    return null === $hex ? null : (string) preg_replace('/^(.{8})(.{4})(.{4})(.{4})(.{12})$/', '$1-$2-$3-$4-$5', $hex);
+}
+
+function hexOf(string $path): string
+{
+    return (string) (sql("SELECT HEX(uuid) FROM tl_files WHERE path = '$path'")[0][0] ?? '');
+}
+
+function fileHash(string $path): string
+{
+    return (string) (sql("SELECT hash FROM tl_files WHERE path = '$path'")[0][0] ?? '');
+}
+
+function filesScope(): string
+{
+    return md5(serialize(sql('CHECKSUM TABLE tl_files, tl_version')));
+}
+
+function fileRows(string $path): int
+{
+    return (int) sql("SELECT COUNT(*) FROM tl_files WHERE path = '$path' OR path LIKE '$path/%'")[0][0];
+}
+
+function logged(string $role, string $path): bool
+{
+    return (int) sql("SELECT COUNT(*) FROM tl_log WHERE browser = 'contao-agent-bridge/$role' AND text LIKE '%$path%'")[0][0] > 0;
+}
+
+/**
+ * Rechte eines Backend-Benutzers aus der Datenbank wie Contao sie bildet: Admin alles, inherit custom nur eigene Werte,
+ * group nur die der Gruppen, extend beide.
+ *
+ * @return list<string>|null null = Administrator
+ */
+function userRights(string $username, string $column): array|null
+{
+    [$admin, $inherit, $groups, $own] = sql("SELECT admin, inherit, IFNULL(HEX(`groups`), ''), IFNULL(HEX(`$column`), '') FROM tl_user WHERE username = '$username'")[0];
+
+    if ('1' === $admin) {
+        return null;
+    }
+
+    $unserialize = static fn (string $hex): array => preg_match('/^([0-9A-F]{2})+$/', $hex) ? array_map('strval', @unserialize((string) hex2bin($hex), ['allowed_classes' => false]) ?: []) : [];
+    $ids = implode(',', array_map('intval', $unserialize($groups) ?: [0]));
+    $fromGroups = [];
+
+    foreach (sql("SELECT IFNULL(HEX(`$column`), '') FROM tl_user_group WHERE id IN ($ids)") as [$hex]) {
+        $fromGroups = [...$fromGroups, ...$unserialize($hex)];
+    }
+
+    return match ($inherit) {
+        'custom' => $unserialize($own),
+        'group' => $fromGroups,
+        default => [...$unserialize($own), ...$fromGroups],
+    };
+}
+
+/**
+ * Liegt der Pfad in einem Filemount des Benutzers (Mount-Pfade aus tl_files, Admin hat keine Beschränkung)?
+ */
+function inMount(string $username, string $path): bool
+{
+    $uuids = userRights($username, 'filemounts');
+
+    foreach ($uuids ?? [] as $uuid) {
+        $mount = (string) (sql("SELECT path FROM tl_files WHERE HEX(uuid) = '".strtoupper(bin2hex($uuid))."'")[0][0] ?? '');
+
+        if ('' !== $mount && ($path === $mount || str_starts_with($path, $mount.'/'))) {
+            return true;
+        }
+    }
+
+    return null === $uuids;
+}
+
+/**
+ * @param array<string, bool> $checks
+ *
+ * @return array{string, string}
+ */
+function checked(array $checks): array
+{
+    $bad = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
+
+    return [] === $bad ? ['ok', implode('; ', array_keys($checks))] : ['fehler', 'nicht erfüllt: '.implode(', ', $bad)];
+}
+
+/**
+ * Erfolg: Nachweise prüfen (erst nach Exit 0 ausgewertet); sonst Status des Befehls.
+ *
+ * @param callable(): array<string, bool> $checks
+ *
+ * @return array{string, string}
+ */
+function fileOutcome(int $exit, array $json, callable $checks): array
+{
+    return 0 === $exit ? checked($checks()) : status($exit, $json);
+}
+
+/**
+ * Bewusste Ablehnung: erwarteter Exit und Code, Nachweise (Zustand unverändert, bei Exit 3 der Rechtebeleg aus der
+ * Datenbank) müssen stimmen. Status gesperrt bzw. bei Exit 3 verweigert.
+ *
+ * @param callable(): array<string, bool> $checks
+ *
+ * @return array{string, string}
+ */
+function fileRefused(int $exit, array $json, int $want, string $code, callable $checks): array
+{
+    if ($exit !== $want || ($json['code'] ?? null) !== $code) {
+        return ['fehler', "erwartet Exit $want $code, erhalten Exit $exit ".($json['code'] ?? '?').': '.($json['error'] ?? '')];
+    }
+
+    [$status, $evidence] = checked($checks());
+
+    return 'ok' === $status ? [3 === $want ? 'verweigert' : 'gesperrt', "Exit $want $code: ".($json['error'] ?? '').' | '.$evidence] : [$status, $evidence];
+}
+
+function fileRow(string $type, string $operation, string $role, array $result, bool $proven = false): void
+{
+    row('tl_files', $type, $operation, $role, $result[0], $result[1], $proven);
+}
+
+/**
+ * Admin und Redakteur im eigenen Arbeitsordner: jede Operation mit Nachweis. Der Redakteur darf alles bis auf das
+ * rekursive Löschen (f4).
+ */
+function filesFlow(string $role, string $r): void
+{
+    global $marker;
+
+    $op = '--operator='.$role;
+    $admin = 'it-admin' === $role;
+    $user = FILE_USERS[$role];
+    $language = (string) sql("SELECT r.language FROM tl_page r WHERE r.type = 'root' ORDER BY r.sorting LIMIT 1")[0][0];
+    $other = 'en' === $language ? 'de' : 'en';
+    $article = (string) sql("SELECT a.id FROM tl_article a JOIN tl_page p ON p.id = a.pid WHERE p.alias = 'content-elements' ORDER BY a.sorting LIMIT 1")[0][0];
+    $file = "$r/matrix.md";
+    $moved = "$r/a/m2.md";
+
+    // mkdir
+    [$exit, $json] = console(['agent:file:mkdir', "$r/a/b", $op]);
+    fileRow('ordner verschachtelt', 'mkdir', $role, fileOutcome($exit, $json, static fn (): array => [
+        'beide Ordner in tl_files (SQL)' => ["$r/a", "$r/a/b"] === array_column(sql("SELECT path FROM tl_files WHERE path LIKE '$r/%' AND type = 'folder' ORDER BY path"), 0),
+        'UUID gleich SQL' => ($json['uuid'] ?? '') === uuidOf("$r/a/b"),
+        'auf der Platte, kein __new__' => onDisk("$r/a/b") && '' === disk('find '.FILE_BASE." -name '__new__*'"),
+        'Protokoll mit Operator' => logged($role, "$r/a/b"),
+    ]));
+
+    $before = filesScope();
+    [$exit, $json] = console(['agent:file:mkdir', "$r/dry", '--dry-run', $op]);
+    fileRow('dry-run', 'mkdir', $role, fileOutcome($exit, $json, static fn (): array => [
+        'dry_run, nichts angelegt' => true === ($json['dry_run'] ?? null) && false === ($json['created'] ?? null),
+        'nicht auf der Platte' => !onDisk("$r/dry"),
+        'tl_files unverändert' => $before === filesScope(),
+    ]));
+
+    // upload: neu, vorhandenes Ziel, ersetzen, aktive Endung
+    $content = str_repeat("Zeile $marker $role\n", 20);
+    [$exit, $json] = console(['agent:file:upload', $r, 'matrix.md', $op], $content);
+    fileRow('md', 'upload', $role, fileOutcome($exit, $json, static fn (): array => [
+        'SHA-256 auf der Platte gleich Eingabe' => sha($file) === hash('sha256', $content),
+        'Zeile in tl_files mit gleicher UUID (SQL)' => ($json['uuid'] ?? '') === uuidOf($file),
+        'URL liefert den Inhalt (HTTP 200)' => [200, $content] === httpGet($file),
+        'Protokoll mit Operator' => logged($role, $file),
+    ]));
+    $uuid = uuidOf($file);
+
+    [$exit, $json] = console(['agent:file:upload', $r, 'matrix.md', $op], "anderer Inhalt\n");
+    fileRow('vorhandenes Ziel ohne --overwrite', 'upload', $role, fileRefused($exit, $json, 4, 'conflict', static fn (): array => [
+        'Platte unverändert (SHA-256)' => sha($file) === hash('sha256', $content),
+        'UUID unverändert' => uuidOf($file) === $uuid,
+    ]));
+
+    $hash = fileHash($file);
+    $new = "Ersetzt $marker $role\n";
+    [$exit, $json] = console(['agent:file:upload', $r, 'matrix.md', '--overwrite', $op], $new);
+    fileRow('--overwrite', 'upload', $role, fileOutcome($exit, $json, static fn (): array => [
+        'gleiche UUID (SQL)' => uuidOf($file) === $uuid,
+        'SHA-256 auf der Platte gleich neuer Eingabe' => sha($file) === hash('sha256', $new),
+        'tl_files.hash geändert' => fileHash($file) !== $hash,
+        'keine Sicherungsreste im Ordner' => '' === disk("find $r -mindepth 1 -maxdepth 1 -name '.*'"),
+    ]));
+
+    [$exit, $json] = console(['agent:file:upload', $r, 'x.html', $op], '<b>x</b>');
+    fileRow('aktive Endung (html)', 'upload', $role, fileRefused($exit, $json, 2, 'invalid_input', static fn (): array => [
+        'nicht auf der Platte' => !onDisk("$r/x.html"),
+        'keine Zeile in tl_files' => null === uuidOf("$r/x.html"),
+    ]));
+
+    // get und list
+    [$exit, $json] = console(['agent:file:get', $file, $op]);
+    fileRow('datei', 'get', $role, fileOutcome($exit, $json, static fn (): array => [
+        'UUID gleich SQL' => ($json['uuid'] ?? '') === uuidOf($file),
+        'Hash gleich tl_files.hash (SQL)' => ($json['hash'] ?? '') === fileHash($file),
+        'Größe gleich Platte (stat)' => (string) ($json['size'] ?? '') === disk("stat -c %s $file"),
+        'öffentlich mit URL' => true === ($json['public'] ?? null) && "/$file" === ($json['url'] ?? ''),
+    ]));
+    [$exit, $json] = console(['agent:file:get', "$r/a", $op]);
+    fileRow('ordner', 'get', $role, fileOutcome($exit, $json, static fn (): array => [
+        'Typ Ordner, UUID gleich SQL' => 'folder' === ($json['type'] ?? '') && ($json['uuid'] ?? '') === uuidOf("$r/a"),
+        'Ordner auf der Platte' => 'y' === disk("test -d $r/a && echo y || echo n"),
+    ]));
+    [$exit, $json] = console(['agent:file:get', (string) $uuid, $op]);
+    fileRow('uuid', 'get', $role, fileOutcome($exit, $json, static fn (): array => ['Pfad aus der UUID gleich SQL' => $file === ($json['path'] ?? '')]));
+
+    $names = static fn (array $json): array => array_column($json['entries'] ?? [], 'path');
+    [$exit, $json] = console(['agent:file:list', $r, $op]);
+    fileRow('ordner', 'list', $role, fileOutcome($exit, $json, static function () use ($json, $r, $names): array {
+        $disk = array_map(static fn (string $name): string => "$r/$name", array_values(array_filter(explode("\n", disk("ls $r")))));
+        $got = $names($json);
+        sort($got);
+        sort($disk);
+
+        return ['Einträge gleich ls der Platte (Dotfiles ausgenommen)' => $got === $disk && count($got) === ($json['count'] ?? -1)];
+    }));
+    [$exit, $json] = console(['agent:file:list', $r, '--deep', $op]);
+    fileRow('--deep', 'list', $role, fileOutcome($exit, $json, static function () use ($json, $r, $names): array {
+        $disk = array_values(array_filter(explode("\n", disk("find $r -mindepth 1 ! -name '.*'"))));
+        $got = $names($json);
+        sort($got);
+        sort($disk);
+
+        return ['Einträge gleich find der Platte' => $got === $disk];
+    }));
+    [$exit, $json] = console(['agent:file:list', $r, '--deep', '--name=matrix', '--type=file', $op]);
+    fileRow('--name --type', 'list', $role, fileOutcome($exit, $json, static fn (): array => ['genau die eine Datei' => [$file] === $names($json)]));
+
+    // usages: direkt (download) und indirekt (downloads auf dem Ordner), Gegenprobe in tl_content
+    $elements = [];
+
+    foreach ([['download', 'singleSRC', $file], ['downloads', 'multiSRC', [$r]]] as [$type, $field, $value]) {
+        [$exit, $created] = console(['agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], ['type' => $type, $field => $value]);
+        $elements[$type] = 0 === $exit ? (int) $created['id'] : 0;
+    }
+
+    $hex = hexOf($file);
+    $folderHex = hexOf($r);
+    [$exit, $json] = console(['agent:file:usages', $file, $op]);
+    fileRow('direkt und indirekt', 'usages', $role, fileOutcome($exit, $json, static function () use ($json, $hex, $folderHex, $elements): array {
+        $viaOf = static fn (string $via): array => array_values(array_map('intval', array_column(array_filter($json['usages'] ?? [], static fn (array $u): bool => 'tl_content' === $u['table'] && $via === $u['via']), 'id')));
+        $direct = array_map('intval', array_column(sql("SELECT id FROM tl_content WHERE singleSRC = UNHEX('$hex') ORDER BY id"), 0));
+        $indirect = array_map('intval', array_column(sql("SELECT id FROM tl_content WHERE INSTR(multiSRC, UNHEX('$folderHex')) > 0 ORDER BY id"), 0));
+        $d = $viaOf('direct');
+        $i = $viaOf('indirect');
+        sort($d);
+        sort($i);
+
+        return [
+            'Elemente angelegt' => $elements['download'] > 0 && $elements['downloads'] > 0,
+            'direkte Verweise gleich SQL (singleSRC)' => [] !== $direct && $d === $direct && in_array($elements['download'], $d, true),
+            'indirekte Verweise gleich SQL (multiSRC des Ordners)' => [] !== $indirect && $i === $indirect && in_array($elements['downloads'], $i, true),
+        ];
+    }));
+
+    // meta: Sprachen zusammenführen, Version, Probelauf, veralteter Fingerabdruck
+    $id = (int) sql("SELECT id FROM tl_files WHERE path = '$file'")[0][0];
+    $versions = static fn (): int => (int) sql("SELECT COUNT(*) FROM tl_version WHERE fromTable = 'tl_files' AND pid = $id")[0][0];
+    console(['agent:file:meta', $file, $op], ['meta' => [$other => ['alt' => "other $marker", 'title' => 'T']]]);
+    $count = $versions();
+    [, $get] = console(['agent:file:get', $file, $op]);
+    [$exit, $json] = console(['agent:file:meta', $file, '--if-match='.($get['fingerprint'] ?? ''), $op], ['meta' => [$language => ['alt' => "alt $marker"]]]);
+    fileRow('je Sprache zusammengeführt', 'meta', $role, fileOutcome($exit, $json, static function () use ($id, $language, $other, $count, $versions, $json, $marker): array {
+        $meta = @unserialize((string) hex2bin((string) sql("SELECT HEX(meta) FROM tl_files WHERE id = $id")[0][0]), ['allowed_classes' => false]) ?: [];
+
+        return [
+            'neue Sprache gespeichert (SQL)' => "alt $marker" === ($meta[$language]['alt'] ?? null),
+            'andere Sprache erhalten' => ['alt' => "other $marker", 'title' => 'T'] === ($meta[$other] ?? null),
+            'genau eine neue Version, Nummer gleich Antwort' => $versions() === $count + 1 && ($json['version'] ?? 0) === (int) sql("SELECT MAX(version) FROM tl_version WHERE fromTable = 'tl_files' AND pid = $id")[0][0],
+        ];
+    }));
+
+    $stored = sql("SELECT HEX(meta) FROM tl_files WHERE id = $id")[0][0];
+    [$exit, $json] = console(['agent:file:meta', $file, '--dry-run', $op], ['meta' => [$language => ['alt' => 'dry']]]);
+    fileRow('dry-run', 'meta', $role, fileOutcome($exit, $json, static fn (): array => [
+        'dry_run' => true === ($json['dry_run'] ?? null),
+        'meta unverändert (SQL)' => $stored === sql("SELECT HEX(meta) FROM tl_files WHERE id = $id")[0][0],
+    ]));
+    [$exit, $json] = console(['agent:file:meta', $file, '--if-match='.($get['fingerprint'] ?? ''), $op], ['meta' => [$language => ['alt' => 'stale']]]);
+    fileRow('--if-match veraltet', 'meta', $role, fileRefused($exit, $json, 4, 'conflict', static fn (): array => [
+        'meta unverändert (SQL)' => $stored === sql("SELECT HEX(meta) FROM tl_files WHERE id = $id")[0][0],
+    ]));
+
+    // move: verschieben und umbenennen, UUID bleibt; Ziel unter .nosync abgelehnt
+    [$exit, $json] = console(['agent:file:move', $file, $moved, $op]);
+    fileRow('verschieben und umbenennen', 'move', $role, fileOutcome($exit, $json, static fn (): array => [
+        'gleiche UUID am neuen Pfad (SQL)' => uuidOf($moved) === $uuid && null === uuidOf($file),
+        'Datei am neuen Ort, nicht am alten (Platte)' => onDisk($moved) && !onDisk($file),
+        'Inhalt unverändert (SHA-256)' => sha($moved) === hash('sha256', $new),
+        'URL alt 404, neu 200' => 404 === httpGet($file)[0] && [200, $new] === httpGet($moved),
+        'Protokoll mit Operator' => logged($role, $moved),
+    ]));
+
+    console(['agent:file:mkdir', "$r/ns", $op]);
+    disk("touch $r/ns/.nosync");
+    [$exit, $json] = console(['agent:file:move', $moved, "$r/ns/m2.md", $op]);
+    fileRow('Ziel unter .nosync', 'move', $role, fileRefused($exit, $json, 2, 'invalid_input', static fn (): array => [
+        'Datei noch am Quellpfad mit gleicher UUID' => onDisk($moved) && uuidOf($moved) === $uuid,
+        'nichts im .nosync-Ordner' => !onDisk("$r/ns/m2.md") && null === uuidOf("$r/ns/m2.md"),
+    ]));
+    disk("rm $r/ns/.nosync");
+
+    // delete: verwendet, --force, Ordner mit Inhalt, rekursiv, unverwendet
+    [$exit, $json] = console(['agent:file:delete', $moved, $op]);
+    fileRow('verwendet', 'delete', $role, fileRefused($exit, $json, 4, 'conflict', static fn (): array => [
+        'Datei auf der Platte, Zeile in tl_files' => onDisk($moved) && uuidOf($moved) === $uuid,
+        'Element verweist noch (SQL)' => 1 === (int) sql("SELECT COUNT(*) FROM tl_content WHERE singleSRC = UNHEX('$hex')")[0][0],
+    ]));
+
+    [$exit, $json] = console(['agent:file:delete', $moved, '--force', $op]);
+    fileRow('--force', 'delete', $role, fileOutcome($exit, $json, static fn (): array => [
+        'Zeile weg (SQL), Platte weg' => 0 === fileRows($moved) && !onDisk($moved),
+        'URL 404' => 404 === httpGet($moved)[0],
+        'Protokoll mit Operator' => logged($role, $moved),
+    ]));
+
+    foreach ($elements as $element) {
+        0 < $element && console(['agent:record:delete', 'tl_content', (string) $element, '--operator=it-admin']);
+    }
+
+    console(['agent:file:upload', $r, 'del.md', $op], "weg\n");
+    [$exit, $json] = console(['agent:file:delete', "$r/del.md", $op]);
+    fileRow('unverwendet', 'delete', $role, fileOutcome($exit, $json, static fn (): array => [
+        'Zeile und Datei weg' => 0 === fileRows("$r/del.md") && !onDisk("$r/del.md"),
+        'URL 404' => 404 === httpGet("$r/del.md")[0],
+    ]));
+
+    [$exit, $json] = console(['agent:file:delete', "$r/a", $op]);
+    fileRow('ordner mit Inhalt ohne --recursive', 'delete', $role, fileRefused($exit, $json, 2, 'invalid_input', static fn (): array => [
+        'Ordner und Zeilen unverändert' => onDisk("$r/a/b") && 2 === fileRows("$r/a"),
+    ]));
+
+    [$exit, $json] = console(['agent:file:delete', "$r/a", '--recursive', $op]);
+
+    if ($admin) {
+        fileRow('ordner rekursiv', 'delete', $role, fileOutcome($exit, $json, static fn (): array => [
+            'Zeilen und Ordner weg' => 0 === fileRows("$r/a") && !onDisk("$r/a"),
+            'Protokoll mit Operator' => logged($role, "$r/a"),
+        ]));
+    } else {
+        // Contao verlangt f4 für Ordner mit Inhalt; die Gruppen des Redakteurs haben nur f1–f3.
+        fileRow('ordner rekursiv', 'delete', $role, fileRefused($exit, $json, 3, 'denied', static fn (): array => [
+            'f4 fehlt laut Datenbank (fop der Gruppen)' => !in_array('f4', userRights($user, 'fop') ?? ['f4'], true),
+            'Ordner und Zeilen unverändert' => onDisk("$r/a/b") && 2 === fileRows("$r/a"),
+        ]), true);
+    }
+}
+
+/**
+ * Außerhalb des Mounts bzw. ohne Modulrecht: jede Operation verweigert, Zustand unverändert. Schreibende Befehle gegen
+ * fremde Demo-Dateien nur als Probelauf.
+ *
+ * @param list<array{string, string, list<string>, string|null, bool}> $cases Typ, Operation, Argumente, stdin, Probelauf
+ */
+function filesDenied(string $role, array $cases, callable $proof, string $proofLabel, string $watched): void
+{
+    foreach ($cases as [$type, $operation, $args, $stdin, $dry]) {
+        $before = filesScope();
+        $disk = disk("find $watched -mindepth 1 | sort");
+        [$exit, $json] = console(['agent:file:'.$operation, ...$args, ...($dry ? ['--dry-run'] : []), '--operator='.$role], $stdin);
+        fileRow($type, $operation, $role, fileRefused($exit, $json, 3, 'denied', static fn (): array => [
+            $proofLabel => $proof(),
+            'tl_files und tl_version unverändert' => $before === filesScope(),
+            'Platte unverändert' => $disk === disk("find $watched -mindepth 1 | sort"),
+        ]), true);
+    }
+}
+
+function filesMatrix(): void
+{
+    global $marker;
+
+    $w = FILE_BASE.'/'.$marker;
+    $demo = (string) sql("SELECT path FROM tl_files WHERE type = 'file' AND path LIKE 'files/contaodemo/%' ORDER BY id LIMIT 1")[0][0];
+    $outside = 'files/contaodemo';
+    $new = $outside.'/'.$marker;
+    $moveTarget = $outside.'/'.$marker.'.md';
+
+    filesFlow('it-admin', "$w/admin");
+    filesFlow('it-editor', "$w/editor");
+
+    // Redakteur: Mount files/acli-test; außerhalb verweigert (Probelauf, damit ein Fehler nichts verändert).
+    $user = FILE_USERS['it-editor'];
+    filesDenied('it-editor', [
+        ['außerhalb Mount', 'list', [$outside], null, false],
+        ['außerhalb Mount', 'get', [$demo], null, false],
+        ['außerhalb Mount', 'usages', [$demo], null, false],
+        ['außerhalb Mount', 'mkdir', [$new], null, true],
+        ['außerhalb Mount', 'upload', [$outside, $marker.'.md'], "x\n", true],
+        ['außerhalb Mount', 'meta', [$demo], '{"meta":{"de":{"alt":"x"}}}', true],
+        ['außerhalb Mount', 'move', [$demo, $moveTarget], null, true],
+        ['außerhalb Mount', 'delete', [$demo], null, true],
+    ], static fn (): bool => !inMount($user, $outside) && !inMount($user, $demo), 'Pfad liegt in keinem Filemount des Benutzers (Datenbank)', $outside);
+
+    // Ohne Rechte: Modul files fehlt; Zielobjekte legt der Admin an.
+    $fx = "$w/fx";
+    [$exit] = console(['agent:file:mkdir', "$fx/d", '--operator=it-admin']);
+    [$exitUp] = console(['agent:file:upload', $fx, 'f.md', '--operator=it-admin'], "fixture\n");
+
+    if (0 !== $exit || 0 !== $exitUp) {
+        fileRow('-', 'fixture', 'it-norights', ['fehler', "Zielobjekte nicht angelegt (mkdir Exit $exit, upload Exit $exitUp)"]);
+    } else {
+        $norights = FILE_USERS['it-norights'];
+        filesDenied('it-norights', [
+            ['-', 'list', [$fx], null, false],
+            ['-', 'get', ["$fx/f.md"], null, false],
+            ['-', 'usages', ["$fx/f.md"], null, false],
+            ['-', 'mkdir', ["$fx/new"], null, false],
+            ['-', 'upload', [$fx, 'n.md'], "x\n", false],
+            ['-', 'meta', ["$fx/f.md"], '{"meta":{"de":{"alt":"x"}}}', false],
+            ['-', 'move', ["$fx/f.md", "$fx/g.md"], null, false],
+            ['-', 'delete', ["$fx/f.md"], null, false],
+        ], static fn (): bool => !in_array('files', userRights($norights, 'modules') ?? ['files'], true), 'Modul files fehlt laut Datenbank (Benutzer und Gruppen, kein Admin)', $w);
+    }
+
+    // Aufräumen über die Bridge; Versionen gelöschter Dateien lässt Contao stehen (Ausgangsstand hat keine).
+    [$exit] = console(['agent:file:delete', $w, '--recursive', '--force', '--operator=it-admin']);
+    sql("DELETE FROM tl_version WHERE fromTable = 'tl_files' AND pid NOT IN (SELECT id FROM tl_files)");
+
+    if (0 !== $exit || onDisk($w) || fileRows($w) > 0) {
+        fileRow('-', 'aufraeumen', 'it-admin', ['fehler', "Arbeitsordner $w bleibt stehen"]);
+    }
+}
+
+if (null === $only || str_starts_with('tl_files', $only)) {
+    fwrite(STDERR, "$version tl_files Dateien\n");
+    filesMatrix();
 }

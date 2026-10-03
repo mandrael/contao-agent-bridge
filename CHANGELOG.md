@@ -53,6 +53,15 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   `--overwrite` sichert die alte Datei vor dem Ersetzen (harter Link als Punktdatei im Zielordner) und spielt sie samt
   DBAFS-Zeile zurück, wenn danach ein Hook scheitert, die Datei leert oder die Nachprüfung abweicht; ein Ziel, das
   `tl_files` mit anderem Typ führt als die Platte, wird vorab abgelehnt (Exit 2).
+- M8d Abdeckung und Doku für Dateien: Abdeckungsmatrix (`tests/live/coverage.php`) um `agent:file:*` erweitert (Admin,
+  Redakteur mit Mount `files/acli-test` und ohne f4, Benutzer ohne Rechte; je Befehl ein Nachweis aus Platte, `tl_files`,
+  `tl_version`, `tl_log`, `tl_content` und HTTP, Verweigerungen mit Rechtebeleg aus der Datenbank); tote `singleSRC`-UUIDs der
+  Demo (`tl_content` ids 174, 177, 179) als `grenze` mit SQL-Beleg. `docs/grenzen.md` mit Dateien aufgeteilt (was geht, was
+  gesperrt bleibt, Ursache mit Fundstelle), `SKILL.md`/`SKILL.en.md` mit Abschnitt Dateien und der Regel „Bridge oder Befehl
+  fehlt: nicht per SQL, PHP-Skript oder Dateimanipulation ausweichen“, `docs/erkundung.md`, README.
+- `agent:skill [--lang=de|en] [--format=text|json]`: gibt die Anleitung (`SKILL.md`/`SKILL.en.md`) des installierten Bundles aus
+  dem Paketverzeichnis aus (kein Pfad-Argument), als Klartext mit Kopfzeile aus Bundle- und Contao-Version; `--format=json` im
+  üblichen Umschlag. Klartext statt JSON-Umschlag als Standard, weil Agenten den Text als Anleitung lesen.
 - Bundle-Gerüst für Contao 5.3 und 5.7 (MIT-Lizenz, CI mit PHPUnit und PHPStan).
 - `agent:content:list --page=<id|alias> [--excerpt=200]`: Inhaltselemente einer Seite je Artikel
   mit Textauszug als JSON, nur lesend.

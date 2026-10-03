@@ -7,8 +7,8 @@ schreiben**: über Contao selbst statt per rohem SQL, mit Versionierung, Backend
 DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 
 **Status: vor der ersten Version.** Lesen, Erkunden, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und
-Versionen sowie Fachbefehle sind fertig und an der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in
-`docs/grenzen.md`). Als Nächstes folgen Module für Erweiterungen (RSCE, Booking, Notification Center) und ein
+Versionen, Dateien (finden, Verwendung, Ordner, Upload, Metadaten, verschieben, löschen) sowie Fachbefehle sind fertig und an
+der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Als Nächstes folgen Module für Erweiterungen (RSCE, Booking, Notification Center) und ein
 MCP-Zugang als eigenes Paket.
 Privates Repository (`mandrael/contao-agent-bridge`); keine Veröffentlichung und keine Packagist-Anmeldung
 ohne ausdrücklichen Auftrag.
@@ -61,6 +61,7 @@ ohne ausdrücklichen Auftrag.
 | `agent:page:anchors <id\|alias>` | Sprungmarken einer Seite (Artikel, Inhaltselemente mit CSS-ID) mit fertigem Link `{{link_url::<id>}}#<anker>`, doppelte IDs gemeldet (nur lesend) |
 | `agent:log:list [--operator=] [--action=] [--source=BE\|FE] [--since=JJJJ-MM-TT] [--search=] [--limit=50]` | Systemprotokoll, neueste zuerst, Tokens in URLs sowie E-Mail- und IP-Adressen geschwärzt (nur lesend) |
 | `agent:inventory` | Bausteine der Installation als JSON: Inhaltselemente, Module, Formularfelder, Backend-Module, Seitentypen, Hooks, DCA aller Tabellen mit Callbacks (nur lesend) |
+| `agent:skill [--lang=de\|en] [--format=text\|json]` | Anleitung für Agenten (`SKILL.md`) der installierten Version als Klartext mit Kopfzeile (Bundle- und Contao-Version); `--format=json` im üblichen Umschlag; ohne Pfad-Argument, aus dem Paketverzeichnis (nur lesend) |
 
 Positionen: `--into` hängt ans Ende der Kinder von `<pid>` an, `--after` setzt hinter, `--before` vor das Geschwister.
 Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`, `tl_form`) legen ohne Positionsangabe an.
@@ -76,6 +77,10 @@ Dateien: Pfade sind relativ zum Projekt und liegen genau unter `files/` (kein `.
 `--operator` liest der Befehl ohne Benutzerkontext, mit Operator gelten Modul `files` und Filemounts des Backend-Benutzers.
 Datei-Felder (`singleSRC`, `multiSRC` …) nehmen in `record:create` und `record:update` UUID oder Pfad `files/…`; eine
 unbekannte Datei liefert Exit 2 mit dem Feldnamen. `record:list --where=singleSRC=<uuid>` filtert auf UUID-Spalten.
+Schreibende Dateibefehle ändern die Platte und `tl_files` ohne gemeinsame Transaktion und lesen das Ergebnis nach (Abweichung:
+Exit 1 `inconsistent`); `file:delete` ist endgültig (kein Undo) und verweigert verwendete Dateien ohne `--force`; Upload nur
+über stdin, aktive Inhalte (`html`, `js`, `php` …) immer gesperrt. Grenzen: [docs/grenzen.md](docs/grenzen.md). Agenten holen sich die
+zur Version passende Anleitung mit `agent:skill`.
 
 Antwort immer JSON in einer Zeile: `{"status":"ok",...}` oder `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit-Codes: 0 ok, 1 intern, 2 Eingabe oder Validierung, 3 verweigert, 4 Konflikt (wiederholen).
