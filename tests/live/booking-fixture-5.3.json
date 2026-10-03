@@ -1,0 +1,29 @@
+{
+  "contao": "5.3",
+  "gateway": 1,
+  "form": 17,
+  "calendar": 15,
+  "event_a": 55,
+  "event_b": 56,
+  "notification": {
+    "form": 1,
+    "confirm": 2,
+    "cancel": 3,
+    "advancement": 4
+  },
+  "page": {
+    "read": 112,
+    "confirm": 113,
+    "cancel": 114
+  },
+  "module": {
+    "reader": 398,
+    "form": 399,
+    "confirm": 400,
+    "cancel": 401
+  },
+  "node": {
+    "confirm": 1,
+    "cancel": 2
+  }
+}
