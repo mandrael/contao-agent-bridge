@@ -37,6 +37,7 @@ class TemplateReader
         private readonly Security $security,
         private readonly FilePath $paths,
         private readonly ContaoFilesystemLoader $loader,
+        private readonly TemplateSwitch $switch,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
     ) {
@@ -101,8 +102,7 @@ class TemplateReader
         usort($entries, static fn (array $a, array $b): int => strcmp($a['path'], $b['path']));
 
         return [
-            // Das Feld „Templates schreiben erlaubt bis“ kommt mit T1; bis dahin ist Schreiben nicht eingerichtet.
-            'writeSwitch' => ['enabled' => false, 'until' => null, 'source' => null, 'note' => 'not set up'],
+            'writeSwitch' => $this->switch->state(),
             'count' => \count($entries),
             'skippedOtherFiles' => $skipped,
             'templates' => $entries,

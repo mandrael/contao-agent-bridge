@@ -35,6 +35,10 @@ services:
             $csrfTokenStorage: '@contao.csrf.token_storage'
             $operators: '%agent_bridge.operators%'
 
+    # save_callback in contao/dca/tl_settings.php (System::importStatic braucht einen öffentlichen Dienst)
+    Mandrael\ContaoAgentBridgeBundle\Service\TemplateSwitch:
+        public: true
+
     Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter:
         arguments:
             $logger: '@monolog.logger.contao.general'

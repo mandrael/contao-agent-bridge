@@ -7,6 +7,13 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- T1 Template-Schalter: Systemeinstellungen, Abschnitt „Agent Bridge“, Feld „Templates schreiben erlaubt bis“ (`agentBridgeTemplatesUntil`,
+  Datum und Uhrzeit, leer = aus, Übersetzungen DE/EN). Ein `save_callback` lehnt Änderungen durch Nicht-Admins ab (andere Einstellungen
+  speichern sie weiter) und Zeitpunkte mehr als 7 Tage im Voraus für alle. Die Bridge liest den Wert nur: `agent:template:list` zeigt
+  `writeSwitch` mit `enabled`, `until` (ISO 8601), `source` (`settings`, `config` oder `null`) und `note`; aus `contao.localconfig`
+  gilt er als aus. `TemplateSwitch::isOpen()` für die Schreibbefehle (T2). Integrationstest `TemplateSwitchTest` über das echte
+  Backend (Admin, Nicht-Admin mit nur dem Modul „Einstellungen“, angelegt von `tests/live/settings-switch/aufbauen.sh`); `be.py`
+  wählt die Zugangsdatei über `BE_CREDS` und gibt mit `page` eine Backend-Seite aus.
 - T0 Templates lesen (nur lesend, nur Admin-Operatoren): `agent:template:list` (Dateien unter `templates/` mit Endung `.html5` oder
   `.html.twig`, je Pfad, Typ, SHA-256, Größe, `overridesCore`, `writable` samt Grund; Schalterstand „nicht eingerichtet“) und
   `agent:template:get <pfad> [--with-core]` (Inhalt, SHA-256, Kern-Vorlage aus Contaos Template-Hierarchie als Pfad und Herkunft).

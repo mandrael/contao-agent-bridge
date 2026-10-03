@@ -8,3 +8,4 @@ CLAUDE.md
 .phpunit.result.cache
 .phpunit.cache/
 handoff.md
+__pycache__/

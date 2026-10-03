@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Backend-Speicherung per HTTP wie ein Browser (Formular lesen, Felder wie das RSCE-JavaScript posten).
-Aufruf: be.py <instanzordner> <befehl> ... ; liest Zugangsdaten aus <instanzordner>/.acli-rsce-user, gibt sie nie aus."""
-import html.parser, http.cookiejar, json, re, ssl, sys, urllib.parse, urllib.request
+Aufruf: be.py <instanzordner> <befehl> ... ; liest Zugangsdaten aus <instanzordner>/.acli-rsce-user (andere Datei im
+Instanzordner über BE_CREDS, z. B. .acli-settings-user), gibt sie nie aus."""
+import html.parser, http.cookiejar, json, os, re, ssl, sys, urllib.parse, urllib.request
 
 inst = sys.argv[1]
 base = 'https://' + inst.rstrip('/').split('/')[-1] + '.ddev.site'
-creds = dict(l.split('=', 1) for l in open(inst + '/.acli-rsce-user').read().splitlines() if '=' in l)
+creds = dict(l.split('=', 1) for l in open(inst + '/' + os.path.basename(os.environ.get('BE_CREDS', '.acli-rsce-user'))).read().splitlines() if '=' in l)
 ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
 jar = http.cookiejar.CookieJar()
 
@@ -176,3 +177,7 @@ if __name__ == '__main__':
         # Formularfelder eines Datensatzes zeigen (Namen und Werte), zur Kontrolle
         _, page = follow(spec['path'])
         print(json.dumps([f for f in parse(page) if f[0] != 'REQUEST_TOKEN'], ensure_ascii=False))
+    elif cmd == 'page':
+        # Rohes HTML einer Backend-Seite (z. B. Datumsformat des Datepickers). do=settings enthält geheime Werte
+        # (z. B. TinyPNG-Schlüssel): Ausgabe nur maschinell auswerten, nie anzeigen; dasselbe gilt für form.
+        print(follow(spec['path'])[1])
