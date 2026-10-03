@@ -13,6 +13,23 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   Datei-Felder UUID oder Pfad `files/…` und lehnen unbekannte Dateien mit Feldnamen ab; `record:list --where` filtert
   UUID-Spalten (`binary(16)`). Die Auflösung der Datei-Verweise läuft vor Contaos Palettenprüfung: eine unbekannte Datei
   in einem Feld außerhalb der Palette meldet `invalid_input` statt `not_in_palette` (beides Exit 2).
+- M8b Dateien schreiben über `DC_Folder` (fop, Filemounts, Feldrechte, Callbacks, Versionen, Protokoll, Symlinks):
+  `agent:file:mkdir` (verschachtelt, `--public`), `agent:file:meta` (je Sprache mit dem gespeicherten Wert
+  zusammengeführt, Bildausschnitt, `--if-match`), `agent:file:move` (erst Ordner, dann Name; UUID bleibt auch für alle
+  Nachfahren; in Contao 5.7 lehnt die Bridge vorher ab, wenn `tl_files` für Quelle oder Ziel nicht zur Platte passt,
+  ein Dateiinhalt vom gespeicherten Hash abweicht oder gleiche Dateien gleichen Namens im Ordner liegen; nicht aus oder in
+  `.nosync`-Ordner; keine Namensänderung nur in der Schreibweise und kein Ziel, das sich nur darin von einem vorhandenen
+  Eintrag unterscheidet, weil Contao dabei ungeprüft überschreibt; der Typ Datei/Ordner kommt immer von der Platte) und
+  `agent:file:delete` (verweigert ohne `--force`, solange die Datei, ihr Inhalt oder ein Ordner mit ihr verwendet wird,
+  der seinen Inhalt ausliefert, etwa Galerie oder Downloads; Filemounts und andere Ordner-Behälter zählen nicht; Ordner
+  mit Inhalt, auch versteckten Dateien, nur mit `--recursive` und dem Recht zum rekursiven Löschen). Upload-Ordner und Mount-Wurzeln sind nie Quelle; Ordner werden immer mit
+  ihrem aktuellen Wert für öffentlich und Abgleich gesendet. Keine Transaktion um Dateioperationen: Platte und
+  `tl_files` werden nachgelesen, Abweichung = Exit 1 (`inconsistent`) mit dem vorgefundenen Zustand. `--dry-run` prüft
+  bis zur letzten Rechteprüfung von Contao (fop, Pfad, Mount). Nach `meta`, `move` und `delete` invalidiert die Bridge
+  die Cache-Tags aller Verwender ohne Trefferlimit (über das Backend hinaus, das bei Dateien nichts invalidiert).
+  Metadaten werden unter Zeilensperre mit dem gespeicherten Wert zusammengeführt; ein Ordner auf der Platte nimmt nie
+  Metadaten an. Scheitert das Umbenennen auf der Platte, laufen keine weiteren Feld-Callbacks (kein `.public` auf
+  `__new__`).
 - Bundle-Gerüst für Contao 5.3 und 5.7 (MIT-Lizenz, CI mit PHPUnit und PHPStan).
 - `agent:content:list --page=<id|alias> [--excerpt=200]`: Inhaltselemente einer Seite je Artikel
   mit Textauszug als JSON, nur lesend.

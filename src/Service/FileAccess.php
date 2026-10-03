@@ -67,6 +67,17 @@ class FileAccess
     }
 
     /**
+     * Wurzel eines Filemounts des Operators (nur Nicht-Admins): nie Quelle von Verschieben, Umbenennen oder Löschen.
+     * Contao prüft das bei cut nicht (isValid nur bei edit, paste, delete).
+     */
+    public function isMountRoot(string $path): bool
+    {
+        $user = $this->security->getUser();
+
+        return $this->entered && !$this->admin && $user instanceof BackendUser && \in_array($path, (array) $user->filemounts, true);
+    }
+
+    /**
      * Details nur aus Tabellen, deren Backend-Modul der Benutzer öffnen darf (Admin und ohne Operator: alle). Module mit
      * disablePermissionChecks (login, favorites …) stehen jedem offen und zählen nicht; Benutzer und Gruppen nie.
      * $ptable: bei Tabellen mit dynamischer Elterntabelle die oberste Elterntabelle der Zeile ('' = unbekannt).

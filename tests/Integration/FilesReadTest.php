@@ -261,6 +261,9 @@ class FilesReadTest extends IntegrationTestCase
         }
 
         // Verweis aus tl_user (Filemount eines Benutzers; Modul „login“ steht jedem offen): Redakteur nur Anzahl.
+        // Andere Testbenutzer (agent-f2, Mount files/acli-test) zählen schon vorher mit.
+        [, $json] = $this->console(['agent:file:usages', self::IMAGE, '--operator=it-editor']);
+        $baseline = $json['counts']['tl_user'] ?? 0;
         $original = $this->sqlValue("SELECT IFNULL(HEX(filemounts), 'NULL') FROM tl_user WHERE username = 'agent-norights'");
         $this->restore[] = "UPDATE tl_user SET filemounts = ".('NULL' === $original ? 'NULL' : "UNHEX('$original')")." WHERE username = 'agent-norights'";
         $this->sql('UPDATE tl_user SET filemounts = '.$this->mountValue($this->uuidOf(self::FOLDER))." WHERE username = 'agent-norights'");
@@ -271,7 +274,7 @@ class FilesReadTest extends IntegrationTestCase
         $this->assertContains($mine, $json['usages']);
         [, $json] = $this->console(['agent:file:usages', self::IMAGE, '--operator=it-editor']);
         $this->assertNotContains('tl_user', array_column($json['usages'], 'table'));
-        $this->assertSame(1, $json['counts']['tl_user'] ?? null, json_encode($json));
+        $this->assertSame($baseline + 1, $json['counts']['tl_user'] ?? null, json_encode($json));
 
         // tl_content unter News: sichtbar mit Modul „news“, sonst nur gezählt (Gruppe über den Namen ermittelt).
         $archive = (string) $this->sqlValue('SELECT id FROM tl_news ORDER BY id LIMIT 1');

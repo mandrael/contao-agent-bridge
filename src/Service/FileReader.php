@@ -38,6 +38,16 @@ class FileReader
     }
 
     /**
+     * Antwort der Schreibbefehle: derselbe Eintrag wie file:get, frisch aus tl_files gelesen.
+     *
+     * @return array<string, mixed>
+     */
+    public function detail(string $path): array
+    {
+        return $this->entry($this->fetch('path', $path), true);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function list(string $folder, bool $deep, string|null $name, string|null $ext, string|null $type, int $limit, string|null $operator): array

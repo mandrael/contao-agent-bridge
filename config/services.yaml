@@ -16,6 +16,7 @@ services:
             - '../src/ContaoManager/'
             - '../src/DependencyInjection/'
             - '../src/Backend/DcAgent.php'
+            - '../src/Backend/DcFolderAgent.php'
             - '../src/Backend/DryRunStop.php'
 
     Mandrael\ContaoAgentBridgeBundle\Backend\BackendContext:
@@ -30,6 +31,10 @@ services:
     Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter:
         arguments:
             $logger: '@monolog.logger.contao.general'
+
+    Mandrael\ContaoAgentBridgeBundle\Service\FileWriter:
+        arguments:
+            $logger: '@monolog.logger.contao.files'
 
     Mandrael\ContaoAgentBridgeBundle\Service\PageAnchors:
         arguments:
