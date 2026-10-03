@@ -7,6 +7,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- N0 Describe-Korrekturen und Lösch-Probelauf: `agent:record:delete --dry-run` führt `delete()` samt Kaskade über `ctable` in der
+  Transaktion aus, meldet je Tabelle die Zahl der mitgelöschten Zeilen (`cascade`, z. B. `{"tl_event_registration":3}`) und rollt
+  zurück (Rechte wie echtes Löschen, Mail-Zähler wie bei anderen Probeläufen); das echte Löschen meldet dieselbe `cascade`.
+  `describe` erkennt Legenden mit jedem Suffix (`{expert_legend:collapsed}`, nicht nur `:hide`) und meldet `writable: false`
+  für Widgets, die nichts übermitteln (`dcaWizard`, ermittelt an der Widget-Klasse); `record:get --palette` lässt solche
+  Felder weg statt `null` auszugeben. `tl_node.tags` und 5.7-Felder mit `targetColumn` bleiben schreibbar.
 - M8a Dateien lesen: `agent:file:list`, `agent:file:get` und `agent:file:usages` (direkte und indirekte Verwendung über
   alle `fileTree`-Felder und `rsce_data`, Freitext-Treffer getrennt) mit zentraler Pfadprüfung (`files/` mit Schrägstrich-
   Grenze, kein `..`, kein Symlink); optional `--operator` (Modul `files`, Filemounts). `record:create/update` nehmen für

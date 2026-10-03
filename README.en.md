@@ -41,13 +41,13 @@ without explicit instruction.
 | `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Create a record and save it right away (like “New” and “Save” in the backend), values as JSON on stdin |
 | `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Move a record (like “Cut” and “Paste”) |
 | `agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Show or hide a record, with version |
-| `agent:record:delete <table> <id> --operator=<label>` | Delete a record, restorable via `undo_id` |
+| `agent:record:delete <table> <id> --operator=<label> [--dry-run]` | Delete a record, restorable via `undo_id`; `cascade` lists the number of rows deleted with it per table (e.g. the registrations of an event), `--dry-run` shows it, rolls back the database and calls no `ondelete_callback` (cache tags are still invalidated) |
 | `agent:undo <undo-id> --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
 | `agent:version:list <table> <id>` | Stored versions of a record (read only) |
 | `agent:version:restore <table> <id> <version> --operator=<label>` | Restore a version (like the backend version menu) |
 | `agent:describe --types --operator=<label>` | Content element, module and form field types the user may use (read only) |
-| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only) |
-| `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` only the editable fields of the active palette (read only) |
+| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only); `writable: false` for fields Contao does not save (`readonly`, `disabled`, password, widgets that submit nothing such as `dcaWizard`) |
+| `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` the editable fields of the active palette without widgets that submit nothing (dcaWizard) (read only) |
 | `agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
 | `agent:file:list <folder> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Folder contents below `files/` or search through all subfolders, with UUID, size and modification time (read only) |
 | `agent:file:get <path\|uuid> [--operator=<label>]` | File or folder with UUID, size, dimensions, hash, metadata per language, public yes/no, URL and fingerprint (read only) |

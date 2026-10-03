@@ -20,7 +20,7 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
 - Schreibbefehle brauchen `--operator=<etikett>`; das Etikett ordnet die Installation einem Backend-Benutzer zu, dessen
   Rechte gelten. Nie SQL schreiben: kein Versionseintrag, kein Protokoll, keine Cache-Invalidierung, keine Callbacks.
 - Erst lesen, dann schreiben: `record:get` liefert einen `fingerprint`; beim Schreiben `--if-match=<fingerprint>` mitgeben.
-- Unsicher? `--dry-run` validiert über den echten Speicherweg und speichert nichts.
+- Unsicher? `--dry-run` validiert über den echten Speicherweg und speichert nichts. Vor jedem `record:delete` auf Tabellen mit Kindtabellen (Termin → Anmeldungen, Artikel → Elemente) erst `--dry-run`: `cascade` zeigt, was mitgelöscht würde.
 - Nie parallel auf dieselbe Installation schreiben (Deadlocks, Exit 4). Seriell arbeiten, bei Exit 4 einmal wiederholen.
 
 ## Exit-Codes und Fehlercodes
@@ -115,7 +115,7 @@ wartend, frei und `pending_advancement` (wer von der Warteliste nachrückt). Anm
   der Vergangenheit); eine Mail bekommen sie nur, wenn `reg_waitingListAdvancementNotification` `true` ist. Die Bridge löst den Cron nicht aus; den Menschen darauf hinweisen, dass die Mail später folgt.
 - *Löschen:* eine Anmeldung zu löschen löst keine Mail aus, ist aber ab Contao 5.7 nicht per `agent:undo` rücknehmbar (nur nach
   Rückfrage beim Menschen); ein Termin zu löschen löscht **alle seine Anmeldungen mit**, ohne
-  Rückfrage und ohne `--dry-run` (`record:delete` hat keinen). Vorher `booking:list` lesen; sind Anmeldungen da, den Menschen
+  Rückfrage. Vorher `record:delete <tabelle> <id> --dry-run` (meldet unter `cascade` je Tabelle die Zahl der mitgelöschten Zeilen, ändert die Datenbank nicht, ruft keine `ondelete_callback` auf) und `booking:list` lesen; sind Anmeldungen da, den Menschen
   fragen. Rückgängig mit `agent:undo <undo_id>` (stellt Termin und Anmeldungen wieder her).
 - *Personendaten:* Formulardaten nur mit `--with-data` und nur, wenn die Aufgabe sie braucht. `record:get` und `record:list`
   geben `form_data` ohne Schalter aus; dort nicht nach `form_data` fragen, wenn die Aufgabe es nicht braucht. Der Storno-Schlüssel

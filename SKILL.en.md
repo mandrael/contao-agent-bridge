@@ -20,7 +20,7 @@ printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line w
 - Write commands need `--operator=<label>`; the installation maps the label to a backend user whose permissions apply.
   Never write SQL: no version, no log entry, no cache invalidation, no callbacks.
 - Read first, then write: `record:get` returns a `fingerprint`; pass `--if-match=<fingerprint>` when writing.
-- Unsure? `--dry-run` validates through the real save path and saves nothing.
+- Unsure? `--dry-run` validates through the real save path and saves nothing. Before every `record:delete` on tables with child tables (event → registrations, article → elements) run `--dry-run` first: `cascade` shows what would be deleted with it.
 - Never write to the same installation in parallel (deadlocks, exit 4). Work serially, retry once on exit 4.
 
 ## Exit codes and error codes
@@ -116,7 +116,7 @@ possible (they arise through the frontend form).
   human that the mail follows later.
 - *Deleting:* deleting a registration sends no mail, but from Contao 5.7 on it cannot be undone with `agent:undo` (only after
   asking the human); deleting an event deletes **all its registrations with it**, without
-  confirmation and without `--dry-run` (`record:delete` has none). Read `booking:list` first; if registrations exist, ask the
+  confirmation. Run `record:delete <table> <id> --dry-run` first (reports the rows deleted with it per table under `cascade`, leaves the database unchanged, calls no `ondelete_callback`) and read `booking:list`; if registrations exist, ask the
   human. Undo with `agent:undo <undo_id>` (restores event and registrations).
 - *Personal data:* form data only with `--with-data` and only when the task needs it. `record:get` and `record:list` return
   `form_data` without a switch; do not ask for `form_data` there unless the task needs it. The cancellation key `uuid` never

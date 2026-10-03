@@ -152,8 +152,12 @@ class Describer
 
             $this->assertTypeAllowed($table, (string) ($raw['type'] ?? ''));
 
-            $fields = array_merge(...array_values($this->legends($table, $dc->getPalette())));
-            $record = array_intersect_key($this->reader->decodeRow($table, $raw), array_flip($fields));
+            // Widgets, die nichts übermitteln (dcaWizard), kann kein Update schreiben; sie gehören nicht in die Nutzlast.
+            // Nur ohne Wert weglassen: ein eigenes Widget, das erst im Konstruktor übermittelt, behält so seinen Wert
+            // in der Kopie (der Klassenstandard ist dann falsch, ein gespeicherter Wert belegt das Gegenteil).
+            $decoded = $this->reader->decodeRow($table, $raw);
+            $fields = array_filter(array_merge(...array_values($this->legends($table, $dc->getPalette()))), static fn (string $field): bool => self::submitsInput($GLOBALS['TL_DCA'][$table]['fields'][$field]['inputType'] ?? null) || !\in_array($decoded[$field] ?? null, [null, '', []], true));
+            $record = array_intersect_key($decoded, array_flip($fields));
 
             return ['table' => $table, 'id' => $id, 'fingerprint' => RecordReader::fingerprint($raw), 'record' => (object) $record];
         });
@@ -235,7 +239,7 @@ class Describer
 
             // getPalette() rahmt aktive Subpaletten mit [schalter] … [EOF]; die Marker sind keine Felder.
             foreach (array_map('trim', explode(',', $group)) as $token) {
-                if (preg_match('/^\{(\w+)(:hide)?\}$/', $token, $match)) {
+                if (preg_match('/^\{(\w+)(:\w+)?\}$/', $token, $match)) {
                     $legend = $match[1];
                 } elseif ($this->editable($table, $token)) {
                     $fields[] = $token;
@@ -280,7 +284,7 @@ class Describer
             // Contao speichert readonly- und disabled-Felder nicht (Widget::submitInput); record:update meldet not_in_palette.
             'readonly' => ($eval['readonly'] ?? false) ? true : null,
             'disabled' => ($eval['disabled'] ?? false) ? true : null,
-            'writable' => 'password' === ($config['inputType'] ?? null) || ($eval['readonly'] ?? false) || ($eval['disabled'] ?? false) ? false : null,
+            'writable' => 'password' === ($config['inputType'] ?? null) || ($eval['readonly'] ?? false) || ($eval['disabled'] ?? false) || !self::submitsInput($config['inputType'] ?? null) ? false : null,
         ], static fn ($value) => null !== $value && [] !== $value);
     }
 
@@ -350,6 +354,24 @@ class Describer
         }
 
         return $result;
+    }
+
+    /**
+     * Ob das Backend-Widget seinen Wert übermittelt (Widget::submitInput(), Standard der Klasse). dcaWizard tut es nie:
+     * Contao ruft save() nicht auf; die Daten liegen in Kindtabellen. Am Widget ermittelt, nicht über eine Namensliste.
+     */
+    private static function submitsInput(mixed $input): bool
+    {
+        $class = \is_string($input) ? ($GLOBALS['BE_FFL'][$input] ?? null) : null;
+
+        if (null === $class || !class_exists($class)) {
+            return true;
+        }
+
+        $reflection = new \ReflectionClass($class);
+
+        // Überschreibt die Klasse submitInput(), entscheidet sie zur Laufzeit; dann im Zweifel schreibbar.
+        return (bool) $reflection->getDefaultProperties()['blnSubmitInput'] || Widget::class !== $reflection->getMethod('submitInput')->getDeclaringClass()->getName();
     }
 
     /**

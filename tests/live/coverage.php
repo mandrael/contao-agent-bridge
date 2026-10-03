@@ -569,9 +569,11 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     $payload = uniquePayload($table, $original);
 
     // dcaWizard (Notification Center: Sprachen einer Nachricht) ist eine Liste der Kindsätze, kein Wert; Contao 5.7 führt sie als
-    // virtuelles Feld (jsonData) und record:get gibt null aus, das Zurückschreiben meldet „not processed“. Belegt wie bei Mitgliedern
+    // virtuelles Feld (jsonData); das Zurückschreiben meldet „not processed“. Belegt wie bei Mitgliedern
     // ohne Login: Probelauf mit genau diesem Feld scheitert mit not_in_palette, Daten unverändert; die Kopie lässt das Feld aus.
-    $wizards = array_keys(array_filter($payload, static fn ($value, $field): bool => 'dcaWizard' === ($dca[$field]['inputType'] ?? null) && null === $value, ARRAY_FILTER_USE_BOTH));
+    // Seit N0 liefert record:get --palette solche Felder gar nicht mehr; sie stammen aus den Paletten der DCA.
+    $palettes = implode(';', array_filter($dcaTable['palettes'] ?? [], 'is_string'));
+    $wizards = array_values(array_filter(array_keys($dca), static fn (string $field): bool => 'dcaWizard' === ($dca[$field]['inputType'] ?? null) && 1 === preg_match('/[,;}]'.preg_quote($field, '/').'(?=[,;]|$)/', $palettes) && !array_key_exists($field, $payload)));
 
     if ([] !== $wizards && 'it-admin' === $role) {
         $before = scope();

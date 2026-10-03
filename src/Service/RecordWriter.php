@@ -193,30 +193,51 @@ class RecordWriter
     }
 
     /**
-     * Löschen wie im Backend: Kinder mit, Wiederherstellung über tl_undo.
+     * Löschen wie im Backend: Kinder mit, Wiederherstellung über tl_undo. `cascade` nennt je Tabelle die Zahl der
+     * mitgelöschten Zeilen (ohne den Datensatz selbst). Mit $dryRun läuft delete() samt Kaskade und wird zurückgerollt.
      *
      * @return array<string, mixed>
      */
-    public function delete(string $table, int $id, string $operator, string|null $ifMatch = null): array
+    public function delete(string $table, int $id, string $operator, string|null $ifMatch = null, bool $dryRun = false): array
     {
         $before = $this->prepare($operator, $table, $id);
 
-        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'delete', 'id' => $id], function () use ($table, $id, $operator, $ifMatch): array {
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'delete', 'id' => $id], function () use ($table, $id, $operator, $ifMatch, $dryRun): array {
             $this->assertFingerprint($table, $id, $ifMatch);
 
             $maxUndo = (int) $this->connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM tl_undo');
 
             $dc = new DcAgent($table);
+
+            // Im Probelauf keine ondelete_callbacks: sie können außerhalb der Datenbank wirken (Dateien, APIs), was kein
+            // Rollback zurücknimmt. Die Kaskade steht vorher schon in tl_undo; was ein Callback selbst löscht, fehlt dort ohnehin.
+            if ($dryRun) {
+                unset($GLOBALS['TL_DCA'][$table]['config']['ondelete_callback']);
+            }
+
             $dc->delete(true);
 
             if (false !== $this->connection->fetchOne('SELECT id FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id])) {
                 throw new AgentException('denied', 'The record was not deleted.');
             }
 
-            $undoId = $this->connection->fetchOne('SELECT MAX(id) FROM tl_undo WHERE id > ? AND fromTable = ?', [$maxUndo, $table]);
+            $undo = $this->connection->fetchAssociative('SELECT id, data FROM tl_undo WHERE id > ? AND fromTable = ? ORDER BY id DESC', [$maxUndo, $table]);
+            $cascade = [];
+
+            // tl_undo hält alle mitgelöschten Zeilen je Tabelle (Kinder, Unterbaum); der Datensatz selbst zählt nicht.
+            foreach (StringUtil::deserialize($undo['data'] ?? '', true) as $deleted => $rows) {
+                if (0 < ($count = \count($rows) - ($deleted === $table ? 1 : 0))) {
+                    $cascade[$deleted] = $count;
+                }
+            }
+
+            if ($dryRun) {
+                throw new DryRunRollback(['table' => $table, 'id' => $id, 'deleted' => false, 'undo_id' => null, 'cascade' => (object) $cascade, 'dry_run' => true]);
+            }
+
             $this->log($operator, 'deleted', $table, $id, []);
 
-            return ['table' => $table, 'id' => $id, 'deleted' => true, 'undo_id' => $undoId ? (int) $undoId : null];
+            return ['table' => $table, 'id' => $id, 'deleted' => true, 'undo_id' => $undo ? (int) $undo['id'] : null, 'cascade' => (object) $cascade, 'dry_run' => false];
         });
     }
 

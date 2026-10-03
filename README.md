@@ -41,13 +41,13 @@ ohne ausdrücklichen Auftrag.
 | `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Datensatz anlegen und sofort speichern (wie „Neu“ und „Speichern“ im Backend), Werte als JSON über stdin |
 | `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Datensatz verschieben (wie „Ausschneiden“ und „Einfügen“) |
 | `agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Datensatz ein- oder ausblenden, mit Version |
-| `agent:record:delete <table> <id> --operator=<label>` | Datensatz löschen, wiederherstellbar über `undo_id` |
+| `agent:record:delete <table> <id> --operator=<label> [--dry-run]` | Datensatz löschen, wiederherstellbar über `undo_id`; `cascade` nennt je Tabelle die Zahl der mitgelöschten Zeilen (z. B. Anmeldungen eines Termins), `--dry-run` zeigt sie, rollt die Datenbank zurück und ruft keine `ondelete_callback` auf (Cache-Tags werden trotzdem invalidiert) |
 | `agent:undo <undo-id> --operator=<label>` | Gelöschten Datensatz mit Original-ID wiederherstellen (wie „Wiederherstellen“) |
 | `agent:version:list <table> <id>` | Gespeicherte Versionen eines Datensatzes (nur lesend) |
 | `agent:version:restore <table> <id> <version> --operator=<label>` | Version wiederherstellen (wie das Versionsmenü im Backend) |
 | `agent:describe --types --operator=<label>` | Inhaltselement-, Modul- und Formularfeldtypen, die der Benutzer verwenden darf (nur lesend) |
-| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Paletten einer Tabelle bzw. Felder einer Palette mit JSON-Format, Pflicht, Optionen und Subpaletten (nur lesend) |
-| `agent:record:get <table> <id> [--palette --operator=<label>]` | Datensatz mit Fingerabdruck im Format, das create/update annehmen; `--palette` nur die bearbeitbaren Felder der aktiven Palette (nur lesend) |
+| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Paletten einer Tabelle bzw. Felder einer Palette mit JSON-Format, Pflicht, Optionen und Subpaletten (nur lesend); `writable: false` bei Feldern, die Contao nicht speichert (`readonly`, `disabled`, Passwort, Widgets ohne Übermittlung wie `dcaWizard`) |
+| `agent:record:get <table> <id> [--palette --operator=<label>]` | Datensatz mit Fingerabdruck im Format, das create/update annehmen; `--palette` die bearbeitbaren Felder der aktiven Palette ohne Widgets, die nichts übermitteln (dcaWizard) (nur lesend) |
 | `agent:record:list <table> [--where=feld=wert]… [--fields=a,b] [--limit=100]` | Datensätze mit Gleichheitsfiltern (nur lesend) |
 | `agent:file:list <ordner> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Ordnerinhalt unter `files/` oder Suche in allen Unterordnern, mit UUID, Größe und Änderungszeit (nur lesend) |
 | `agent:file:get <pfad\|uuid> [--operator=<label>]` | Datei oder Ordner mit UUID, Größe, Maßen, Hash, Metadaten je Sprache, öffentlich ja/nein, URL und Fingerabdruck (nur lesend) |
