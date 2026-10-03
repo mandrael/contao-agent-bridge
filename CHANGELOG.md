@@ -7,6 +7,15 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- T0 Templates lesen (nur lesend, nur Admin-Operatoren): `agent:template:list` (Dateien unter `templates/` mit Endung `.html5` oder
+  `.html.twig`, je Pfad, Typ, SHA-256, Größe, `overridesCore`, `writable` samt Grund; Schalterstand „nicht eingerichtet“) und
+  `agent:template:get <pfad> [--with-core]` (Inhalt, SHA-256, Kern-Vorlage aus Contaos Template-Hierarchie als Pfad und Herkunft).
+  `FilePath::forBase()` prüft Pfade für eine andere Basis (`templates`) mit denselben Regeln (kein `..`, kein Symlink); für `files`
+  unverändert. Redakteur und Benutzer ohne Rechte Exit 3, Pfad außerhalb, Symlink, andere Endung Exit 2. Integrationstest
+  `TemplateReadTest` (SHA-256 gegen `sha256sum` im Container). Matrix: neue Zeilen für `templates` (list/get, Rollen, Pfadfehler),
+  `tl_image_size`, `tl_image_size_item` und in 5.7 `tl_layout` Typ `modern`.
+- Behoben: `record:create`/`update` mit leerer Bildgröße (`record:get` liefert `''`, z. B. `tl_layout.lightboxSize` eines ohne Wert
+  angelegten Layouts) endete mit Exit 1 „Cannot assign an empty string to a string offset“; jetzt wie im Formular (drei leere Felder).
 - R2 RockSolid Custom Elements, Erkundung und Abdeckung: `describe tl_content|tl_module --type=rsce_<name>` (Formularfelder im Code vorgesehen, ohne Testtyp ungeprüft) erklärt
   Typen mit RSCE-Konfiguration (vorher „Unknown palette“): die Palette mit den Standardfeldern, die RSCE für den Typ baut
   (`generatePalette`), und für `rsce_data` ein `schema` (Feldart, `json`-Format, Pflicht, Standard, Optionen, `dependsOn`,

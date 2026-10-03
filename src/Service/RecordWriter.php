@@ -972,6 +972,12 @@ class RecordWriter
                 $value = array_values($value) + ['_rows' => array_fill(0, \count($value), '1')];
             }
 
+            // Leere Bildgröße: record:get liefert '', das Formular schickt drei leere Felder; '' brächte das Widget zum Absturz
+            // („Cannot assign an empty string to a string offset“).
+            if ('imageSize' === ($config['inputType'] ?? null) && ('' === $value || null === $value)) {
+                $value = ['', '', ''];
+            }
+
             $post[$field] = self::scalarToPost($value);
         }
 

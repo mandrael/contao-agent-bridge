@@ -269,6 +269,24 @@ class RecordUpdateTest extends IntegrationTestCase
         }
     }
 
+    public function testEmptyImageSizeFromRecordGetCanBeWrittenBack(): void
+    {
+        // record:get liefert für eine leere Bildgröße '' (DB-Standard); das Zurückschreiben stürzte im Widget ab.
+        // 5.7: Twig-Layout (die Standardpalette verlangt dort ein Seiten-Template aus einer Liste).
+        $modern = null !== $this->sqlValue("SHOW COLUMNS FROM tl_layout LIKE 'type'") ? ['type' => 'modern', 'template' => 'page/layout'] : [];
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_layout', '--into=1', '--operator=it-admin'], ['name' => $this->marker, 'lightboxSize' => ''] + $modern);
+        $this->assertSame(0, $exit, json_encode($json));
+
+        try {
+            [$exit, $got] = $this->console(['agent:record:get', 'tl_layout', (string) $json['id'], '--operator=it-admin']);
+            $this->assertSame(0, $exit);
+            [$exit, $update] = $this->console(['agent:record:update', 'tl_layout', (string) $json['id'], '--operator=it-admin'], ['lightboxSize' => $got['record']['lightboxSize']]);
+            $this->assertSame(0, $exit, json_encode($update));
+        } finally {
+            $this->console(['agent:record:delete', 'tl_layout', (string) $json['id'], '--operator=it-admin']);
+        }
+    }
+
     /**
      * @return array{int, int, int} tstamp, neueste Versionsnummer, höchste tl_log-ID
      */

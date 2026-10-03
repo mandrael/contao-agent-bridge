@@ -109,4 +109,29 @@ class FilePathTest extends TestCase
             rmdir($dir);
         }
     }
+
+    public function testOtherBaseKeepsTheSameChecks(): void
+    {
+        mkdir($this->dir.'/templates');
+        symlink($this->dir.'/outside', $this->dir.'/templates/link');
+
+        try {
+            $templates = $this->path->forBase('templates');
+            $this->assertSame('templates/a.html5', $templates->check('templates/a.html5'));
+
+            foreach (['files/a', 'templates/../files/a', 'templates/link', 'templates/link/x.html5', 'templatesX/a'] as $input) {
+                try {
+                    $templates->check($input);
+                    $this->fail($input);
+                } catch (AgentException $e) {
+                    $this->assertSame('invalid_input', $e->errorCode, $input);
+                }
+            }
+
+            $this->assertSame('files/a', $this->path->check('files/a'));
+        } finally {
+            unlink($this->dir.'/templates/link');
+            rmdir($this->dir.'/templates');
+        }
+    }
 }

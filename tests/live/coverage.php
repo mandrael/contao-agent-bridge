@@ -718,6 +718,8 @@ function lifecycle(string $table, string $type, int $id, string $role): void
             $normalized[] = $field.' (Datum in Contao-Zeitzone)';
         } elseif ('url' === ($dca[$field]['eval']['rgxp'] ?? null) && is_string($value) && is_string($copied) && preg_replace('/\|(url)?attr(?=}})/', '', $copied) === $value) {
             $normalized[] = $field.' (Insert-Tag-Flag)';
+        } elseif ('imageSize' === ($dca[$field]['inputType'] ?? null) && '' === implode('', (array) $value) && '' === implode('', (array) $copied)) {
+            $normalized[] = $field.' (leere Bildgröße: DB-Standard oder drei leere Teile wie im Formular)';
         } else {
             $diff[] = $field;
         }
@@ -870,7 +872,7 @@ foreach (['tl_module', 'tl_form_field'] as $table) {
     }
 }
 
-foreach (['tl_article', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar_events', 'tl_calendar', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_layout', 'tl_theme', 'tl_member'] as $table) {
+foreach (['tl_article', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar_events', 'tl_calendar', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_layout', 'tl_theme', 'tl_member', 'tl_image_size'] as $table) {
     $where = 'tl_page' === $table ? "WHERE type = 'regular' AND pid > 0" : '';
     $samples[] = [$table, '-', (int) sql("SELECT MIN(id) FROM $table $where")[0][0]];
 }
@@ -892,6 +894,29 @@ if ($bookingEvent > 0) {
 $sampleCalendar = 0;
 $only = getenv('ACLI_ONLY') ?: null;
 
+// T0: Bildgrößen-Elemente (tl_image_size_item) und in 5.7 Twig-Layouts (tl_layout, type modern) hat die Demo nicht. Je eine
+// Zeile über die Bridge angelegt, als Muster verwendet und am Ende wieder gelöscht.
+$fixtures = [];
+$imageSize = (int) sql('SELECT MIN(id) FROM tl_image_size')[0][0];
+
+foreach ([
+    ['tl_image_size_item', '-', ['--into='.$imageSize], ['media' => '(min-width: 800px)', 'width' => 800, 'resizeMode' => 'proportional', 'densities' => '1x, 2x']],
+    ...('5.7' === $version ? [['tl_layout', 'modern', ['--into=1'], ['name' => 'acli-modern', 'type' => 'modern', 'template' => 'page/layout']]] : []),
+] as [$table, $type, $position, $values]) {
+    if (null !== $only && !str_starts_with($table.':'.$type, $only)) {
+        continue;
+    }
+
+    [$exit, $json] = console(['agent:record:create', $table, ...$position, '--operator=it-admin'], $values);
+
+    if (0 !== $exit) {
+        throw new RuntimeException("Fixture $table $type: ".json_encode($json));
+    }
+
+    $fixtures[] = [$table, (int) $json['id']];
+    $samples[] = [$table, $type, (int) $json['id']];
+}
+
 foreach ($samples as [$table, $type, $id]) {
     if (null !== $only && !str_starts_with($table.':'.$type, $only)) {
         continue;
@@ -909,6 +934,10 @@ foreach ($samples as [$table, $type, $id]) {
     if (in_array($table, ['tl_content', 'tl_news', 'tl_calendar_events', 'tl_faq', 'tl_event_registration'], true) || str_starts_with($type, 'reg_')) {
         lifecycle($table, $type, $id, 'it-editor');
     }
+}
+
+foreach (array_reverse($fixtures) as [$table, $id]) {
+    console(['agent:record:delete', $table, (string) $id, '--operator=it-admin']);
 }
 
 // Bewusst gesperrt oder nicht über DC_Table: kein Schreibweg.
@@ -2132,4 +2161,54 @@ if (null === $only || str_starts_with('tl_nc_notification', $only)) {
 if (null === $only || str_starts_with('rsce', $only)) {
     fwrite(STDERR, "$version RockSolid Custom Elements\n");
     rsceMatrix();
+}
+
+/*
+ * Templates lesen (T0): agent:template:list/get. Nur Admin-Operatoren; Redakteur und Benutzer ohne Rechte werden verweigert
+ * (Beleg: tl_user.admin = 0). Prüfsummen gegen sha256sum im Container, Dateiliste gegen find.
+ */
+function templateMatrix(): void
+{
+    $T = 'templates';
+    $admin = '--operator=it-admin';
+    $verdict = static fn (bool $ok, string $good, string $bad): array => [$ok ? 'ok' : 'fehler', $ok ? $good : $bad];
+
+    [$exit, $json] = console(['agent:template:list', $admin]);
+    $listed = array_column($json['templates'] ?? [], 'path');
+    $found = array_values(array_filter(explode("\n", disk('find templates -type f \\( -name "*.html5" -o -name "*.html.twig" \\) | LC_ALL=C sort'))));
+    $sums = [];
+
+    foreach (array_slice($json['templates'] ?? [], 0, 5) as $entry) {
+        $sums[] = sha($entry['path']) === $entry['sha256'];
+    }
+
+    row($T, '-', 'list', 'it-admin', ...$verdict(0 === $exit && [] !== $listed && $listed === $found && [] === array_filter($sums, static fn (bool $ok): bool => !$ok) && false === ($json['writeSwitch']['enabled'] ?? null), count($listed).' Datei(en) gleich find, sha256 der ersten '.count($sums).' gleich sha256sum, Schalter aus', "Exit $exit, ".count($listed).' statt '.count($found)));
+
+    $path = 'templates/mod_article.html.twig';
+    [$exit, $json] = console(['agent:template:get', $path, '--with-core', $admin]);
+    $core = $json['core']['path'] ?? '';
+    $ok = 0 === $exit && sha($path) === ($json['sha256'] ?? '') && true === ($json['overridesCore'] ?? null) && '' !== $core && sha($core) === ($json['core']['sha256'] ?? '');
+    row($T, '-', 'get', 'it-admin', ...$verdict($ok, "$path: sha256 gleich sha256sum, Kern-Vorlage $core mit gleichem sha256", "Exit $exit ".json_encode($json['error'] ?? $json['core'] ?? [])));
+
+    foreach (['it-editor' => 'h.lewis', 'it-norights' => 'agent-norights'] as $role => $user) {
+        $isAdmin = sql("SELECT admin FROM tl_user WHERE username = '$user'")[0][0] ?? '?';
+
+        foreach (['list' => ['agent:template:list'], 'get' => ['agent:template:get', $path]] as $operation => $command) {
+            [$exit, $json] = console([...$command, '--operator='.$role]);
+            [$status, $evidence] = status($exit, $json);
+            $proven = 'verweigert' === $status && '0' === $isAdmin && !isset($json['content']);
+            row($T, '-', $operation, $role, $proven ? 'verweigert' : 'fehler', $proven ? "Exit 3; tl_user.admin = 0 ($user); kein Inhalt ausgegeben" : "Exit $exit $evidence", $proven);
+        }
+    }
+
+    foreach (['templates/../composer.json' => 'pfad-aussen', 'files/x.html5' => 'pfad-files', 'templates/rsce_acli_simple_config.php' => 'endung'] as $input => $operation) {
+        [$exit, $json] = console(['agent:template:get', $input, $admin]);
+        $ok = 2 === $exit && 'invalid_input' === ($json['code'] ?? null) && !isset($json['content']);
+        row($T, '-', 'get-'.$operation, 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? "$input: Exit 2 invalid_input, kein Inhalt ausgegeben" : "Exit $exit ".json_encode($json));
+    }
+}
+
+if (null === $only || str_starts_with('templates', $only)) {
+    fwrite(STDERR, "$version Templates lesen\n");
+    templateMatrix();
 }

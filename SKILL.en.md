@@ -160,6 +160,16 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
 - *Blocked (exit 2):* `rsce_data` as text, `rsce_field_*` directly, type changes to, from or between `rsce_*`, types without a
   configuration file. Without the field permission `rsce_data` exit 3. Do not work around it with SQL.
 
+### Reading templates (`templates/`)
+- `template:list --operator=…` and `template:get <path> --operator=…` for admin operators only (exit 3 otherwise): templates are
+  executable code, even reading is an admin matter. Only `.html5` and `.html.twig` (exact, lower case) below `templates/` count;
+  other files (`*_config.php`, archives …) do not appear, paths with `..`, a symlink or outside → exit 2.
+- `list` shows per file path, type, `sha256`, size, `overridesCore` and `writable` (no for `templates/bundles/`, `be_*`, `backend/`)
+  and `writeSwitch` (the switch for writing is not set up yet: `enabled: false`). `get` returns the content, and in `core` the path
+  and origin of the core template it overrides (`--with-core` adds its content, for comparing).
+- **Writing templates does not exist yet**; it will come only with a switch in the system settings that an admin sets for a limited
+  time. Until then do not work around it with SQL, shell or `file:*`.
+
 ## Limits
 
 Blocked: `tl_user`, `tl_user_group` (read and write); not readable through the read commands: `tl_undo`, `tl_version`,

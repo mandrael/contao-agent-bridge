@@ -158,6 +158,16 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 - *Gesperrt (Exit 2):* `rsce_data` als Text, `rsce_field_*` direkt, Typwechsel auf, weg von oder zwischen `rsce_*`, Typen ohne
   Konfigurationsdatei. Ohne Feldrecht `rsce_data` Exit 3. Nicht per SQL ausweichen.
 
+### Templates lesen (`templates/`)
+- `template:list --operator=…` und `template:get <pfad> --operator=…` nur für Admin-Operatoren (Exit 3 sonst): Templates sind
+  ausführbarer Code, schon das Lesen ist eine Admin-Sache. Es zählen nur `.html5` und `.html.twig` (exakt, Kleinbuchstaben) unter
+  `templates/`; andere Dateien (`*_config.php`, Archive …) erscheinen nicht, Pfade mit `..`, Symlink oder außerhalb → Exit 2.
+- `list` zeigt je Datei Pfad, Typ, `sha256`, Größe, `overridesCore` und `writable` (nein bei `templates/bundles/`, `be_*`, `backend/`)
+  sowie `writeSwitch` (der Schalter fürs Schreiben ist noch nicht eingerichtet: `enabled: false`). `get` liefert den Inhalt, und in
+  `core` Pfad und Herkunft des überschriebenen Kern-Templates (`--with-core` dazu dessen Inhalt, zum Vergleichen).
+- **Templates schreiben gibt es noch nicht**; es kommt nur mit einem Schalter in den Systemeinstellungen, den ein Admin befristet
+  setzt. Bis dahin nicht per SQL, Shell oder `file:*` ausweichen.
+
 ## Grenzen
 
 Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,

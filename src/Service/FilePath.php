@@ -29,6 +29,14 @@ class FilePath
     }
 
     /**
+     * Dieselbe Prüfung für einen anderen Basisordner im Projekt (z. B. templates); files bleibt der Standard.
+     */
+    public function forBase(string $base): self
+    {
+        return new self($this->projectDir, $base);
+    }
+
+    /**
      * @return string geprüfter Pfad (ohne abschließenden Schrägstrich), z. B. files/ordner/bild.jpg
      */
     public function check(string $input): string
