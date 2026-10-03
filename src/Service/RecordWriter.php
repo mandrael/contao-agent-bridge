@@ -55,6 +55,7 @@ class RecordWriter
         private readonly RecordReader $reader,
         private readonly FileReader $files,
         private readonly NotificationUsages $notifications,
+        private readonly CustomElementData $customElements,
     ) {
     }
 
@@ -112,7 +113,13 @@ class RecordWriter
         $this->reader->assertTable($table);
         $this->assertWritable($table);
         // Vor INSERT und oncreate_callback (auch im Probelauf): kein verbrauchter AUTO_INCREMENT, keine Wirkung nach außen.
-        $this->assertNoCustomElementData($values, [], true);
+        // RSCE-Konfigurationen findet RSCE erst nach der Initialisierung (Template-Loader).
+        $this->framework->initialize();
+
+        if (null !== $type = $this->assertCustomElementWrite($values, [], true)) {
+            // RSCE liest den Typ ungetrimmt aus dem POST; so, wie Contao ihn speichern würde.
+            $values['type'] = $type;
+        }
         [$mode, $pid, $ptable, $parentId] = $this->resolvePosition($table, $position, $ptable);
 
         $query = array_filter(['act' => 'create', 'mode' => $mode, 'pid' => $pid], static fn ($value) => null !== $value);
@@ -419,13 +426,45 @@ class RecordWriter
      */
     private function edit(Request $request, string $table, int $id, array $values, array $before, string $operator, bool $dryRun, bool $forceSave): array
     {
-        $this->assertNoCustomElementData($values, $before, $forceSave);
+        // RSCE: Typprüfung, dependsOn auf Spalten und Basis des Zusammenführens aus der Zeile unter Sperre (in der
+        // Transaktion), nicht aus dem Lesen davor; sonst setzte ein mitgelesener alter Typ eine gleichzeitige Änderung zurück.
+        if (\array_key_exists('type', $values) || \array_key_exists('rsce_data', $values) || str_starts_with((string) ($before['type'] ?? ''), 'rsce_')) {
+            $before = $this->fetchRow($table, $id, true);
+        }
 
-        $request->request->replace(['FORM_SUBMIT' => $table] + $this->toPost($table, $values));
+        $type = $this->assertCustomElementWrite($values, $before, $forceSave);
+        $plain = array_diff_key($values, ['rsce_data' => true]);
+        $post = ['FORM_SUBMIT' => $table] + $this->toPost($table, $plain);
+        $plan = null;
+        $stored = null;
+
+        // RSCE: Stufe 1 postet die Struktur (FORM_FIELDS[] je Listeneintrag, rsce_data leer); im Konstruktor baut RSCE
+        // daraus die Felder. Stufe 2 setzt die Werte über toPost() mit der echten DCA (Datei, Datum, Mehrfachwerte).
+        if (null !== $type) {
+            // Ohne Feldrecht legt RSCE still keine Felder an (CustomElements.php:724); als Verweigerung melden.
+            if (!System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::USER_CAN_EDIT_FIELD_OF_TABLE, $table.'::rsce_data')) {
+                throw new AgentException('denied', \sprintf('The backend user may not edit %s.rsce_data (RockSolid Custom Elements data).', $table), ['rsce_data' => 'excluded']);
+            }
+
+            $stored = $before['rsce_data'] ?? null;
+            $plan = $this->customElements->plan($type, (array) ($values['rsce_data'] ?? []), $stored, $plain + $before);
+            $post += ['rsce_data' => '', 'FORM_FIELDS' => $plan['form_fields']];
+        }
+
+        $request->request->replace($post);
 
         // Im Konstruktor laufen onload_callbacks; auch sie gehören in die Transaktion und unter die Rechteprüfung.
         $dc = new DcAgent($table);
         $dc->requestedFields = array_keys($values);
+
+        if (null !== $plan) {
+            foreach ($plan['post'] as $name => $value) {
+                $request->request->set($name, $this->customElementPost($table, $name, $value, $plan['stored'][$name] ?? null));
+            }
+
+            $dc->requestedFields = [...array_keys($plain), ...array_keys($plan['post']), 'rsce_data'];
+        }
+
         $dc->dryRun = $dryRun;
         $dc->forceSave = $forceSave;
         $siblings = $this->fallbackSiblings($table, $before);
@@ -439,7 +478,9 @@ class RecordWriter
             $changed = array_values(array_diff(array_keys($dc->pendingValues), ['tstamp']));
 
             // Virtuelle Felder (5.7) zuerst aus der alten JSON-Spalte auflösen, dann die neuen Werte darüberlegen.
-            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true) + $this->sideEffects($siblings));
+            $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $dc->pendingValues['rsce_data'] ?? $stored)];
+
+            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true) + $dropped + $this->sideEffects($siblings));
         } catch (RedirectResponseException $e) {
             // Das Backend leitet nach erfolgreichem Speichern weiter. Eine Weiterleitung vor dem Abschluss
             // von submit() (z. B. aus einem save_callback) ist kein Erfolg.
@@ -450,8 +491,10 @@ class RecordWriter
             $after = $this->fetchRow($table, $id);
             $changed = $this->changedFields($table, $before, $after);
             $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed);
+            // Was RSCE nicht gespeichert hat, obwohl es einen Wert hatte (dependsOn, Altschlüssel ohne Konfiguration).
+            $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $after['rsce_data'] ?? null)];
 
-            return $this->result($table, $id, $changed, $after, $before, false) + $this->sideEffects($siblings);
+            return $this->result($table, $id, $changed, $after, $before, false) + $dropped + $this->sideEffects($siblings);
         }
 
         throw new AgentException('validation', 'The record was not saved.', $dc->fieldErrors ?: ['_record' => $this->messages()]);
@@ -460,20 +503,22 @@ class RecordWriter
 
 
     /**
-     * RockSolid Custom Elements: RSCE speichert rsce_data nur aus einzeln geposteten rsce_field_*; ein gesendetes
-     * rsce_data wird zu {} (Datenverlust), ein Typwechsel auf rsce_* legt ein leeres Gerüst an, einer weg von rsce_*
-     * oder zwischen Typen verwirft die Daten beim nächsten Speichern. Bis zum RSCE-Modul alles davon ablehnen, für jede
-     * Tabelle (tl_content, tl_module, tl_form_field). Andere Felder, visibility, move, undo und version:restore lassen
-     * rsce_data unberührt. Typerkennung über das Präfix wie RSCE selbst.
+     * RockSolid Custom Elements: RSCE speichert rsce_data nur aus einzeln geposteten rsce_field_*; ein gesendeter
+     * Text würde zu {} (Datenverlust), ein Typwechsel auf rsce_* legt ein leeres Gerüst an, einer weg von rsce_* oder
+     * zwischen Typen verwirft die Daten. Schreibbar ist rsce_data deshalb nur als Objekt (wie record:get es liefert) und
+     * nur für rsce_*-Typen mit Konfiguration; Typwechsel bleiben gesperrt, rsce_field_* direkt ebenso. Gilt für jede
+     * Tabelle (tl_content, tl_module, tl_form_field). Typerkennung über das Präfix wie RSCE selbst.
      *
      * @param array<string, mixed> $values
      * @param array<string, mixed> $before
+     *
+     * @return string|null RSCE-Typ, wenn rsce_data über das RSCE-Modul geschrieben wird (bei create immer), sonst null
      */
-    private function assertNoCustomElementData(array $values, array $before, bool $create): void
+    private function assertCustomElementWrite(array $values, array $before, bool $create): string|null
     {
         foreach (array_keys($values) as $field) {
-            if ('rsce_data' === $field || str_starts_with((string) $field, 'rsce_field_')) {
-                throw new AgentException('invalid_input', \sprintf('Field "%s" of RockSolid Custom Elements cannot be written by agents yet (it would be saved empty); edit it in the backend.', $field));
+            if (str_starts_with((string) $field, 'rsce_field_')) {
+                throw new AgentException('invalid_input', \sprintf('Field "%s" of RockSolid Custom Elements cannot be written directly; send rsce_data as an object, as record:get returns it.', $field));
             }
         }
 
@@ -482,15 +527,112 @@ class RecordWriter
         if (!\array_key_exists('type', $values)) {
             $new = $old;
         } elseif (null === $values['type'] || \is_scalar($values['type'])) {
-            // Wie es gespeichert würde: null wird '' (scalarToPost), das Widget trimmt (" rsce_x" → "rsce_x").
-            $new = trim((string) self::scalarToPost($values['type']));
+            // Wie es gespeichert würde: null wird '' (scalarToPost), toPost() löst Entitäten wie der Browser auf, das Widget
+            // trimmt (" rsce_x" → "rsce_x").
+            $new = trim((string) self::browserValue(self::scalarToPost($values['type'])));
         } else {
             throw new AgentException('invalid_input', 'Field "type" expects a single value.');
         }
 
-        if (($create && str_starts_with($new, 'rsce_')) || ($new !== $old && (str_starts_with($new, 'rsce_') || str_starts_with($old, 'rsce_')))) {
-            throw new AgentException('invalid_input', \sprintf('Creating RockSolid Custom Elements or changing the type to or from one (%s → %s) is not supported for agents yet; use the backend.', '' === $old || $create ? '-' : $old, $new));
+        if (!$create && $new !== $old && (str_starts_with($new, 'rsce_') || str_starts_with($old, 'rsce_'))) {
+            throw new AgentException('invalid_input', \sprintf('Changing the type to or from RockSolid Custom Elements types (%s → %s) is not supported for agents; create a new element instead.', '' === $old ? '-' : $old, $new));
         }
+
+        $type = $create ? $new : $old;
+        $given = \array_key_exists('rsce_data', $values);
+
+        if (!str_starts_with($type, 'rsce_')) {
+            if ($given) {
+                throw new AgentException('invalid_input', 'Field "rsce_data" of RockSolid Custom Elements only applies to rsce_* types.');
+            }
+
+            return null;
+        }
+
+        if (!$given && !$create) {
+            return null; // Andere Felder: rsce_data wird nicht gepostet und bleibt unverändert.
+        }
+
+        if ($given && !\is_array($values['rsce_data'])) {
+            throw new AgentException('invalid_input', 'Field "rsce_data" of RockSolid Custom Elements takes an object (as record:get returns it), not a JSON string; a string would be saved empty.');
+        }
+
+        if (null === $this->customElements->config($type)) {
+            throw new AgentException('invalid_input', \sprintf('Type "%s" has no RockSolid Custom Elements configuration (rsce_*_config.php); its data cannot be written by agents, use the backend.', $type));
+        }
+
+        return $type;
+    }
+
+    /**
+     * POST-Wert eines RSCE-Feldes über toPost() mit der von RSCE gebauten DCA. Dateien auch als gelesenes Objekt
+     * {uuid, path}; neu zugewiesene über fileTreeValue() mit Filemount-Prüfung, nur der unveränderte Wert desselben
+     * Feldpfads ungeprüft (wie im Backend, auch eine nicht mehr vorhandene Datei).
+     */
+    private function customElementPost(string $table, string $name, mixed $value, mixed $stored): mixed
+    {
+        $config = $GLOBALS['TL_DCA'][$table]['fields'][$name] ?? null;
+
+        if (null === $config) {
+            throw new AgentException('invalid_input', \sprintf('RockSolid Custom Elements did not create field "%s".', $name));
+        }
+
+        if ('fileTree' === ($config['inputType'] ?? null)) {
+            $value = self::fileReference($value);
+            $multiple = (bool) ($config['eval']['multiple'] ?? false);
+
+            // Unverändert: gleiche Form (einzeln Text, mehrfach Liste) und gleicher Wert wie gespeichert an diesem Pfad.
+            if ($value === self::fileReference($stored) && ($multiple ? \is_array($value) && array_is_list($value) : \is_string($value)) && '' !== $value && [] !== $value) {
+                return \is_array($value) ? implode(',', $value) : $value;
+            }
+        }
+
+        return $this->toPost($table, [$name => $value], true)[$name];
+    }
+
+    /**
+     * Wie DataContainer::row() (core:contao/classes/DataContainer.php:481-487): Tabelle global, Feld kann abwählen.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function usesRawRequestData(string $table, array $config): bool
+    {
+        $field = $config['eval']['useRawRequestData'] ?? null;
+
+        return true === $field || (true === ($GLOBALS['TL_DCA'][$table]['config']['useRawRequestData'] ?? null) && false !== $field);
+    }
+
+    /**
+     * Was der Browser für einen gespeicherten Wert zurückschickt: Widget::specialcharsValue() (core:contao/library/Contao/
+     * Widget.php:1561, in 5.3 und 5.7 gleich, von Text-, Textarea-, Auswahl-, Radio-, Checkbox-, InputUnit-, Trbl- und
+     * Wizard-Widgets benutzt) kodiert alles doppelt außer den neun &#NN; des Eingabefilters; der Browser dekodiert einmal.
+     */
+    private static function browserValue(mixed $value): mixed
+    {
+        if (\is_array($value)) {
+            return array_map(self::browserValue(...), $value);
+        }
+
+        if (!\is_string($value)) {
+            return $value;
+        }
+
+        $html = str_replace(
+            ['&amp;#35;', '&amp;#60;', '&amp;#62;', '&amp;#40;', '&amp;#41;', '&amp;#92;', '&amp;#61;', '&amp;#34;', '&amp;#39;'],
+            ['&#35;', '&#60;', '&#62;', '&#40;', '&#41;', '&#92;', '&#61;', '&#34;', '&#39;'],
+            StringUtil::specialchars($value, false, true),
+        );
+
+        return html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    private static function fileReference(mixed $value): mixed
+    {
+        if (\is_array($value) && \array_key_exists('uuid', $value)) {
+            return ($value['uuid'] ?? '') ?: ($value['path'] ?? '');
+        }
+
+        return \is_array($value) && array_is_list($value) ? array_map(self::fileReference(...), $value) : $value;
     }
 
     /**
@@ -786,7 +928,7 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    private function toPost(string $table, array $values): array
+    private function toPost(string $table, array $values, bool $checkFileMounts = false): array
     {
         $post = [];
 
@@ -801,6 +943,14 @@ class RecordWriter
                 throw new AgentException('denied', \sprintf('Field "%s.%s" cannot be written by update.', $table, $field), [$field => 'blocked']);
             }
 
+            // Wie der Browser: Contao kodiert beim Speichern " ' < > # ( ) = \ als &#NN; (Input::encodeInput, nicht
+            // idempotent: aus &#34; würde &&#35;34;). Das Formular gibt den Wert so aus, dass der Browser genau diese
+            // Entitäten auflöst und alle anderen (&amp; &copy; …) wörtlich zurückschickt; dasselbe hier. Felder mit
+            // useRawRequestData liest Contao ungefiltert aus dem Request: dort nie auflösen (sonst würde &lt;script&gt; zu Markup).
+            if (!self::usesRawRequestData($table, $config)) {
+                $value = self::browserValue($value);
+            }
+
             $rgxp = $config['eval']['rgxp'] ?? null;
 
             // Datumsfelder: Zeitstempel in das konfigurierte Eingabeformat umwandeln, Zeichenketten unverändert lassen.
@@ -810,7 +960,7 @@ class RecordWriter
 
             // Dateiauswahl: UUID oder Pfad files/…; unbekannte Dateien lehnt die Bridge ab, bevor Contao speichert.
             if ('fileTree' === ($config['inputType'] ?? null)) {
-                $value = $this->files->fileTreeValue((string) $field, $value, (bool) ($config['eval']['multiple'] ?? false));
+                $value = $this->files->fileTreeValue((string) $field, $value, (bool) ($config['eval']['multiple'] ?? false), $checkFileMounts);
             }
 
             if (\is_array($value) && (\in_array($config['inputType'] ?? null, self::LIST_AS_STRING_WIDGETS, true) || isset($config['eval']['fieldType']))) {
@@ -876,7 +1026,7 @@ class RecordWriter
         // Verborgene Felder (Passwort-Hash, 2FA) nur als Name in changed, nie als Wert (z. B. nach version:restore).
         foreach ($changed as $field) {
             if (!$this->reader->isHidden($table, $field)) {
-                $values[$field] = $this->reader->decodeField($table, $field, $expanded[$field] ?? null);
+                $values[$field] = $this->reader->decodeField($table, $field, $expanded[$field] ?? null, $expanded);
             }
         }
 

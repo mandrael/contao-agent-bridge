@@ -121,10 +121,10 @@ class FileReader
 
     /**
      * UUID-Text einer Datei für ein fileTree-Feld von record:create/update: UUID oder Pfad, beides muss in tl_files
-     * stehen (Contaos Widget speichert unbekannte UUIDs still und macht aus ungültigem Text Müll). Keine Filemount-Prüfung,
-     * wie im Backend.
+     * stehen (Contaos Widget speichert unbekannte UUIDs still und macht aus ungültigem Text Müll). Filemounts nur mit
+     * $checkMounts (RSCE-Felder; Kernfelder wie im Backend ohne, der FileTree-Validator prüft keine Mounts).
      */
-    public function fileTreeValue(string $field, mixed $value, bool $multiple): mixed
+    public function fileTreeValue(string $field, mixed $value, bool $multiple, bool $checkMounts = false): mixed
     {
         if (null === $value || '' === $value || [] === $value) {
             return $value;
@@ -158,6 +158,10 @@ class FileReader
                 $uuids[] = StringUtil::binToUuid($row['uuid']);
             } catch (AgentException $e) {
                 throw new AgentException('invalid_input', \sprintf('Field "%s": %s', $field, $e->getMessage()), [$field => 'unknown file or invalid UUID or path']);
+            }
+
+            if ($checkMounts) {
+                $this->access->assertMounted($row['path']);
             }
         }
 

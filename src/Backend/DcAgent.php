@@ -177,6 +177,12 @@ class DcAgent extends DC_Table
         $missing = [];
 
         foreach (array_diff(array_unique($this->paletteFields), $this->requestedFields) as $field) {
+            // RSCE-Felder: Platzhalter (__rsce_dummy__), verborgene (dependsOn) und Einträge bis minItems postet das Backend
+            // nicht; jedes sichtbare Feld postet RecordWriter selbst (leer als ''), dort prüft das Widget die Pflicht.
+            if (str_starts_with($field, 'rsce_field_')) {
+                continue;
+            }
+
             $config = $GLOBALS['TL_DCA'][$this->strTable]['fields'][$field] ?? [];
 
             if (($config['eval']['mandatory'] ?? false) && self::isEmpty($this->arrSubmit[$field] ?? $current[$field] ?? null, $config)) {

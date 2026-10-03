@@ -138,11 +138,20 @@ possible (they arise through the frontend form).
   `nc:check` checks texts and tokens; a test with a real mail is for the human.
 
 ### RockSolid Custom Elements (types `rsce_*`)
-- *Reading yes, writing blocked:* `record:get` shows `rsce_data` as JSON text. `rsce_data`, `rsce_field_*`, a type change to,
-  from or between `rsce_*` and creating an `rsce_*` type end with exit 2. The human edits the content of such elements in the
-  backend; do not work around it with SQL.
-- *Allowed:* other palette fields (e.g. `cssID`, `invisible`, module `name`), `record:visibility`, `record:move`,
-  `record:delete` with `agent:undo`, `agent:version:restore`; `rsce_data` stays unchanged.
+- *Reading:* `record:get` shows `rsce_data` as an object with every field of the configuration (`null` without a value), lists
+  as arrays, files as `{"uuid":…,"path":…}`, multiple values and image size as arrays, checkboxes as `true`/`false`. Texts appear
+  as Contao stores them (`"` as `&#34;`, insert tags in URL fields with `|urlattr`); sending them back unchanged is safe.
+- *Change one field:* send only the keys that change: `{"rsce_data":{"buttonLabel":"New"}}`. The bridge merges them with the
+  stored data; all other fields stay byte-identical. Files as path, UUID or the object that was read; new ones only from your own file mount (otherwise exit 3).
+- *Lists only as a whole:* a list replaces the stored one completely. First `record:get`, then send the whole list with the change;
+  every entry needs **all** fields (otherwise exit 2 with a path like `boxes[1].image`), unknown keys → exit 2, more entries than
+  `maxItems` → exit 2 (also for existing lists: shorten them yourself).
+- *`--dry-run` first:* the response lists in `dropped` every path that had a value and would not be saved (field behind an unmet
+  `dependsOn`, key the configuration no longer knows). If something unexpected is there: do not save.
+- *Create and copy:* `record:create` with `type` and `rsce_data` (missing fields get the configuration's default);
+  copy: `record:get --palette` → `record:create`.
+- *Blocked (exit 2):* `rsce_data` as text, `rsce_field_*` directly, type changes to, from or between `rsce_*`, types without a
+  configuration file. Without the field permission `rsce_data` exit 3. Do not work around it with SQL.
 
 ## Limits
 

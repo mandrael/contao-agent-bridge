@@ -9,7 +9,7 @@ callbacks. Every response is JSON.
 **Status: before the first release.** Reading, exploring, updating, creating, moving, deleting with undo and
 versions, files (find, usages, folders, upload, metadata, move, delete) as well as task commands are done and tested against
 the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Registrations (`inspiredminds/contao-event-registration`), the Notification Center (tables, `nc:show`, `nc:check`, delete protection)
-and the RSCE write lock are covered by the matrix. Next: writing RSCE data, themes and templates, further modules and MCP access as a separate package.
+and the RSCE write lock are covered by the matrix; RSCE data is readable and writable (R1, integration tests). Next: RSCE exploration (`describe`), themes and templates, further modules and MCP access as a separate package.
 Private repository (`mandrael/contao-agent-bridge`); no publication and no Packagist registration
 without explicit instruction.
 
@@ -111,11 +111,15 @@ notification in use (exit 4 with its users); `--force` only after `agent:nc:show
 languages. `fallback: true` on a language takes the fallback from the previous fallback language without a version; the
 response names it in `side_effects`. There is no send or preview command.
 
-RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements`): elements and modules of type `rsce_*` are readable
-(`record:get` returns `rsce_data` as JSON text), but their RSCE data is **not writable yet**. `rsce_data` or `rsce_field_*` in the
-payload, a type change to, from or between `rsce_*` and creating an `rsce_*` type end with exit 2 in every table (RSCE would
-save the data empty). Other palette fields, visibility, moving, deleting with `agent:undo` and `agent:version:restore` leave
-`rsce_data` unchanged; `version:restore` also brings lost data back from a version.
+RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements` 2.5): `record:get` returns `rsce_data` of elements and
+modules of type `rsce_*` as an object (every field of the configuration, lists as arrays, files with UUID and path).
+`record:update` and `record:create` accept this object: single fields are merged with the stored data, lists are replaced as a
+whole (every entry complete, otherwise exit 2), `maxItems` and unknown keys → exit 2. RSCE does not save fields behind an unmet
+`dependsOn`; the response lists them (also with `--dry-run`) under `dropped`. Still blocked: `rsce_data` as text, `rsce_field_*`
+directly, type changes to, from or between `rsce_*` and types without a configuration file (exit 2). Other fields, visibility,
+moving, deleting with `agent:undo` and `agent:version:restore` leave `rsce_data` unchanged.
+
+Example: `echo '{"rsce_data":{"buttonLabel":"Book now"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude --dry-run`
 
 Example: `echo '{"headline":{"value":"New","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
 

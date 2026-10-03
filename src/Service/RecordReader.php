@@ -28,7 +28,7 @@ class RecordReader
     private const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link'];
 
     // Widgets, die ihren Wert als serialisiertes Array speichern.
-    private const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard', 'rowWizard'];
+    public const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard', 'rowWizard'];
 
     private const STRUCTURE_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 
@@ -43,6 +43,7 @@ class RecordReader
     public function __construct(
         private readonly ContaoFramework $framework,
         private readonly Connection $connection,
+        private readonly CustomElementData $customElements,
     ) {
     }
 
@@ -104,8 +105,11 @@ class RecordReader
             $params[] = $isUuid ? str_replace('-', '', strtolower($value)) : $value;
         }
 
+        // rsce_data dekodiert nur mit dem Typ der Zeile: intern mitlesen, nicht ausgeben.
+        $extra = \in_array('rsce_data', $fields, true) && !\in_array('type', $fields, true) && \in_array('type', $columns, true) ? ['type'] : [];
+
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT '.implode(', ', array_map($quote, $fields)).' FROM '.$quote($table)
+            'SELECT '.implode(', ', array_map($quote, [...$fields, ...$extra])).' FROM '.$quote($table)
             .([] === $conditions ? '' : ' WHERE '.implode(' AND ', $conditions))
             .' ORDER BY '.implode(', ', array_map($quote, $order)).' LIMIT '.($limit + 1),
             $params,
@@ -115,7 +119,7 @@ class RecordReader
             'table' => $table,
             'count' => min(\count($rows), $limit),
             'more' => \count($rows) > $limit,
-            'rows' => array_map(fn (array $row): object => (object) $this->decodeRow($table, $row), \array_slice($rows, 0, $limit)),
+            'rows' => array_map(fn (array $row): object => (object) array_diff_key($this->decodeRow($table, $row), array_flip($extra)), \array_slice($rows, 0, $limit)),
         ];
     }
 
@@ -233,7 +237,7 @@ class RecordReader
 
         foreach ($this->expandVirtual($table, $row) as $field => $value) {
             if (!$this->isHidden($table, (string) $field)) {
-                $decoded[$field] = $this->decodeField($table, (string) $field, $value);
+                $decoded[$field] = $this->decodeField($table, (string) $field, $value, $row);
             }
         }
 
@@ -242,15 +246,30 @@ class RecordReader
 
     /**
      * Gespeicherten Wert für JSON lesbar machen. Serialisierte Arrays nur bei Feldern, die laut DCA Arrays speichern
-     * (ein Textfeld mit serialisiertem Inhalt bleibt Text).
+     * (ein Textfeld mit serialisiertem Inhalt bleibt Text). rsce_data eines rsce_*-Typs mit Konfiguration als Objekt.
+     *
+     * @param array<string, mixed> $row Datensatz (für den Typ bei rsce_data)
      */
-    public function decodeField(string $table, string $field, mixed $value): mixed
+    public function decodeField(string $table, string $field, mixed $value, array $row = []): mixed
     {
         if ('tl_event_registration' === $table && 'form_data' === $field && \is_string($value)) {
             $value = $this->redactFormData($value);
         }
 
-        $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [];
+        if ('rsce_data' === $field) {
+            return $this->customElements->decode((string) ($row['type'] ?? ''), $value);
+        }
+
+        return self::decodeValue($GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [], $value);
+    }
+
+    /**
+     * Wert nach Feldkonfiguration (DCA oder RSCE-Konfiguration).
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function decodeValue(array $config, mixed $value): mixed
+    {
         $eval = $config['eval'] ?? [];
         $inputType = $config['inputType'] ?? null;
         $multiple = (bool) ($eval['multiple'] ?? false);

@@ -163,6 +163,113 @@ class RecordUpdateTest extends IntegrationTestCase
     }
 
     /**
+     * Rundlauf record:get → record:update ohne Änderung ist byte-gleich, auch mit " ' < & # ( ) = in Textfeldern: Contao
+     * speichert sie als Entitäten (&#34; …), und erneutes Posten darf sie nicht noch einmal kodieren (&&#35;34;).
+     */
+    public function testGetUpdateRoundTripKeepsEntities(): void
+    {
+        $text = 'R "d" \'s\' <b> & #1 (x)=y '.$this->marker;
+        $page = (int) $this->sqlValue("SELECT id FROM tl_page WHERE type = 'regular' ORDER BY id LIMIT 1");
+        $news = (int) $this->sqlValue('SELECT id FROM tl_news ORDER BY id LIMIT 1');
+        $cases = [
+            ['tl_content', $this->id, ['headline' => ['unit' => 'h2', 'value' => $text], 'cssID' => ['id-'.$this->marker, 'k & "q" <x>']]],
+            ['tl_page', $page, ['title' => $text]],
+            ['tl_news', $news, ['headline' => $text]],
+        ];
+
+        foreach ($cases as [$table, $id, $values]) {
+            $columns = implode(', ', array_map(static fn (string $field): string => "HEX($field)", array_keys($values)));
+            $original = $this->sql("SELECT $columns FROM $table WHERE id = $id")[0];
+
+            try {
+                [$exit, $json] = $this->console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], $values);
+                $this->assertSame(0, $exit, json_encode($json));
+                $stored = $this->sql("SELECT $columns FROM $table WHERE id = $id")[0];
+                $this->assertStringContainsString(strtoupper(bin2hex('&#34;')), implode('', $stored), $table.': Contao stores entities');
+
+                [, $json] = $this->console(['agent:record:get', $table, (string) $id]);
+                $payload = array_intersect_key($json['record'], $values);
+                [$exit, $json] = $this->console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], $payload);
+                $this->assertSame([0, []], [$exit, $json['changed'] ?? null], $table.' '.json_encode($json));
+                $this->assertSame($stored, $this->sql("SELECT $columns FROM $table WHERE id = $id")[0], $table.': round trip must be byte-identical');
+            } finally {
+                $set = implode(', ', array_map(static fn (string $field, string $hex): string => "$field = ".('' === $hex ? "''" : "UNHEX('$hex')"), array_keys($values), $original));
+                $this->sql("UPDATE $table SET $set WHERE id = $id");
+            }
+        }
+    }
+
+    /**
+     * Orakel Backend: gespeicherte Werte mit wörtlichen Entitäten (&amp; &copy; &nbsp; &lt;b&gt; &#34;) und rohen Zeichen;
+     * Speichern im echten Backend ohne Änderung (be.py, Formular wie der Browser) und record:get → update ergeben dieselben
+     * Bytes, ein zweiter Rundlauf ändert nichts. Braucht den Backend-Testbenutzer (.acli-rsce-user), sonst übersprungen.
+     */
+    public function testNullRoundTripMatchesTheBackend(): void
+    {
+        $dir = (string) getenv('ACLI_DDEV');
+
+        if (!is_file($dir.'/.acli-rsce-user')) {
+            $this->markTestSkipped('No backend test user (.acli-rsce-user) in this instance.');
+        }
+
+        $text = 'A &amp; B &copy; C&nbsp;D &lt;b&gt; &#34;q&#34; &#39;s&#39; roh & "x" \'y\' <z> #1 (p)=v '.$this->marker;
+        $page = (int) $this->sqlValue("SELECT id FROM tl_page WHERE type = 'regular' ORDER BY id LIMIT 1");
+        $news = (int) $this->sqlValue('SELECT id FROM tl_news ORDER BY id LIMIT 1');
+        $cases = [
+            ['tl_content', $this->id, 'do=article&table=tl_content', ['headline' => serialize(['unit' => 'h2', 'value' => $text]), 'cssID' => serialize([$text, 'c']), 'text' => '<p>'.$text.'</p>']],
+            ['tl_page', $page, 'do=page', ['title' => $text]],
+            ['tl_news', $news, 'do=news&table=tl_news', ['headline' => $text]],
+        ];
+
+        foreach ($cases as [$table, $id, $query, $values]) {
+            $columns = implode(', ', array_map(static fn (string $field): string => "HEX($field)", array_keys($values)));
+            $original = $this->sql("SELECT $columns FROM $table WHERE id = $id")[0];
+            $seed = fn () => $this->sql("UPDATE $table SET ".implode(', ', array_map(static fn (string $field, string $value): string => "$field = UNHEX('".bin2hex($value)."')", array_keys($values), $values))." WHERE id = $id");
+
+            try {
+                $seed();
+                $out = $this->exec(['python3', __DIR__.'/../live/rsce-backend/be.py', $dir, 'edit'], json_encode(['path' => "/contao?$query&act=edit&id=$id", 'values' => (object) []], JSON_THROW_ON_ERROR), $exit);
+                $this->assertSame(0, $exit, $table.' be.py: '.$out);
+                $backend = $this->sql("SELECT $columns FROM $table WHERE id = $id")[0];
+
+                $seed();
+
+                for ($round = 1; $round <= 2; ++$round) {
+                    [, $json] = $this->console(['agent:record:get', $table, (string) $id]);
+                    [$exit, $json] = $this->console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], array_intersect_key($json['record'], $values));
+                    $this->assertSame(0, $exit, $table.' '.json_encode($json));
+                    $this->assertSame($backend, $this->sql("SELECT $columns FROM $table WHERE id = $id")[0], "$table round $round: bytes must match the backend");
+                }
+            } finally {
+                $set = implode(', ', array_map(static fn (string $field, string $hex): string => "$field = ".('' === $hex ? "''" : "UNHEX('$hex')"), array_keys($values), $original));
+                $this->sql("UPDATE $table SET $set WHERE id = $id");
+            }
+        }
+    }
+
+    /**
+     * Felder mit useRawRequestData (tl_content.html) liest Contao ungefiltert: die Bridge löst dort nichts auf, aus
+     * &lt;script&gt; wird kein Markup (numerische Entitäten löst Contao bei diesem Feld selbst auf, das bleibt außen vor).
+     */
+    public function testRawRequestFieldsAreNotDecoded(): void
+    {
+        $id = (int) $this->sqlValue("SELECT id FROM tl_content WHERE type = 'html' AND ptable = 'tl_article' ORDER BY id LIMIT 1");
+        $this->assertGreaterThan(0, $id);
+        $original = (string) $this->sqlValue("SELECT HEX(html) FROM tl_content WHERE id = $id");
+        $html = '<p>&lt;script&gt;x&lt;/script&gt; &amp; &copy;</p>';
+
+        try {
+            $this->sql("UPDATE tl_content SET html = UNHEX('".bin2hex($html)."') WHERE id = $id");
+            [, $json] = $this->console(['agent:record:get', 'tl_content', (string) $id]);
+            [$exit, $json] = $this->console(['agent:record:update', 'tl_content', (string) $id, '--operator=it-admin'], ['html' => $json['record']['html']]);
+            $this->assertSame([0, []], [$exit, $json['changed'] ?? null], json_encode($json));
+            $this->assertSame($html, hex2bin((string) $this->sqlValue("SELECT HEX(html) FROM tl_content WHERE id = $id")));
+        } finally {
+            $this->sql("UPDATE tl_content SET html = ".('' === $original ? "''" : "UNHEX('$original')")." WHERE id = $id");
+        }
+    }
+
+    /**
      * @return array{int, int, int} tstamp, neueste Versionsnummer, höchste tl_log-ID
      */
     private function state(): array

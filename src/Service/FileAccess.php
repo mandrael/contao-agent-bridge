@@ -59,8 +59,24 @@ class FileAccess
             return;
         }
 
-        // Zusätzlich zum Voter (vergleicht ohne Beachtung der Groß-/Kleinschreibung): Pfad ist ein Mount oder liegt darunter.
+        $this->assertMounted($path);
+    }
+
+    /**
+     * Filemount des Benutzers im aktuellen Backend-Kontext (ohne enter(), z. B. beim Schreiben eines Datensatzes);
+     * Admin darf alles.
+     *
+     * @param string $path bereits durch FilePath geprüft
+     */
+    public function assertMounted(string $path): void
+    {
         $user = $this->security->getUser();
+
+        if ($user instanceof BackendUser && $user->isAdmin) {
+            return;
+        }
+
+        // Zusätzlich zum Voter (vergleicht ohne Beachtung der Groß-/Kleinschreibung): Pfad ist ein Mount oder liegt darunter.
         $mounts = $user instanceof BackendUser ? (array) $user->filemounts : [];
         $inside = array_filter($mounts, static fn ($mount): bool => \is_string($mount) && ($path === $mount || str_starts_with($path, $mount.'/')));
 

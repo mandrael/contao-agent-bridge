@@ -7,6 +7,19 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- R1 RockSolid Custom Elements, Lesen und Schreiben: `record:get` (auch `--palette` und `record:list`) gibt `rsce_data` eines
+  `rsce_*`-Typs mit Konfiguration als Objekt aus (alle Felder der Konfiguration, ohne Wert `null`; Listen als Arrays, Dateien als
+  `{uuid, path}`, Mehrfachwerte und Bildgröße als Arrays, Checkbox bool; Altschlüssel roh). `record:update` und `record:create`
+  nehmen dieses Objekt: Zusammenführen Schlüssel für Schlüssel mit dem Stand unter `FOR UPDATE`, Listen ganz ersetzen (jeder Eintrag
+  vollständig, sonst Exit 2 mit Pfad), unbekannte Schlüssel und Listen über `maxItems` (auch 0) → Exit 2, `minItems` ungeprüft
+  wie in RSCE. Neu zugewiesene Dateien nur aus den Filemounts des Benutzers (Exit 3), unveränderte Dateien desselben
+  Feldpfads ungeprüft; Typ, Basis und `dependsOn`-Spalten aus der Zeile unter `FOR UPDATE`; `dependsOn` an Gruppen → Exit 2.
+  `dependsOn` wie das Backend-JavaScript (einziger Nachbau, `CustomElementData`); was nicht gespeichert wird bzw. würde, steht
+  in `dropped`, auch mit `--dry-run`. Zweistufig ohne Nachbau der Feldarten: erst Struktur (`FORM_FIELDS[]`), dann Werte über
+  `toPost()` mit der von RSCE gebauten DCA; das Ergebnis ist byte-gleich zur Backend-Speicherung. Ohne Feldrecht `rsce_data` Exit 3. Integrationstests auf 5.3 und 5.7
+  gegen die Backend-Referenz, dazu ein TAO-Rundlauf (übersprungen ohne `templates/tao`) und ein Unit-Test für `dependsOn`.
+  Testinstanzen mit Begleitpaketen (icon-picker 2.1.3, columns 2.1.3, frontend-helper 2.3.4).
+
 - N2 Abdeckung Notification Center und RSCE (Testwerkzeug und Doku, kein Bundle-Code): Die Matrix (`tests/live/run.sh`,
   `docs/abdeckung.tsv`) führt `tl_nc_gateway` als `gesperrt` (Exit 3, Tabellen und AUTO_INCREMENT unverändert) statt im
   Lebenszyklus, `agent:nc:show`/`nc:check` (Admin ok; Redakteur und Benutzer ohne Modul `nc_notifications` `verweigert`;
@@ -145,11 +158,21 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   führt `dcaWizard`-Felder ohne Wert als `grenze` (`create-dcawizard`).
 
 ### Geändert
+- R0-Sperre gelockert: Anlegen eines `rsce_*`-Typs und `rsce_data` als Objekt sind für Typen mit Konfiguration erlaubt;
+  gesperrt bleiben `rsce_data` als Text, `rsce_field_*`, Typwechsel bei `update` und Typen ohne Konfiguration
+  (`RecordWriter::assertCustomElementWrite()`, vorher `assertNoCustomElementData()`).
 - Name vor der ersten Version festgelegt: Paket `mandrael/contao-agent-bridge` („Agent Bridge for Contao“), Namespace
   `Mandrael\ContaoAgentBridgeBundle`, Befehle `agent:*` (vorher `contao:agent:*`), Parameter `agent_bridge.operators`,
   Browserkennung im Protokoll `contao-agent-bridge/<etikett>`.
 
 ### Behoben
+- Rundlauf `record:get` → `record:update`/`create` verfälschte Nicht-HTML-Textfelder in allen Tabellen: Contao speichert
+  `"`, `'`, `<`, `>`, `#`, `(`, `)`, `=`, `\` als Entitäten, und erneutes Posten kodierte sie noch einmal (`&#34;` → `&&#35;34;`,
+  z. B. `tl_content.headline`/`cssID`, `tl_page.title`, `tl_news.headline`). `toPost()` bildet jetzt nach, was der Browser
+  für den gespeicherten Wert zurückschickt (`Widget::specialcharsValue()`, dann einmal dekodieren): nur diese neun `&#NN;`
+  werden aufgelöst, `&amp;`, `&copy;`, `&nbsp;`, `&lt;b&gt;` bleiben wörtlich; Felder mit `useRawRequestData` (z. B.
+  `tl_content.html`) unverändert. Ein Null-Rundlauf ergibt dieselben Bytes wie Speichern im Backend ohne Änderung
+  (Integrationstest gegen `be.py`). Grenze: wörtlich `&#34;` (und die anderen acht) speichern geht nicht.
 - Picker-Widgets von Erweiterungen mit `eval.fieldType` (z. B. `nodePicker` aus `terminal42/contao-node`) nehmen eine
   JSON-Liste (vorher Exit 1, TypeError im Widget); `describe` nennt dafür „list of IDs“.
 - Schreibbefehle laden wie das Backend die Sprachdatei der Tabelle vor der DCA (in Contao 5.3 fehlten sonst Labels:
