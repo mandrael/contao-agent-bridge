@@ -6,6 +6,7 @@ namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
 use Mandrael\ContaoAgentBridgeBundle\AgentException;
 use Mandrael\ContaoAgentBridgeBundle\Service\HttpRequestCounter;
+use Mandrael\ContaoAgentBridgeBundle\Service\LogReader;
 use Mandrael\ContaoAgentBridgeBundle\Service\MailCounter;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -149,18 +150,20 @@ abstract class AbstractAgentCommand extends Command
 
             return Command::SUCCESS;
         } catch (AgentException $e) {
-            $output->writeln(self::json(['status' => 'error', 'code' => $e->errorCode, 'error' => $e->getMessage(), 'fields' => (object) $e->fields] + $mails()), OutputInterface::OUTPUT_RAW);
+            // Datenbankmeldungen über Unique-Verletzungen nennen den Wert (auch über Contao-Meldungen weitergereicht).
+            $fields = array_map(LogReader::withoutDuplicateValue(...), $e->fields);
+            $output->writeln(self::json(['status' => 'error', 'code' => $e->errorCode, 'error' => LogReader::withoutDuplicateValue($e->getMessage()), 'fields' => (object) $fields] + $mails()), OutputInterface::OUTPUT_RAW);
 
             return $e->exitCode();
         } catch (\Throwable $e) {
             // Probelauf, der eine Netzanfrage brauchte (z. B. ein Callback ruft einen Dienst): Befund statt interner Fehler.
             if (null !== $this->http && $this->http->isRefusal($e)) {
-                $output->writeln(self::json(['status' => 'error', 'code' => 'dry_run_network', 'error' => 'The dry run stopped at a network request, which a dry run never sends; the real write would send it (see http_blocked). '.$e->getMessage(), 'fields' => (object) []] + $mails()), OutputInterface::OUTPUT_RAW);
+                $output->writeln(self::json(['status' => 'error', 'code' => 'dry_run_network', 'error' => 'The dry run stopped at a network request, which a dry run never sends; the real write would send it (see http_blocked). '.LogReader::withoutDuplicateValue($e->getMessage()), 'fields' => (object) []] + $mails()), OutputInterface::OUTPUT_RAW);
 
                 return 2;
             }
 
-            $output->writeln(self::json(['status' => 'error', 'code' => 'internal', 'error' => $e::class.': '.$e->getMessage(), 'fields' => (object) []] + $mails()), OutputInterface::OUTPUT_RAW);
+            $output->writeln(self::json(['status' => 'error', 'code' => 'internal', 'error' => $e::class.': '.LogReader::withoutDuplicateValue($e->getMessage()), 'fields' => (object) []] + $mails()), OutputInterface::OUTPUT_RAW);
 
             return Command::FAILURE;
         }

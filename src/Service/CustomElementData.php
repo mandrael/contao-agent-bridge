@@ -40,7 +40,8 @@ class CustomElementData
     /**
      * rsce_data für record:get: Objekt mit allen Schlüsseln der Konfiguration (fehlende als null) und allen gespeicherten
      * (auch denen, die die Konfiguration nicht mehr kennt). Listen als Arrays, Dateien als {uuid, path}, serialisierte
-     * Werte als Arrays, einfache Checkboxen als bool. Ohne Konfiguration oder ohne JSON: unverändert.
+     * Werte als Arrays, einfache Checkboxen als bool. Ohne Konfiguration oder ohne JSON: unverändert. Werte unter
+     * Schlüsseln auf „token“ (auch in Listen und Altschlüsseln) als [redacted].
      */
     public function decode(string $type, mixed $raw): mixed
     {
@@ -51,7 +52,7 @@ class CustomElementData
             return $raw;
         }
 
-        return $this->objects($config['fields'], $this->decodeFields($config['fields'], $data));
+        return $this->objects($config['fields'], RecordReader::redactSecretKeys($this->decodeFields($config['fields'], $data)));
     }
 
     /**
@@ -62,7 +63,54 @@ class CustomElementData
     {
         $fields = $this->config($type)['fields'] ?? null;
 
-        return null === $fields ? null : $this->objects($fields, $this->decodeFields($fields, $this->defaults($fields)));
+        return null === $fields ? null : $this->objects($fields, RecordReader::redactSecretKeys($this->decodeFields($fields, $this->defaults($fields))));
+    }
+
+    /**
+     * Enthält die Konfiguration irgendwo (auch in Listen) ein mehrspaltiges Feld (MultiColumnWizard)? RSCE baut rsce_data
+     * bei jedem Speichern aus allen geposteten Unterfeldern neu; ein solches Feld ginge dabei verloren.
+     */
+    public function hasMultiColumn(string $type): bool
+    {
+        return self::containsMultiColumn($this->config($type)['fields'] ?? []);
+    }
+
+    /**
+     * @param array<mixed> $fields
+     */
+    private static function containsMultiColumn(array $fields): bool
+    {
+        foreach ($fields as $config) {
+            if (\is_array($config) && (RecordReader::isMultiColumn($config) || (\is_array($config['fields'] ?? null) && self::containsMultiColumn($config['fields'])))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Pfade unter Schlüsseln auf „token“ in der Eingabe des Agenten (beliebig tief): solche Unterfelder schreibt kein Agent.
+     *
+     * @param array<mixed> $data
+     *
+     * @return list<string>
+     */
+    public static function secretPaths(array $data, string $path = 'rsce_data'): array
+    {
+        $paths = [];
+
+        foreach ($data as $key => $value) {
+            $here = \is_int($key) ? $path.'['.$key.']' : $path.'.'.$key;
+
+            if (\is_string($key) && RecordReader::isSecretName($key)) {
+                $paths[] = $here;
+            } elseif (\is_array($value)) {
+                array_push($paths, ...self::secretPaths($value, $here));
+            }
+        }
+
+        return $paths;
     }
 
     /**

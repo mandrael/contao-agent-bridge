@@ -7,6 +7,18 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- Phasen 5 und 6a (`docs/plan-token-und-mcw.md`, „Nach der Planprüfung“). Felder, deren Name auf `token` endet (Groß-/Kleinschreibung
+  egal, auch virtuelle Felder und Spalten ohne DCA): nie lesbar (`record:get/list`, als Filter Exit 3, `--palette`, Schreibantworten
+  nur als Name, `file:usages` ohne Zeile und Anzahl, Löschschutz zählt weiter), nie schreibbar (Exit 3, `fields`: `secret`, bei
+  `create` vor INSERT); Schlüssel auf `token` in `form_data` und `rsce_data` als `[redacted]`, RSCE-Unterfelder auf `token` in der
+  Eingabe Exit 3; `describe` und `agent:inventory` ohne Standardwert und Optionen verborgener Felder, `describe` mit `reason`.
+  Unique-Verletzungen melden nur den Index; `Duplicate entry '…'` wird in jeder Fehlerausgabe und in `log:list` geschwärzt.
+  Sofortsperre MultiColumnWizard: `inputType` `multiColumnWizard`/`multiColumnEditor`, `eval.columnFields` oder ein `inputType` ohne
+  Widget-Klasse → Schreiben Exit 3 (`unsupported_widget`), auch `create` vor INSERT und `--dry-run`; `describe` `writable: false`;
+  `record:get --palette` neu mit `locked_fields`; RSCE-Typen mit mehrspaltigem Unterfeld sperren `rsce_data` und das Anlegen.
+  Lesen unverändert (Text), `undo`/`version:restore` roh erlaubt. Unit-Test `tests/Service/TokenAndWidgetLockTest.php`,
+  Integrationstest `TokenAndWidgetLockTest` (Test-DCA `tests/live/tok-dca-tl_news.php`, RSCE-Typen `tests/live/tok-rsce/`).
+  SKILL DE/EN, README DE/EN, `docs/grenzen.md`.
 - F1/F2 Feldverschiebung durch Erweiterungen (`docs/plan-feldverschiebung.md`, „Nach der Planprüfung“): `agent:undo` mit Spalten,
   die es nicht mehr gibt (auch in Kindzeilen) → Exit 4 vor dem Core-Aufruf, Undo-Eintrag bleibt; `--force` (neu an `undo`) stellt her
   und nennt `dropped_fields`; fehlt eine Tabelle des Eintrags ganz, immer Exit 4 (`missing_table`). `agent:version:restore` neu mit `--dry-run` und `--force`: `dropped_fields`, `reset_fields`,

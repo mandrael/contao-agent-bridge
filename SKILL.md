@@ -57,7 +57,9 @@ in derselben Nutzlast setzen, sonst `not_in_palette`. Für eine **Kopie** die Li
 gespeicherte Felder und Spalten außerhalb der Nutzlast (inaktive Subpalette, kein Feldrecht, Spalte ohne Felddefinition) mit
 Wert, `not_in_payload_empty` solche mit leerem Text, `not_in_payload_count` die Summe; die Kopie bekommt dort den Standard, nicht
 den Wert des Originals. `do_not_copy` nennt Felder, die „Duplizieren“ im Backend zurücksetzt (z. B. `published`, `alias`); die Kopie
-übernimmt sie, also bewusst setzen (`"published":false`, `"alias":""`).
+übernimmt sie, also bewusst setzen (`"published":false`, `"alias":""`). `locked_fields` nennt Felder der Palette, die kein Agent
+schreiben kann (mehrspaltige Eingabe wie MultiColumnWizard, Widget ohne Klasse); sie fehlen in der Nutzlast, die Kopie bekommt
+den Standardwert. Den Wert des Originals überträgt nur ein Mensch im Backend.
 
 **Verschieben, ein-/ausblenden.** `record:move <table> <id> --before=<id>`; `record:visibility <table> <id> --hide`.
 
@@ -163,6 +165,8 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
    (`input`), `json` (Format), `mandatory`, `default`, `options`, `dependsOn`; Listen mit `fields` (Unterfelder, auch Listen in Listen),
    `maxItems` und `minItems` (nur Hinweis, nicht geprüft); Dateifelder nehmen Pfad unter `files/`, UUID oder `{uuid, path}`.
    `example` ist ein Beispielobjekt im Format von `record:get`. Typ ohne Konfigurationsdatei oder für eine andere Tabelle → Exit 2.
+   `rsce_data` mit `"writable":false, "reason":"unsupported_widget"`: der Typ enthält ein mehrspaltiges Feld (MultiColumnWizard);
+   `rsce_data` und neue Elemente dieses Typs nur im Backend, andere Felder (Sichtbarkeit, CSS-ID) bleiben schreibbar.
 2. *Lesen:* `record:get` zeigt `rsce_data` als Objekt mit allen Feldern der Konfiguration (ohne Wert `null`), Listen als Arrays,
    Dateien als `{"uuid":…,"path":…}`, Mehrfachwerte und Bildgröße als Arrays, Checkboxen als `true`/`false`. Texte stehen so da,
    wie Contao sie speichert (`"` als `&#34;`, Insert-Tags in URL-Feldern mit `|urlattr`); unverändert zurückschicken ist sicher.
@@ -176,7 +180,8 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 6. *Anlegen und kopieren:* `record:create` mit `type` und `rsce_data` (fehlende Felder bekommen den Standardwert der Konfiguration);
    Kopie: `record:get --palette` → `record:create`.
 - *Gesperrt (Exit 2):* `rsce_data` als Text, `rsce_field_*` direkt, Typwechsel auf, weg von oder zwischen `rsce_*`, Typen ohne
-  Konfigurationsdatei. Ohne Feldrecht `rsce_data` Exit 3. Nicht per SQL ausweichen.
+  Konfigurationsdatei. Ohne Feldrecht `rsce_data` Exit 3. Unterfelder auf `token` lesen sich als `"[redacted]"`; sie in `rsce_data`
+  zu schicken → Exit 3 (`secret`), also weglassen (der gespeicherte Wert bleibt). Nicht per SQL ausweichen.
 
 ### Templates (`templates/`)
 - *Nur Admin-Operatoren* (sonst Exit 3): Templates sind ausführbarer Code (`.html5` ist PHP, Twig läuft ohne Sandbox). Es zählen
@@ -234,6 +239,12 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 
 Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,
 `tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`; Passwörter, 2FA-Daten und Spalten ohne Eingabefeld erscheinen nie in Ausgaben.
+Felder, deren Name auf `token` endet (Groß-/Kleinschreibung egal, auch in Formulardaten und RSCE), sind Zugangsmerkmale: nie
+lesbar (`[redacted]` oder ganz weg, auch nicht als Filter, nicht in `file:usages`), nie schreibbar (Exit 3, `fields`: `secret`);
+`describe` zeigt sie mit `"writable":false, "reason":"secret"` ohne Standardwert. Felder mit mehrspaltiger Eingabe
+(MultiColumnWizard, `multiColumnEditor`, `eval.columnFields`) oder einem Widget ohne Klasse: lesbar (gespeicherter Text), Schreiben
+→ Exit 3 (`unsupported_widget`), auch `create` und `--dry-run`; nur im Backend ändern. `undo` und `version:restore` stellen beide
+roh her wie das Backend. Meldet die Datenbank einen doppelten Wert, nennt der Fehler nur den Index, nie den Wert.
 `record:*` nur für DC_Table-Tabellen (Dateien nur über `file:*`, keine Einstellungen `tl_settings`). Dateien: nur unter `files/`,
 kein Kopieren, kein Quelltext bearbeiten, kein Abgleich (`contao:filesync` macht der Mensch). Mitglieder mit Login brauchen ein
 Passwort und werden daher ohne Login angelegt. Alle belegten Grenzen: [docs/grenzen.md](docs/grenzen.md).

@@ -57,7 +57,9 @@ otherwise `not_in_palette`. For a **copy** read the lists: `not_in_payload` name
 (inactive subpalette, no field permission, column without field definition) with a value, `not_in_payload_empty` those holding
 an empty text, `not_in_payload_count` the total; the copy gets the default there, not the original's value. `do_not_copy` names fields that
 "Duplicate" in the backend resets (e.g. `published`, `alias`); the copy takes them over, so set them deliberately
-(`"published":false`, `"alias":""`).
+(`"published":false`, `"alias":""`). `locked_fields` names palette fields no agent can write (multi-column input such as
+MultiColumnWizard, widget without class); they are missing from the payload and the copy gets the default. Only a human in the
+backend carries the original's value over.
 
 **Move, show/hide.** `record:move <table> <id> --before=<id>`; `record:visibility <table> <id> --hide`.
 
@@ -163,7 +165,8 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
    field the field type (`input`), `json` (format), `mandatory`, `default`, `options`, `dependsOn`; lists with `fields` (subfields,
    also lists in lists), `maxItems` and `minItems` (a hint only, not enforced); file fields take a path below `files/`, a UUID or
    `{uuid, path}`. `example` is a sample object in the format of `record:get`. A type without a configuration file or for another
-   table → exit 2.
+   table → exit 2. `rsce_data` with `"writable":false, "reason":"unsupported_widget"`: the type contains a multi-column field
+   (MultiColumnWizard); `rsce_data` and new elements of that type only in the backend, other fields (visibility, CSS ID) stay writable.
 2. *Read:* `record:get` shows `rsce_data` as an object with every field of the configuration (`null` without a value), lists
    as arrays, files as `{"uuid":…,"path":…}`, multiple values and image size as arrays, checkboxes as `true`/`false`. Texts appear
    as Contao stores them (`"` as `&#34;`, insert tags in URL fields with `|urlattr`); sending them back unchanged is safe.
@@ -177,7 +180,8 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
 6. *Create and copy:* `record:create` with `type` and `rsce_data` (missing fields get the configuration's default);
    copy: `record:get --palette` → `record:create`.
 - *Blocked (exit 2):* `rsce_data` as text, `rsce_field_*` directly, type changes to, from or between `rsce_*`, types without a
-  configuration file. Without the field permission `rsce_data` exit 3. Do not work around it with SQL.
+  configuration file. Without the field permission `rsce_data` exit 3. Subfields ending in `token` read as `"[redacted]"`; sending
+  them in `rsce_data` → exit 3 (`secret`), so leave them out (the stored value stays). Do not work around it with SQL.
 
 ### Templates (`templates/`)
 - *Admin operators only* (exit 3 otherwise): templates are executable code (`.html5` is PHP, Twig runs without a sandbox). Only
@@ -234,6 +238,12 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
 
 Blocked: `tl_user`, `tl_user_group` (read and write); not readable through the read commands: `tl_undo`, `tl_version`,
 `tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`; passwords, 2FA data and columns without an input field never appear in output.
+Fields whose name ends in `token` (any case, also in form data and RSCE) are credentials: never readable (`[redacted]` or left
+out, not as a filter either, not in `file:usages`), never writable (exit 3, `fields`: `secret`); `describe` shows them with
+`"writable":false, "reason":"secret"` and no default. Fields with multi-column input (MultiColumnWizard, `multiColumnEditor`,
+`eval.columnFields`) or a widget without class: readable (stored text), writing → exit 3 (`unsupported_widget`), also `create` and
+`--dry-run`; change them in the backend only. `undo` and `version:restore` restore both raw, like the backend. If the database
+reports a duplicate value, the error names the index only, never the value.
 `record:*` for DC_Table tables only (files only through `file:*`, no settings `tl_settings`). Files: only below `files/`, no
 copying, no source editing, no synchronization (the human runs `contao:filesync`). Members with login need a password and are
 therefore created without login. All documented limits (German): [docs/grenzen.md](docs/grenzen.md).

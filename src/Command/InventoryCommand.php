@@ -9,6 +9,7 @@ use Contao\Controller;
 use Contao\CoreBundle\Fragment\FragmentRegistry;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Routing\Page\PageRegistry;
+use Mandrael\ContaoAgentBridgeBundle\Service\RecordReader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -112,6 +113,11 @@ class InventoryCommand extends AbstractAgentCommand
     {
         foreach ($dca['fields'] ?? [] as $name => $field) {
             unset($dca['fields'][$name]['label'], $dca['fields'][$name]['reference']);
+
+            // Token-Felder: Standardwert und Optionen könnten das Geheimnis zeigen (wie describe).
+            if (RecordReader::isSecretName((string) $name)) {
+                unset($dca['fields'][$name]['default'], $dca['fields'][$name]['options']);
+            }
         }
 
         foreach (['operations', 'global_operations'] as $group) {

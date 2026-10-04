@@ -68,6 +68,12 @@ class FileUsages
         };
 
         foreach ($this->collect($targets, $truncated) as $usage) {
+            // Verborgene Felder (Token, doNotShow …) nie nennen, auch nicht als Anzahl: Datensatz, Feld und Datei verrieten
+            // den Wert. references() (Löschschutz, Cache) zählt sie weiter.
+            if (isset($GLOBALS['TL_DCA'][$usage['table']]['fields'][$usage['field']]) && $this->reader->isHidden($usage['table'], $usage['field'])) {
+                continue;
+            }
+
             if ($detail($usage['table'], $usage['id'])) {
                 $usages[] = $usage;
             } else {

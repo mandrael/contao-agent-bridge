@@ -44,6 +44,9 @@ class RecordReader
     // ponytail: feste Übersicht statt DCA-Labelkonfiguration; --fields wählt beliebige Spalten.
     private const LIST_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'type', 'title', 'name', 'headline', 'alias', 'invisible', 'published', 'tstamp'];
 
+    // MultiColumnWizard (menatwork/contao-multicolumnwizard-bundle) und Unterklassen; als Text, das Paket ist nicht installiert.
+    private const MULTI_COLUMN_WIDGET = 'MenAtWork\\MultiColumnWizardBundle\\Contao\\Widgets\\MultiColumnWizard';
+
     public function __construct(
         private readonly ContaoFramework $framework,
         private readonly Connection $connection,
@@ -163,10 +166,15 @@ class RecordReader
     /**
      * Nie ausgeben (fail-closed): Passwörter, Felder, die das Backend selbst verbirgt (2FA-Geheimnis, Backup-Codes, Sitzung),
      * Spalten ohne DCA-Definition und interne Spalten ohne Eingabefeld (Tokens wie tl_comments_notify.tokenRemove,
-     * Protokoll-URLs mit rt). Sichtbar bleiben die Struktur und alles, was das Backend als Formularfeld zeigt.
+     * Protokoll-URLs mit rt) und jedes Feld, dessen Name auf „token“ endet (auch virtuelle Felder, auch mit Eingabefeld).
+     * Sichtbar bleiben die Struktur und alles, was das Backend als Formularfeld zeigt.
      */
     public function isHidden(string $table, string $field): bool
     {
+        if (self::isSecretName($field)) {
+            return true;
+        }
+
         $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? null;
 
         // Die JSON-Zielspalte virtueller Felder (5.7) nur aufgelöst ausgeben, nie roh.
@@ -180,6 +188,67 @@ class RecordReader
         }
 
         return !isset($config['inputType']) && !\in_array($field, self::STRUCTURE_FIELDS, true) && !\in_array($field, self::READABLE_WITHOUT_INPUT[$table] ?? [], true);
+    }
+
+    /**
+     * Zugangsmerkmal nach Namen (Groß-/Kleinschreibung egal): nie lesbar, nie schreibbar, Werte nur als [redacted].
+     */
+    public static function isSecretName(string $field): bool
+    {
+        return str_ends_with(strtolower($field), 'token');
+    }
+
+    /**
+     * Mehrspaltige Eingabe (MultiColumnWizard, multiColumnEditor oder eval.columnFields): das Widget erwartet
+     * feld[zeile][spalte]; ein einfacher POST verlöre still Zeilen. Gilt auch für Felder in RSCE-Konfigurationen.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function isMultiColumn(array $config): bool
+    {
+        $input = $config['inputType'] ?? null;
+        $class = \is_string($input) ? ($GLOBALS['BE_FFL'][$input] ?? null) : null;
+
+        return \in_array($input, ['multiColumnWizard', 'multiColumnEditor'], true) || isset($config['eval']['columnFields']) || (\is_string($class) && '' !== $class && is_a($class, self::MULTI_COLUMN_WIDGET, true));
+    }
+
+    /**
+     * Agenten schreiben das Feld nicht (fail-closed): mehrspaltige Eingabe oder ein inputType ohne vorhandene
+     * Widget-Klasse in BE_FFL (das Backend könnte das Feld auch nicht anzeigen, DataContainer::row()).
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function unsupportedWidget(array $config): bool
+    {
+        $input = $config['inputType'] ?? null;
+
+        if (!\is_string($input) || '' === $input) {
+            return false;
+        }
+
+        $class = $GLOBALS['BE_FFL'][$input] ?? null;
+
+        return self::isMultiColumn($config) || !\is_string($class) || '' === $class || !class_exists($class);
+    }
+
+    /**
+     * Werte unter Schlüsseln auf „token“ (beliebig tief) als [redacted]; null bleibt null.
+     *
+     * @param array<mixed> $data
+     *
+     * @return array<mixed>
+     */
+    public static function redactSecretKeys(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (\is_string($key) && self::isSecretName($key) && null !== $value) {
+                $data[$key] = '[redacted]';
+            } elseif (\is_array($value)) {
+                $data[$key] = self::redactSecretKeys($value);
+            }
+        }
+
+        return $data;
     }
 
     /**
@@ -313,7 +382,8 @@ class RecordReader
 
     /**
      * Formulardaten einer Anmeldung ohne Storno-Schlüssel: die Schlüssel event_registration_uuid(s) entfallen, jeder Wert,
-     * der die uuid einer Anmeldung enthält, wird geschwärzt (fail-closed, auch unter anderem Namen oder verschachtelt).
+     * der die uuid einer Anmeldung enthält, wird geschwärzt (fail-closed, auch unter anderem Namen oder verschachtelt),
+     * ebenso jeder Wert unter einem Schlüssel auf „token“ (z. B. bookingToken).
      */
     public function redactFormData(string $formData): string
     {
@@ -323,7 +393,7 @@ class RecordReader
             return $this->redactValues([$formData])[0];
         }
 
-        return (string) json_encode($this->redactValues(array_diff_key($data, array_flip(self::REGISTRATION_UUID_KEYS))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return (string) json_encode($this->redactValues(self::redactSecretKeys(array_diff_key($data, array_flip(self::REGISTRATION_UUID_KEYS)))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**
