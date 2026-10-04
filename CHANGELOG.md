@@ -7,6 +7,19 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- F1/F2 Feldverschiebung durch Erweiterungen (`docs/plan-feldverschiebung.md`, „Nach der Planprüfung“): `agent:undo` mit Spalten,
+  die es nicht mehr gibt (auch in Kindzeilen) → Exit 4 vor dem Core-Aufruf, Undo-Eintrag bleibt; `--force` (neu an `undo`) stellt her
+  und nennt `dropped_fields`; fehlt eine Tabelle des Eintrags ganz, immer Exit 4 (`missing_table`). `agent:version:restore` neu mit `--dry-run` und `--force`: `dropped_fields`, `reset_fields`,
+  `skipped_fields` vorab ermittelt wie `Versions::restore()` (nach den `onload_callback`s, mit Datensatzrecht auch im Probelauf;
+  eindeutige Felder, deren heutiger Wert geleert würde, zählen zu `reset_fields`); nicht leere `reset_fields` → Exit 4. Undo mit
+  ganz entfernter Tabelle → ebenfalls Exit 4. Contao 5.7: Speichern in Tabellen
+  mit virtuellen Feldern, deren JSON-Zielspalte Schlüssel ohne virtuelle Felddefinition enthält (Feldmenge wie `DcaExtractor`) → Exit 4, `--force` (an `update`,
+  `visibility`, `create` jetzt auch außerhalb von `tl_member`) speichert und nennt `dropped_fields`; die Fehlermeldungen nennen,
+  wofür `--force` jeweils gilt. `record:get --palette` nennt `not_in_payload` (gespeicherte Felder und Spalten ohne DCA außerhalb der
+  Nutzlast, Wert nicht NULL und nicht leer), `not_in_payload_empty` (leerer Text), `not_in_payload_count`, ohne verborgene Felder,
+  und `do_not_copy` (`doNotCopy` und `fallback`). Keine Pflichtfeld-Warnung bei `update` (wäre Nachbau der Widget-Validierung; Grenze dokumentiert).
+  SKILL DE/EN (nach Erweiterungsinstallation `describe` neu lesen, Kopie-Listen, Verlust bei Rücknahme), README DE/EN,
+  `docs/grenzen.md` (auch hängende Symlinks nach `composer remove`). Test `FieldShiftTest` (Test-DCA `tests/live/fs-dca-tl_news.php`).
 - MD1/MD2 Mitglieder und Member Directory (`mandrael/contao-member-directory`, optional; Kern-Code):
   `--publish` an `record:update`, `create`, `visibility`, `move`, `agent:undo`, `version:restore`: Änderungen an `dirPublish`,
   `disable`, `start`, `stop`, `groups`, `dirAccessSetup`, `login`, neue Standorte ohne `published` oder mit wahrem Wert, Verschieben

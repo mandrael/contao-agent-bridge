@@ -34,7 +34,7 @@ printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line w
 | 2 | `validation` | Contao rejected the value; `fields` names field and message | fix the value |
 | 2 | `not_found` | record, page or table missing | check the ID |
 | 3 | `denied` | permissions of the backend user, blocked table or hidden field | do not work around it; ask a human |
-| 4 | `conflict` | fingerprint outdated, uniqueness violated, deadlock; for files: target exists, file in use; notification in use | read again, then write again; for files and notifications see there |
+| 4 | `conflict` | fingerprint outdated, uniqueness violated, deadlock; for files: target exists, file in use; notification in use; `undo`, `version:restore` or saving would discard stored values for good | read again, then write again; for files, notifications and undo see there |
 | 1 | `internal`, `callback_response`, `restore_failed` | error in Contao or a callback | report the message, do not retry blindly |
 | 2 | `dry_run_network` | the dry run would have sent a network request (e.g. geocoding) | run without `--dry-run` if the task covers it |
 | 1 | `inconsistent` | file operation: disk and `tl_files` differ after writing; deleting a member: files of the member folder lost, database rolled back; `fields` names the state found | do not retry; verify with `file:get` and `file:list`, report the state |
@@ -53,12 +53,30 @@ On exit 2, 3 and 4 nothing has been saved (for files: nothing written).
 **New element.** Get a template: `record:get tl_content <similar> --palette --operator=…` returns exactly the payload
 `record:create` accepts. Adjust it, then `record:create tl_content --after=<id> --operator=…` (or `--into=<article>`,
 `--before=<id>`; news content with `--ptable=tl_news`). Set selector fields (e.g. `addImage`) in the same payload,
-otherwise `not_in_palette`.
+otherwise `not_in_palette`. For a **copy** read the lists: `not_in_payload` names stored fields and columns outside the payload
+(inactive subpalette, no field permission, column without field definition) with a value, `not_in_payload_empty` those holding
+an empty text, `not_in_payload_count` the total; the copy gets the default there, not the original's value. `do_not_copy` names fields that
+"Duplicate" in the backend resets (e.g. `published`, `alias`); the copy takes them over, so set them deliberately
+(`"published":false`, `"alias":""`).
 
 **Move, show/hide.** `record:move <table> <id> --before=<id>`; `record:visibility <table> <id> --hide`.
 
 **Undo.** Deleting returns `undo_id` → `undo <undo_id>` restores with the original ID. Older states:
-`version:list <table> <id>` → `version:restore <table> <id> <version>`.
+`version:list <table> <id>` → `version:restore <table> <id> <version> --dry-run` → without `--dry-run`. What gets lost:
+- `undo`: columns of the undo entry that no longer exist (extension removed) are discarded by Contao, which then deletes the undo
+  entry. The bridge refuses beforehand: exit 4, `fields` names `table.column`, the entry stays.
+- `version:restore`: `dropped_fields` (columns of the version that no longer exist; they stay in the version), `reset_fields`
+  (current values that would be set to empty: columns added later, and unique fields whose version value another record now
+  holds; the restore does not save the current state as a version), `skipped_fields` (not versioned, or a unique field that is
+  already empty). If `reset_fields` is not empty: exit 4, nothing changed.
+- Saving (Contao 5.7, tables with virtual fields): stored JSON keys without a field definition would be lost: exit 4.
+- In all three cases use `--force` only if the human explicitly accepts the loss; the response then names `dropped_fields` or
+  `reset_fields`. Here `--force` only means "accept this loss"; on `record:update`/`create`/`visibility` of members it also
+  accepts newsletter changes. On `undo` and `version:restore` it never replaces `--publish`.
+
+**After installing or updating an extension** read `describe` again; do not reuse payloads from earlier runs (fields may have
+moved, been replaced, removed or become mandatory). `record:update` checks only the fields sent: a new mandatory field only shows
+up when it is sent. So check records with `record:get --palette` and fill empty mandatory fields (`describe`: `mandatory`).
 
 **Find events.** `event:search --place=Vienna --from=2026-10-01 --to=2026-12-31 [--published] [--with-content]`
 resolves recurrences (`occurrences`); all-day events as dates, otherwise ISO 8601 with time zone.

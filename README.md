@@ -42,12 +42,12 @@ ohne ausdrücklichen Auftrag.
 | `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] [--publish] --operator=<label>` | Datensatz verschieben (wie „Ausschneiden“ und „Einfügen“) |
 | `agent:record:visibility <table> <id> --show\|--hide [--publish] [--force] --operator=<label> [--dry-run]` | Datensatz ein- oder ausblenden, mit Version |
 | `agent:record:delete <table> <id> [--force] --operator=<label> [--dry-run]` | Datensatz löschen, wiederherstellbar über `undo_id`; `cascade` nennt je Tabelle die Zahl der mitgelöschten Zeilen (z. B. Anmeldungen eines Termins), `--dry-run` zeigt sie, rollt die Datenbank zurück und ruft keine `ondelete_callback` auf (Cache-Tags werden trotzdem invalidiert); eine verwendete Benachrichtigung (`tl_nc_notification`) nur mit `--force` (sonst Exit 4 mit Anzahl je Tabelle, auch im Probelauf) |
-| `agent:undo <undo-id> [--publish] --operator=<label>` | Gelöschten Datensatz mit Original-ID wiederherstellen (wie „Wiederherstellen“) |
+| `agent:undo <undo-id> [--publish] [--force] --operator=<label>` | Gelöschten Datensatz mit Original-ID wiederherstellen (wie „Wiederherstellen“); enthält der Undo-Eintrag Spalten, die es nicht mehr gibt, Exit 4 (Contao verwürfe ihre Werte und den Eintrag), `--force` nimmt den Verlust an und nennt `dropped_fields` |
 | `agent:version:list <table> <id>` | Gespeicherte Versionen eines Datensatzes (nur lesend) |
-| `agent:version:restore <table> <id> <version> [--publish] --operator=<label>` | Version wiederherstellen (wie das Versionsmenü im Backend) |
+| `agent:version:restore <table> <id> <version> [--publish] [--force] --operator=<label> [--dry-run]` | Version wiederherstellen (wie das Versionsmenü im Backend); nennt vorab `dropped_fields` (Spalten der Version, die es nicht mehr gibt), `reset_fields` (heutige Werte, die geleert würden: später ergänzte Spalten, eindeutige Felder mit inzwischen vergebenem Versionswert) und `skipped_fields` (nicht versioniert oder eindeutiges Feld schon leer); `reset_fields` nicht leer → Exit 4, `--force` stellt trotzdem her |
 | `agent:describe --types --operator=<label>` | Inhaltselement-, Modul- und Formularfeldtypen, die der Benutzer verwenden darf (nur lesend) |
 | `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Paletten einer Tabelle bzw. Felder einer Palette mit JSON-Format, Pflicht, Optionen und Subpaletten (nur lesend); `writable: false` bei Feldern, die Contao nicht speichert (`readonly`, `disabled`, Passwort, Widgets ohne Übermittlung wie `dcaWizard`) |
-| `agent:record:get <table> <id> [--palette --operator=<label>]` | Datensatz mit Fingerabdruck im Format, das create/update annehmen; `--palette` die bearbeitbaren Felder der aktiven Palette ohne Widgets, die nichts übermitteln (dcaWizard) (nur lesend) |
+| `agent:record:get <table> <id> [--palette --operator=<label>]` | Datensatz mit Fingerabdruck im Format, das create/update annehmen; `--palette` die bearbeitbaren Felder der aktiven Palette ohne Widgets, die nichts übermitteln (dcaWizard), dazu `not_in_payload`, `not_in_payload_empty` (leerer Text) und `not_in_payload_count` (gespeicherte Felder und Spalten außerhalb der Nutzlast, die eine Kopie nicht übernimmt; verborgene Felder nie) und `do_not_copy` (`doNotCopy`- und `fallback`-Felder, die „Duplizieren“ zurücksetzt) (nur lesend) |
 | `agent:record:list <table> [--where=feld=wert]… [--fields=a,b] [--limit=100]` | Datensätze mit Gleichheitsfiltern (nur lesend) |
 | `agent:file:list <ordner> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Ordnerinhalt unter `files/` oder Suche in allen Unterordnern, mit UUID, Größe und Änderungszeit (nur lesend) |
 | `agent:file:get <pfad\|uuid> [--operator=<label>]` | Datei oder Ordner mit UUID, Größe, Maßen, Hash, Metadaten je Sprache, öffentlich ja/nein, URL und Fingerabdruck (nur lesend) |
@@ -77,6 +77,9 @@ Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`, `tl_form`) legen o
 `--ptable` nennt die Elterntabelle bei dynamischen Eltern (`tl_content`: Standard `tl_article`, sonst z. B. `tl_news`).
 `--if-match=<fingerprint>` (update, visibility, move, delete) bricht mit Konflikt ab, wenn der Datensatz seit dem
 Lesen geändert wurde; den Fingerabdruck liefert jede Schreibantwort. Schreibbefehle laufen je Aufruf in einer Transaktion.
+Contao 5.7: Speichern in Tabellen mit virtuellen Feldern verwirft gespeicherte JSON-Schlüssel ohne Felddefinition (z. B. nach
+Entfernen einer Erweiterung); die Bridge lehnt das mit Exit 4 ab, `--force` (update, visibility, create) nimmt es an und nennt
+`dropped_fields`. An `tl_member` nimmt `--force` zugleich Newsletter-Änderungen an.
 
 Lesebefehle und Schreibantworten geben nie Passwörter, vom Backend verborgene Felder (z. B. 2FA-Geheimnis) oder interne
 Spalten ohne Eingabefeld (Tokens, Protokoll-URLs) aus; `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` und

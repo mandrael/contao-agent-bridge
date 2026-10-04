@@ -34,7 +34,7 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
 | 2 | `validation` | Contao hat den Wert abgelehnt; `fields` nennt Feld und Meldung | Wert korrigieren |
 | 2 | `not_found` | Datensatz, Seite oder Tabelle fehlt | ID prüfen |
 | 3 | `denied` | Rechte des Backend-Benutzers, gesperrte Tabelle oder verborgenes Feld | nicht umgehen; Mensch fragen |
-| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt, Deadlock; bei Dateien: Ziel vorhanden, Datei in Verwendung; Benachrichtigung in Verwendung | neu lesen, dann erneut schreiben; bei Dateien und Benachrichtigungen siehe dort |
+| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt, Deadlock; bei Dateien: Ziel vorhanden, Datei in Verwendung; Benachrichtigung in Verwendung; `undo`, `version:restore` oder Speichern würde gespeicherte Werte endgültig verwerfen | neu lesen, dann erneut schreiben; bei Dateien, Benachrichtigungen und Rücknahme siehe dort |
 | 1 | `internal`, `callback_response`, `restore_failed` | Fehler in Contao oder einem Callback | Meldung weitergeben, nicht blind wiederholen |
 | 2 | `dry_run_network` | Probelauf hätte eine Anfrage ins Netz gesendet (z. B. Geocoding) | ohne `--dry-run` ausführen, wenn der Auftrag es deckt |
 | 1 | `inconsistent` | Dateioperation: Platte und `tl_files` weichen nach dem Schreiben ab; Mitglied löschen: Dateien des Mitgliederordners verloren, Datenbank zurückgerollt; `fields` nennt den vorgefundenen Zustand | nicht wiederholen; mit `file:get` und `file:list` nachprüfen, Zustand melden |
@@ -53,12 +53,31 @@ Bei Exit 2, 3 und 4 ist nichts gespeichert (bei Dateien: nichts geschrieben).
 **Neues Element.** Vorlage holen: `record:get tl_content <ähnliches> --palette --operator=…` liefert genau die
 Nutzlast, die `record:create` annimmt. Anpassen, dann `record:create tl_content --after=<id> --operator=…`
 (oder `--into=<artikel>`, `--before=<id>`; News-Inhalte mit `--ptable=tl_news`). Schalterfelder (z. B. `addImage`)
-in derselben Nutzlast setzen, sonst `not_in_palette`.
+in derselben Nutzlast setzen, sonst `not_in_palette`. Für eine **Kopie** die Listen lesen: `not_in_payload` nennt
+gespeicherte Felder und Spalten außerhalb der Nutzlast (inaktive Subpalette, kein Feldrecht, Spalte ohne Felddefinition) mit
+Wert, `not_in_payload_empty` solche mit leerem Text, `not_in_payload_count` die Summe; die Kopie bekommt dort den Standard, nicht
+den Wert des Originals. `do_not_copy` nennt Felder, die „Duplizieren“ im Backend zurücksetzt (z. B. `published`, `alias`); die Kopie
+übernimmt sie, also bewusst setzen (`"published":false`, `"alias":""`).
 
 **Verschieben, ein-/ausblenden.** `record:move <table> <id> --before=<id>`; `record:visibility <table> <id> --hide`.
 
 **Rückgängig.** Löschen liefert `undo_id` → `undo <undo_id>` stellt mit Original-ID wieder her. Ältere Stände:
-`version:list <table> <id>` → `version:restore <table> <id> <version>`.
+`version:list <table> <id>` → `version:restore <table> <id> <version> --dry-run` → ohne `--dry-run`. Was dabei verloren geht:
+- `undo`: Spalten des Undo-Eintrags, die es nicht mehr gibt (Erweiterung entfernt), verwirft Contao und löscht danach den
+  Undo-Eintrag. Die Bridge lehnt vorher ab: Exit 4, `fields` nennt `tabelle.spalte`, der Eintrag bleibt.
+- `version:restore`: `dropped_fields` (Spalten der Version, die es nicht mehr gibt; bleiben in der Version), `reset_fields`
+  (heutige Werte, die auf leer gesetzt würden: später ergänzte Spalten und eindeutige Felder, deren Versionswert inzwischen ein
+  anderer Datensatz hat; der Restore sichert den heutigen Stand nicht als Version), `skipped_fields` (nicht versioniert, oder
+  eindeutiges Feld, das schon leer ist). Sind `reset_fields` nicht leer: Exit 4, nichts geändert.
+- Speichern (Contao 5.7, Tabellen mit virtuellen Feldern): gespeicherte JSON-Schlüssel ohne Felddefinition gingen verloren: Exit 4.
+- In allen drei Fällen `--force` nur, wenn der Mensch den Verlust ausdrücklich annimmt; die Antwort nennt dann `dropped_fields`
+  bzw. `reset_fields`. `--force` heißt hier nur „diesen Verlust annehmen“; an `record:update`/`create`/`visibility` von
+  Mitgliedern nimmt es zugleich Newsletter-Änderungen an. Bei `undo` und `version:restore` ersetzt es nie `--publish`.
+
+**Nach Installation oder Aktualisierung einer Erweiterung** `describe` neu lesen; Nutzlasten früherer Läufe nicht wiederverwenden
+(Felder können verschoben, ersetzt, entfernt oder Pflicht sein). `record:update` prüft nur die gesendeten Felder: ein neues
+Pflichtfeld fällt erst auf, wenn es gesendet wird. Datensätze deshalb mit `record:get --palette` prüfen und leere Pflichtfelder
+(`describe`: `mandatory`) füllen.
 
 **Termine finden.** `event:search --place=Wien --from=2026-10-01 --to=2026-12-31 [--published] [--with-content]`
 löst Wiederholungen auf (`occurrences`); ganztägige Termine als Datum, sonst ISO 8601 mit Zeitzone.

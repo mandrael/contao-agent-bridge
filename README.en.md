@@ -42,12 +42,12 @@ without explicit instruction.
 | `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] [--publish] --operator=<label>` | Move a record (like “Cut” and “Paste”) |
 | `agent:record:visibility <table> <id> --show\|--hide [--publish] [--force] --operator=<label> [--dry-run]` | Show or hide a record, with version |
 | `agent:record:delete <table> <id> [--force] --operator=<label> [--dry-run]` | Delete a record, restorable via `undo_id`; `cascade` lists the number of rows deleted with it per table (e.g. the registrations of an event), `--dry-run` shows it, rolls back the database and calls no `ondelete_callback` (cache tags are still invalidated); a notification in use (`tl_nc_notification`) only with `--force` (otherwise exit 4 with counts per table, also in a dry run) |
-| `agent:undo <undo-id> [--publish] --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
+| `agent:undo <undo-id> [--publish] [--force] --operator=<label>` | Restore a deleted record with its original ID (like “Restore”); if the undo entry holds columns that no longer exist, exit 4 (Contao would discard their values and the entry), `--force` accepts the loss and names `dropped_fields` |
 | `agent:version:list <table> <id>` | Stored versions of a record (read only) |
-| `agent:version:restore <table> <id> <version> [--publish] --operator=<label>` | Restore a version (like the backend version menu) |
+| `agent:version:restore <table> <id> <version> [--publish] [--force] --operator=<label> [--dry-run]` | Restore a version (like the backend version menu); reports beforehand `dropped_fields` (columns of the version that no longer exist), `reset_fields` (current values that would be emptied: columns added later, unique fields whose version value is now taken) and `skipped_fields` (not versioned or unique field already empty); non-empty `reset_fields` → exit 4, `--force` restores anyway |
 | `agent:describe --types --operator=<label>` | Content element, module and form field types the user may use (read only) |
 | `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only); `writable: false` for fields Contao does not save (`readonly`, `disabled`, password, widgets that submit nothing such as `dcaWizard`) |
-| `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` the editable fields of the active palette without widgets that submit nothing (dcaWizard) (read only) |
+| `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` the editable fields of the active palette without widgets that submit nothing (dcaWizard), plus `not_in_payload`, `not_in_payload_empty` (empty text) and `not_in_payload_count` (stored fields and columns outside the payload that a copy does not take over; never hidden fields) and `do_not_copy` (`doNotCopy` and `fallback` fields that “Duplicate” resets) (read only) |
 | `agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
 | `agent:file:list <folder> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Folder contents below `files/` or search through all subfolders, with UUID, size and modification time (read only) |
 | `agent:file:get <path\|uuid> [--operator=<label>]` | File or folder with UUID, size, dimensions, hash, metadata per language, public yes/no, URL and fingerprint (read only) |
@@ -77,6 +77,9 @@ Tables without parent records (e.g. `tl_member`, `tl_theme`, `tl_form`) are crea
 `--ptable` names the parent table for dynamic parents (`tl_content`: default `tl_article`, otherwise e.g. `tl_news`).
 `--if-match=<fingerprint>` (update, visibility, move, delete) aborts with a conflict if the record changed since it was
 read; every write response returns the fingerprint. Each write command runs in one transaction.
+Contao 5.7: saving to tables with virtual fields discards stored JSON keys without a field definition (e.g. after removing an
+extension); the bridge refuses with exit 4, `--force` (update, visibility, create) accepts it and names `dropped_fields`. On
+`tl_member`, `--force` also accepts newsletter changes.
 
 Read commands and write responses never output passwords, fields the backend hides (e.g. the 2FA secret) or internal
 columns without an input field (tokens, log URLs); `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` and

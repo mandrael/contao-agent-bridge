@@ -7,16 +7,21 @@ namespace Mandrael\ContaoAgentBridgeBundle\Service;
 use Contao\Config;
 use Contao\Controller;
 use Contao\CoreBundle\Exception\RedirectResponseException;
+use Contao\CoreBundle\DataContainer\VirtualFieldsHandler;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Security\ContaoCorePermissions;
 use Contao\CoreBundle\Security\DataContainer\CreateAction;
 use Contao\CoreBundle\Security\DataContainer\DeleteAction;
+use Contao\CoreBundle\Security\DataContainer\UpdateAction;
+use Contao\Database;
+use Contao\DcaExtractor;
 use Contao\DataContainer;
 use Contao\Date;
 use Contao\DC_Table;
 use Contao\Message;
 use Contao\StringUtil;
 use Contao\System;
+use Contao\Widget;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -68,13 +73,13 @@ class RecordWriter
     public function update(string $table, int $id, array $values, string $operator, bool $dryRun = false, string|null $ifMatch = null, bool $publish = false, bool $force = false): array
     {
         $before = $this->prepare($operator, $table, $id);
-        $this->assertForceApplies($table, $force);
 
         if ([] === $values) {
             throw new AgentException('invalid_input', 'No values given.');
         }
 
         return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $values, $dryRun, $operator, $before, $ifMatch, $publish, $force): array {
+            $this->assertForceApplies($table, $force);
             $this->assertFingerprint($table, $id, $ifMatch);
             $before = $this->lockedBefore($table, $id, $before);
 
@@ -90,9 +95,9 @@ class RecordWriter
     public function setVisibility(string $table, int $id, bool $visible, string $operator, bool $dryRun = false, string|null $ifMatch = null, bool $publish = false, bool $force = false): array
     {
         $before = $this->prepare($operator, $table, $id);
-        $this->assertForceApplies($table, $force);
 
         return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $visible, $dryRun, $operator, $before, $ifMatch, $publish, $force): array {
+            $this->assertForceApplies($table, $force);
             $this->assertFingerprint($table, $id, $ifMatch);
             $before = $this->lockedBefore($table, $id, $before);
 
@@ -115,7 +120,6 @@ class RecordWriter
     public function create(string $table, array $values, array $position, string|null $ptable, string $operator, bool $dryRun = false, bool $publish = false, bool $force = false): array
     {
         $this->backend->assertOperator($operator);
-        $this->assertForceApplies($table, $force);
         $this->reader->assertTable($table);
         $this->assertWritable($table);
         // Vor INSERT und oncreate_callback (auch im Probelauf): kein verbrauchter AUTO_INCREMENT, keine Wirkung nach außen.
@@ -131,6 +135,7 @@ class RecordWriter
         $query = array_filter(['act' => 'create', 'mode' => $mode, 'pid' => $pid], static fn ($value) => null !== $value);
 
         return $this->inBackend($operator, $table, $ptable, $parentId, $query, function (Request $request) use ($table, $values, $dryRun, $operator, $ptable, $position, $mode, $parentId, $publish, $force): array {
+            $this->assertForceApplies($table, $force);
             // Vor INSERT und oncreate_callback: Veröffentlichung nur mit --publish, keine Standorte an Anträgen.
             $this->members->assertWrite($table, null, $values, $publish, $parentId);
 
@@ -374,13 +379,78 @@ class RecordWriter
     }
 
     /**
-     * --force beim Speichern gilt nur für Newsletter-Nebenwirkungen an Mitgliedern.
+     * --force beim Speichern gilt für Newsletter-Nebenwirkungen an Mitgliedern und für verworfene JSON-Schlüssel in
+     * Tabellen mit virtuellen Feldern (5.7). Braucht die geladene DCA.
      */
     private function assertForceApplies(string $table, bool $force): void
     {
-        if ($force && MemberGuard::MEMBER !== $table) {
-            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions changed by Contao).', MemberGuard::MEMBER));
+        if ($force && MemberGuard::MEMBER !== $table && [] === $this->virtualTargets($table)) {
+            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions changed by Contao) and to tables with virtual fields (stored JSON keys without a field definition are dropped).', MemberGuard::MEMBER));
         }
+    }
+
+    /**
+     * Virtuelle Felder wie Contao selbst (DcaExtractor, 5.7: targetColumn und keine sql); in 5.3 keine.
+     *
+     * @return array<string, string> Feld => JSON-Zielspalte
+     */
+    private function virtualFields(string $table): array
+    {
+        // Virtuelle Felder gibt es erst ab 5.7 (VirtualFieldsHandler, DcaExtractor::getVirtualFields()).
+        // Eigene Instanz statt getInstance(): der prozessweite Zwischenspeicher hielte sonst die DCA vor den onload_callbacks
+        // fest, und Contaos submit() arbeitete mit dieser Feldmenge.
+        return class_exists(VirtualFieldsHandler::class) ? (new class($table) extends DcaExtractor {
+            public function __construct(string $table)
+            {
+                parent::__construct($table);
+            }
+        })->getVirtualFields() : [];
+    }
+
+    /**
+     * @return list<string> JSON-Zielspalten, die Contao beim Speichern neu schreibt
+     */
+    private function virtualTargets(string $table): array
+    {
+        return array_values(array_unique($this->virtualFields($table)));
+    }
+
+    /**
+     * Contao 5.7 schreibt eine JSON-Zielspalte beim Speichern aus den heute definierten virtuellen Feldern neu
+     * (DC_Table::submit(), VirtualFieldsHandler::combineFields()); Schlüssel ohne Felddefinition (z. B. von einer entfernten
+     * Erweiterung) gehen dabei verloren, ohne Version des Werts. Ohne --force vorher ablehnen (Zeile unter Sperre).
+     *
+     * ponytail: meldet auch, wenn Contao die Spalte gar nicht neu schreibt (nichts geändert, kein bekanntes Feld im JSON).
+     *
+     * @return list<string> verworfene Schlüssel
+     */
+    private function assertNoVirtualLoss(string $table, int $id, bool $force): array
+    {
+        $targets = $this->virtualTargets($table);
+
+        if ([] === $targets) {
+            return [];
+        }
+
+        $row = $this->fetchRow($table, $id, true);
+        $fields = $this->virtualFields($table);
+        $orphans = [];
+
+        foreach ($targets as $target) {
+            $json = json_decode((string) ($row[$target] ?? ''), true);
+
+            foreach (\is_array($json) ? array_keys($json) : [] as $key) {
+                if (($fields[$key] ?? null) !== $target) {
+                    $orphans[] = (string) $key;
+                }
+            }
+        }
+
+        if ([] !== $orphans && !$force) {
+            throw new AgentException('conflict', \sprintf('%s.id=%d stores values of virtual fields that no longer exist (%s); saving would drop them for good (Contao rewrites the JSON column %s). Pass --force (here: accept losing these values) only if a human explicitly accepts it.', $table, $id, implode(', ', $orphans), implode(', ', $targets)), array_fill_keys($orphans, 'dropped'));
+        }
+
+        return $orphans;
     }
 
     /**
@@ -435,7 +505,7 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function undo(int $undoId, string $operator, bool $publish = false): array
+    public function undo(int $undoId, string $operator, bool $publish = false, bool $force = false): array
     {
         $this->backend->assertOperator($operator);
 
@@ -445,11 +515,12 @@ class RecordWriter
             throw new AgentException('not_found', \sprintf('Undo entry %d does not exist.', $undoId));
         }
 
-        return $this->inBackend($operator, 'tl_undo', null, 0, ['act' => 'undo', 'id' => $undoId], function () use ($undoId, $undo, $operator, $publish): array {
+        return $this->inBackend($operator, 'tl_undo', null, 0, ['act' => 'undo', 'id' => $undoId], function () use ($undoId, $undo, $operator, $publish, $force): array {
             $data = StringUtil::deserialize($undo['data'], true);
             $this->assertUndoAllowed($undo['fromTable'], $data);
             $this->assertUndoModules($data);
             $this->members->assertUndo($data, $publish);
+            $dropped = $this->assertNoUndoLoss($undoId, $data, $force);
 
             $dc = new DcAgent('tl_undo');
 
@@ -470,9 +541,9 @@ class RecordWriter
             }
 
             $this->invalidateRestored($data);
-            $this->log($operator, 'restored undo entry', 'tl_undo', $undoId, []);
+            $this->log($operator, 'restored undo entry', 'tl_undo', $undoId, [], [] === $dropped ? '' : ' dropping '.implode(', ', $dropped).' (--force)');
 
-            return ['undo_id' => $undoId, 'restored' => $restored];
+            return ['undo_id' => $undoId, 'restored' => $restored, 'dropped_fields' => $dropped];
         });
     }
 
@@ -481,7 +552,7 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function restoreVersion(string $table, int $id, int $version, string $operator, bool $publish = false): array
+    public function restoreVersion(string $table, int $id, int $version, string $operator, bool $publish = false, bool $dryRun = false, bool $force = false): array
     {
         $before = $this->prepare($operator, $table, $id);
 
@@ -489,15 +560,37 @@ class RecordWriter
             throw new AgentException('not_found', \sprintf('Version %d of %s.id=%d does not exist.', $version, $table, $id));
         }
 
-        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $version, $operator, $before, $publish): array {
-            $before = $this->lockedBefore($table, $id, $before);
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $version, $operator, $before, $publish, $dryRun, $force): array {
+            // Unter Sperre: reset_fields vergleicht mit dem aktuellen Stand.
+            $before = $this->fetchRow($table, $id, true);
             $this->members->assertVersion($table, $before, $version, $publish);
             $letters = $this->members->newsletterSnapshot($table, $before, []);
             // disable wie gespeichert mitsenden: Newsletter::updateAccount() vergleicht sonst null mit dem Kontostatus.
             $request->request->replace(['FORM_SUBMIT' => 'tl_version', 'version' => (string) $version] + $this->memberPost($table, $before, [], false));
 
+            // Der Konstruktor führt die onload_callbacks aus; der Plan rechnet mit derselben DCA wie Versions::restore().
+            $dc = new DcAgent($table);
+
+            // Auch im Probelauf: darf der Benutzer diesen Datensatz bearbeiten (wie edit())?
+            if (null === $dc->getCurrentRecord() || !System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new UpdateAction($table, $before))) {
+                throw new AgentException('denied', \sprintf('The backend user may not edit %s.id=%d.', $table, $id));
+            }
+
+            $plan = $this->restorePlan($table, $id, $version, $before);
+
+            if ([] !== $plan['reset_fields'] && !$force) {
+                throw new AgentException('conflict', \sprintf('Restoring version %d of %s.id=%d would reset the current values of %s to empty (columns added after the version, or unique values now taken by another record), and the restore does not save the current state as a version. Pass --force (here: accept the reset) only if a human explicitly accepts it; --dry-run --force shows the full report.', $version, $table, $id, implode(', ', $plan['reset_fields'])), array_fill_keys($plan['reset_fields'], 'reset') + array_fill_keys($plan['dropped_fields'], 'dropped'));
+            }
+
+            if ($dryRun) {
+                // onload_callbacks (z. B. Newsletter::updateAccount()) sind gelaufen; wie beim echten Restore prüfen, dann zurückrollen.
+                $this->members->newsletterChanges($letters, false);
+
+                throw new DryRunRollback(['table' => $table, 'id' => $id, 'version' => null, 'fingerprint' => RecordReader::fingerprint($before)] + $plan + ['dry_run' => true]);
+            }
+
             try {
-                (new DcAgent($table))->edit((string) $id);
+                $dc->edit((string) $id);
             } catch (RedirectResponseException) {
                 // Nach dem Wiederherstellen lädt das Backend die Seite neu.
             }
@@ -510,10 +603,116 @@ class RecordWriter
             $this->members->newsletterChanges($letters, false);
             $after = $this->fetchRow($table, $id);
             $changed = $this->changedFields($table, $before, $after);
-            $this->log($operator, 'restored version '.$version.' of', $table, $id, $changed);
+            $this->log($operator, 'restored version '.$version.' of', $table, $id, $changed, [] === $plan['reset_fields'] ? '' : ' resetting '.implode(', ', $plan['reset_fields']).' (--force)');
 
-            return $this->result($table, $id, $changed, $after, $before, false);
+            return $this->result($table, $id, $changed, $after, $before, false) + $plan;
         });
+    }
+
+    /**
+     * Undo-Datensatz (auch Kindzeilen) mit Spalten, die es nicht mehr gibt: DC_Table::undo() verwirft sie und löscht danach
+     * den Undo-Eintrag, die Werte wären unwiederbringlich weg. Ohne --force ablehnen. Spalten wie Contao (getFieldNames()).
+     *
+     * @param array<mixed> $data
+     *
+     * @return list<string> tabelle.spalte
+     */
+    private function assertNoUndoLoss(int $undoId, array $data, bool $force): array
+    {
+        $dropped = [];
+        $missing = [];
+
+        foreach ($data as $table => $rows) {
+            // Tabelle ganz entfernt (Erweiterung deinstalliert): Contaos undo() kann sie nicht lesen, auch --force hilft nicht.
+            if (!$this->connection->createSchemaManager()->tablesExist([(string) $table])) {
+                $missing[] = (string) $table;
+
+                continue;
+            }
+
+            $columns = array_flip(Database::getInstance()->getFieldNames((string) $table));
+
+            foreach ((array) $rows as $row) {
+                foreach (array_keys(array_diff_key((array) $row, $columns)) as $column) {
+                    $dropped[$table.'.'.$column] = true;
+                }
+            }
+        }
+
+        $dropped = array_keys($dropped);
+
+        if ([] !== $missing) {
+            throw new AgentException('conflict', \sprintf('Undo entry %d holds rows of tables that no longer exist (%s); Contao cannot restore it, not even with --force. Reinstall the extension that provides the table first.', $undoId, implode(', ', $missing)), array_fill_keys($missing, 'missing_table'));
+        }
+
+        if ([] !== $dropped && !$force) {
+            throw new AgentException('conflict', \sprintf('Undo entry %d holds columns that no longer exist (%s); Contao would discard their values and then delete the undo entry, so they could not be recovered. Pass --force (here: accept losing these values) only if a human explicitly accepts it.', $undoId, implode(', ', $dropped)), array_fill_keys($dropped, 'dropped'));
+        }
+
+        return $dropped;
+    }
+
+    /**
+     * Was Versions::restore() (5.3 und 5.7 gleich) mit den Spalten macht, vor dem Aufruf: dropped_fields = Schlüssel der
+     * Version ohne Spalte (verworfen, bleiben in tl_version); reset_fields = Spalten, die die Version nicht kennt und deren
+     * aktueller Wert vom leeren Typwert (Widget::getEmptyValueByFieldType()) abweicht, dazu unique-Felder, deren
+     * Versionswert schon ein anderer Datensatz hat und deren heutiger Wert nicht leer ist (Contao leert sie);
+     * skipped_fields = versionize=false (bleiben) und solche unique-Felder mit schon leerem Wert.
+     *
+     * @param array<string, mixed> $before
+     *
+     * @return array{dropped_fields: list<string>, reset_fields: list<string>, skipped_fields: list<string>}
+     */
+    private function restorePlan(string $table, int $id, int $version, array $before): array
+    {
+        $data = StringUtil::deserialize($this->connection->fetchOne('SELECT data FROM tl_version WHERE fromTable = ? AND pid = ? AND version = ?', [$table, $id, $version]));
+        $plan = ['dropped_fields' => [], 'reset_fields' => [], 'skipped_fields' => []];
+
+        // Keine lesbare Version: Contao stellt nichts her.
+        if (!\is_array($data)) {
+            return $plan;
+        }
+
+        $columns = Database::getInstance()->getFieldNames($table);
+        $plan['dropped_fields'] = array_map('strval', array_keys(array_diff_key($data, array_flip($columns))));
+
+        foreach ($columns as $column) {
+            $config = $GLOBALS['TL_DCA'][$table]['fields'][$column] ?? [];
+
+            if (false === ($config['eval']['versionize'] ?? null)) {
+                $plan['skipped_fields'][] = $column;
+                continue;
+            }
+
+            if (\in_array($column, ['id', 'pid', 'ptable', 'sorting'], true)) {
+                continue;
+            }
+
+            $empty = Widget::getEmptyValueByFieldType($config['sql'] ?? []);
+
+            if (!\array_key_exists($column, $data)) {
+                if (!self::sameValue($before[$column] ?? null, $empty)) {
+                    $plan['reset_fields'][] = $column;
+                }
+            } elseif (true === ($config['eval']['unique'] ?? null) && !self::sameValue($data[$column], $empty)
+                && 0 < (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.$this->connection->quoteIdentifier($table).' WHERE '.$this->connection->quoteIdentifier($column).' = ? AND id != ?', [$data[$column], $id])) {
+                // Contao leert das Feld: ein heutiger Wert ginge verloren wie bei reset_fields.
+                $plan[self::sameValue($before[$column] ?? null, $empty) ? 'skipped_fields' : 'reset_fields'][] = $column;
+            }
+        }
+
+        return $plan;
+    }
+
+    private static function sameValue(mixed $stored, mixed $empty): bool
+    {
+        if (null === $stored || null === $empty) {
+            return $stored === $empty;
+        }
+
+        $empty = \is_bool($empty) ? (int) $empty : $empty;
+
+        return is_numeric($stored) && is_numeric($empty) ? (float) $stored === (float) $empty : (string) $stored === (string) $empty;
     }
 
     /**
@@ -593,6 +792,8 @@ class RecordWriter
         }
 
         $type = $this->assertCustomElementWrite($values, $before, $forceSave);
+        $orphans = $this->assertNoVirtualLoss($table, $id, $force);
+        $lost = [] === $orphans ? [] : ['dropped_fields' => $orphans];
         $plain = array_diff_key($values, ['rsce_data' => true]);
         $extra = $this->memberPost($table, $before, $values, $forceSave);
         $post = ['FORM_SUBMIT' => $table] + $this->toPost($table, $plain) + $extra;
@@ -657,7 +858,7 @@ class RecordWriter
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $dc->pendingValues['rsce_data'] ?? $stored)];
             $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
 
-            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true) + $dropped + $this->sideEffects($siblings) + $letters + $this->geocodingPreview($table, $values, $dc->pendingValues));
+            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true) + $dropped + $lost + $this->sideEffects($siblings) + $letters + $this->geocodingPreview($table, $values, $dc->pendingValues));
         } catch (RedirectResponseException $e) {
             // Das Backend leitet nach erfolgreichem Speichern weiter. Eine Weiterleitung vor dem Abschluss
             // von submit() (z. B. aus einem save_callback) ist kein Erfolg.
@@ -668,11 +869,11 @@ class RecordWriter
             $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
             $after = $this->fetchRow($table, $id);
             $changed = $this->changedFields($table, $before, $after);
-            $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed);
+            $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed, [] === $orphans ? '' : ' dropping stored keys '.implode(', ', $orphans).' (--force)');
             // Was RSCE nicht gespeichert hat, obwohl es einen Wert hatte (dependsOn, Altschlüssel ohne Konfiguration).
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $after['rsce_data'] ?? null)];
 
-            return $this->result($table, $id, $changed, $after, $before, false) + $dropped + $this->sideEffects($siblings) + $letters;
+            return $this->result($table, $id, $changed, $after, $before, false) + $dropped + $lost + $this->sideEffects($siblings) + $letters;
         }
 
         throw new AgentException('validation', 'The record was not saved.', $dc->fieldErrors ?: ['_record' => $this->messages()]);

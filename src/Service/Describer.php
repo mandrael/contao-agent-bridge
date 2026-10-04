@@ -264,8 +264,23 @@ class Describer
             $decoded = $this->reader->decodeRow($table, $raw);
             $fields = array_filter(array_merge(...array_values($this->legends($table, $dc->getPalette()))), static fn (string $field): bool => self::submitsInput($GLOBALS['TL_DCA'][$table]['fields'][$field]['inputType'] ?? null) || !\in_array($decoded[$field] ?? null, [null, '', []], true));
             $record = array_intersect_key($decoded, array_flip($fields));
+            $dca = $GLOBALS['TL_DCA'][$table]['fields'] ?? [];
 
-            return ['table' => $table, 'id' => $id, 'fingerprint' => RecordReader::fingerprint($raw), 'record' => (object) $record];
+            // Eine Kopie mit dieser Nutzlast verliert jeden gespeicherten Wert außerhalb (inaktive Subpalette, kein Feldrecht,
+            // Spalte ohne DCA); dort gilt dann der Standard. Ohne Vergleich mit Standards (Closures, oncreate_callback): jeder
+            // Wert außer NULL, leere Texte getrennt. Verborgene Felder (Passwort, 2FA, ohne Eingabefeld) kann keine Kopie schreiben.
+            $outside = array_filter(
+                $this->reader->expandVirtual($table, $raw),
+                fn ($value, $field): bool => null !== $value && !\array_key_exists($field, $record) && !\in_array($field, ['id', 'pid', 'ptable', 'sorting', 'tstamp'], true) && (!isset($dca[$field]) || !$this->reader->isHidden($table, (string) $field)),
+                ARRAY_FILTER_USE_BOTH,
+            );
+            $empty = array_keys(array_filter($outside, static fn ($value): bool => '' === $value));
+            $notInPayload = array_values(array_diff(array_keys($outside), $empty));
+
+            // Duplizieren im Backend setzt doNotCopy- und fallback-Felder zurück (z. B. tl_news.published); eine Kopie per create übernimmt sie.
+            $doNotCopy = array_keys(array_filter($record, static fn ($value, $field): bool => (bool) (($dca[$field]['eval']['doNotCopy'] ?? false) || ($dca[$field]['eval']['fallback'] ?? false)), ARRAY_FILTER_USE_BOTH));
+
+            return ['table' => $table, 'id' => $id, 'fingerprint' => RecordReader::fingerprint($raw), 'record' => (object) $record, 'not_in_payload' => $notInPayload, 'not_in_payload_empty' => $empty, 'not_in_payload_count' => \count($outside), 'do_not_copy' => $doNotCopy];
         });
     }
 

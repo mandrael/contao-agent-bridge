@@ -23,11 +23,12 @@ class UndoCommand extends AbstractAgentCommand
         $this
             ->addArgument('undo-id', InputArgument::OPTIONAL, 'Undo ID from record:delete')
             ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'Restore even if the undo entry holds columns that no longer exist (their values are lost for good)')
             ->addWriteOptions(dryRun: false, ifMatch: false);
     }
 
     protected function handle(InputInterface $input): array
     {
-        return $this->writer->undo($this->recordId($input, 'undo-id'), $this->operator($input), (bool) $input->getOption('publish'));
+        return $this->writer->undo($this->recordId($input, 'undo-id'), $this->operator($input), (bool) $input->getOption('publish'), (bool) $input->getOption('force'));
     }
 }

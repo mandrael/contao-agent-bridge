@@ -25,11 +25,12 @@ class VersionRestoreCommand extends AbstractAgentCommand
             ->addArgument('id', InputArgument::OPTIONAL, 'Record ID')
             ->addArgument('version', InputArgument::OPTIONAL, 'Version number from version:list')
             ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
-            ->addWriteOptions(dryRun: false, ifMatch: false);
+            ->addOption('force', null, InputOption::VALUE_NONE, 'Restore even if columns added after the version would be reset to empty (reset_fields)')
+            ->addWriteOptions(ifMatch: false);
     }
 
     protected function handle(InputInterface $input): array
     {
-        return $this->writer->restoreVersion($this->table($input), $this->recordId($input), $this->recordId($input, 'version'), $this->operator($input), (bool) $input->getOption('publish'));
+        return $this->writer->restoreVersion($this->table($input), $this->recordId($input), $this->recordId($input, 'version'), $this->operator($input), (bool) $input->getOption('publish'), (bool) $input->getOption('dry-run'), (bool) $input->getOption('force'));
     }
 }
