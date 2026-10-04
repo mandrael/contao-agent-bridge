@@ -48,8 +48,9 @@ class CustomElementData
         $config = $this->config($type);
         $data = \is_string($raw) && str_starts_with($raw, '{') ? json_decode($raw, true) : null;
 
+        // Ohne Konfiguration (Typ gewechselt, Datei entfernt) oder ohne JSON: Token-Schlüssel trotzdem schwärzen.
         if (null === $config || !\is_array($data)) {
-            return $raw;
+            return RecordReader::redactSecretJson($raw);
         }
 
         return $this->objects($config['fields'], RecordReader::redactSecretKeys($this->decodeFields($config['fields'], $data)));
@@ -67,21 +68,33 @@ class CustomElementData
     }
 
     /**
-     * Enthält die Konfiguration irgendwo (auch in Listen) ein mehrspaltiges Feld (MultiColumnWizard)? RSCE baut rsce_data
-     * bei jedem Speichern aus allen geposteten Unterfeldern neu; ein solches Feld ginge dabei verloren.
+     * Enthält die Konfiguration irgendwo (auch in Listen) ein Unterfeld, das die Bridge nicht schreiben kann
+     * (MultiColumnWizard, Widget ohne Klasse)? RSCE baut rsce_data bei jedem Speichern aus allen geposteten Unterfeldern neu;
+     * ein solches Feld ginge dabei verloren.
      */
-    public function hasMultiColumn(string $type): bool
+    public function hasUnsupportedWidget(string $type): bool
     {
-        return self::containsMultiColumn($this->config($type)['fields'] ?? []);
+        return self::containsUnsupported($this->config($type)['fields'] ?? []);
+    }
+
+    /**
+     * Unterfeld wie RecordReader::unsupportedWidget(); list und url baut RSCE selbst um (CustomElements::createDcaItem()),
+     * Gruppen und Standardfelder sind keine Wertfelder.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function unsupportedSubfield(array $config): bool
+    {
+        return RecordReader::isMultiColumn($config) || (self::isData($config) && !\in_array($config['inputType'], ['list', 'url'], true) && RecordReader::unsupportedWidget($config));
     }
 
     /**
      * @param array<mixed> $fields
      */
-    private static function containsMultiColumn(array $fields): bool
+    private static function containsUnsupported(array $fields): bool
     {
         foreach ($fields as $config) {
-            if (\is_array($config) && (RecordReader::isMultiColumn($config) || (\is_array($config['fields'] ?? null) && self::containsMultiColumn($config['fields'])))) {
+            if (\is_array($config) && (self::unsupportedSubfield($config) || (\is_array($config['fields'] ?? null) && self::containsUnsupported($config['fields'])))) {
                 return true;
             }
         }
@@ -176,6 +189,9 @@ class CustomElementData
             $key = (string) $key;
 
             if (self::isData($fields[$key] ?? null)) {
+                // Token-Unterfelder schickt kein Agent (Exit 3); in einer geänderten Liste kommen sie aus dem gespeicherten
+                // Eintrag gleicher Position (sonst leer), damit Geschwisterfelder schreibbar bleiben.
+                $value = self::withStoredSecrets($fields[$key], $value, $base[$key] ?? null);
                 $merged[$key] = $value;
                 // Unverändert zurückgeschickte Listen dürfen Altschlüssel enthalten; geänderte müssen vollständig sein.
                 $strict[$key] = $value !== ($base[$key] ?? null);
@@ -224,6 +240,46 @@ class CustomElementData
         }
 
         return ['post' => $post, 'form_fields' => array_values(array_map(static fn (array $names): string => implode(',', $names), $entries)), 'merged' => $merged, 'stored' => $this->flatten($fields, $base, 'rsce_field_')];
+    }
+
+    /**
+     * Fehlende Token-Unterfelder in Listeneinträgen aus dem gespeicherten Eintrag gleicher Position ergänzen (auch in Listen
+     * in Listen). ponytail: nach Position, nicht nach Inhalt; wer Einträge umsortiert, verschiebt die Tokens mit der Position.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function withStoredSecrets(array $config, mixed $value, mixed $stored): mixed
+    {
+        if ('list' !== $config['inputType'] || !\is_array($value) || !array_is_list($value)) {
+            return $value;
+        }
+
+        $subFields = \is_array($config['fields'] ?? null) ? $config['fields'] : [];
+        $stored = \is_array($stored) ? array_values($stored) : [];
+
+        foreach ($value as $i => $entry) {
+            if (!\is_array($entry)) {
+                continue;
+            }
+
+            $old = \is_array($stored[$i] ?? null) ? $stored[$i] : [];
+
+            foreach ($subFields as $name => $sub) {
+                if (!self::isData($sub)) {
+                    continue;
+                }
+
+                if (RecordReader::isSecretName((string) $name) && !\array_key_exists($name, $entry)) {
+                    $entry[$name] = $old[$name] ?? null;
+                } elseif (\array_key_exists($name, $entry)) {
+                    $entry[$name] = self::withStoredSecrets($sub, $entry[$name], $old[$name] ?? null);
+                }
+            }
+
+            $value[$i] = $entry;
+        }
+
+        return $value;
     }
 
     /**

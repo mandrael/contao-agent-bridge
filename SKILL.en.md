@@ -165,8 +165,8 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
    field the field type (`input`), `json` (format), `mandatory`, `default`, `options`, `dependsOn`; lists with `fields` (subfields,
    also lists in lists), `maxItems` and `minItems` (a hint only, not enforced); file fields take a path below `files/`, a UUID or
    `{uuid, path}`. `example` is a sample object in the format of `record:get`. A type without a configuration file or for another
-   table → exit 2. `rsce_data` with `"writable":false, "reason":"unsupported_widget"`: the type contains a multi-column field
-   (MultiColumnWizard); `rsce_data` and new elements of that type only in the backend, other fields (visibility, CSS ID) stay writable.
+   table → exit 2. `rsce_data` with `"writable":false, "reason":"unsupported_widget"`: the type contains a field agents cannot
+   write (MultiColumnWizard, widget without class); `rsce_data` and new elements of that type only in the backend, other fields (visibility, CSS ID) stay writable.
 2. *Read:* `record:get` shows `rsce_data` as an object with every field of the configuration (`null` without a value), lists
    as arrays, files as `{"uuid":…,"path":…}`, multiple values and image size as arrays, checkboxes as `true`/`false`. Texts appear
    as Contao stores them (`"` as `&#34;`, insert tags in URL fields with `|urlattr`); sending them back unchanged is safe.
@@ -181,7 +181,8 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
    copy: `record:get --palette` → `record:create`.
 - *Blocked (exit 2):* `rsce_data` as text, `rsce_field_*` directly, type changes to, from or between `rsce_*`, types without a
   configuration file. Without the field permission `rsce_data` exit 3. Subfields ending in `token` read as `"[redacted]"`; sending
-  them in `rsce_data` → exit 3 (`secret`), so leave them out (the stored value stays). Do not work around it with SQL.
+  them in `rsce_data` → exit 3 (`secret`), so leave them out: the stored value stays, in a changed list taken from the entry at
+  the same position (so do not reorder entries; new entries get none). Do not work around it with SQL.
 
 ### Templates (`templates/`)
 - *Admin operators only* (exit 3 otherwise): templates are executable code (`.html5` is PHP, Twig runs without a sandbox). Only
@@ -243,7 +244,7 @@ out, not as a filter either, not in `file:usages`), never writable (exit 3, `fie
 `"writable":false, "reason":"secret"` and no default. Fields with multi-column input (MultiColumnWizard, `multiColumnEditor`,
 `eval.columnFields`) or a widget without class: readable (stored text), writing → exit 3 (`unsupported_widget`), also `create` and
 `--dry-run`; change them in the backend only. `undo` and `version:restore` restore both raw, like the backend. If the database
-reports a duplicate value, the error names the index only, never the value.
+reports a duplicate value, the error names neither the value nor the index.
 `record:*` for DC_Table tables only (files only through `file:*`, no settings `tl_settings`). Files: only below `files/`, no
 copying, no source editing, no synchronization (the human runs `contao:filesync`). Members with login need a password and are
 therefore created without login. All documented limits (German): [docs/grenzen.md](docs/grenzen.md).

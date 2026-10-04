@@ -6,12 +6,15 @@ namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
  * Phase 5 (Felder auf „token“) und 6a (Sperre für MultiColumnWizard), docs/plan-token-und-mcw.md, „Nach der
- * Planprüfung“. Test-DCA tests/live/tok-dca-tl_news.php und RSCE-Testtypen tests/live/tok-rsce/ nur während eines Tests in
- * der Instanz (danach entfernt, cache:clear); Testspalten per ALTER TABLE, nur eigene. Eigene Nachrichten (Präfix acli-tok),
- * eigene Inhaltselemente der Testtypen. Nachweise per SQL; jede Ausgabe wird als Text auf die Marker durchsucht.
+ * Planprüfung“, mit Review Runde 1. Test-DCA tests/live/tok-dca-tl_news.php (5.7 auch tok-dca-tl_content.php) und
+ * RSCE-Testtypen tests/live/tok-rsce/ nur während eines Tests in der Instanz (danach entfernt, cache:clear mit Exit-Prüfung);
+ * Testspalten per ALTER TABLE, nur eigene. Eigene Nachrichten (Präfix acli-tok), eigene Inhaltselemente der Testtypen.
+ * Nachweise per SQL; jede Ausgabe wird als Text auf die Marker durchsucht.
  *
- * Gegenprobe (von Hand, je Weg): RecordReader::isSecretName() bzw. RecordReader::unsupportedWidget() auf false setzen,
- * dann muss jeder Test hier rot werden.
+ * Gegenproben (von Hand, je Weg): RecordReader::isSecretName() auf false → Token-Tests rot; isMultiColumn() auf false →
+ * acli_cols, acli_onload, acli_virtmcw und rsce_acli_mcw rot (registrierte Klasse, nur die MCW-Erkennung greift); die
+ * Klassenprüfung in unsupportedWidget() entfernen → acli_nowidget und rsce_acli_widget rot; die Prüfung nach new DcAgent()
+ * entfernen → acli_onload rot.
  */
 class TokenAndWidgetLockTest extends IntegrationTestCase
 {
@@ -20,7 +23,8 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
 
     private string $marker;
 
-    private bool $dca = false;
+    /** @var list<string> Tabellen, deren Test-DCA unter contao/dca/ liegt */
+    private array $dca = [];
 
     private bool $templates = false;
 
@@ -36,49 +40,73 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
 
     protected function tearDown(): void
     {
-        $ids = array_merge(...$this->sql("SELECT id FROM tl_news WHERE headline LIKE '{$this->marker}%'") ?: [[]]);
+        // Jeder Schritt läuft, auch wenn ein früherer scheitert; der erste Fehler wird am Ende gemeldet.
+        $errors = [];
+        $step = static function (\Closure $work) use (&$errors): void {
+            try {
+                $work();
+            } catch (\Throwable $e) {
+                $errors[] = $e;
+            }
+        };
 
-        if ([] !== $ids) {
-            $list = implode(',', $ids);
-            $this->sql("DELETE FROM tl_version WHERE fromTable = 'tl_news' AND pid IN ($list)");
-            $this->sql("DELETE FROM tl_news WHERE id IN ($list)");
-        }
+        $step(function (): void {
+            $ids = array_merge(...$this->sql("SELECT id FROM tl_news WHERE headline LIKE '{$this->marker}%'") ?: [[]]);
 
-        if ($this->templates) {
-            $elements = array_merge(...$this->sql("SELECT id FROM tl_content WHERE type IN ('rsce_acli_mcw', 'rsce_acli_token')") ?: [[]]);
+            if ([] !== $ids) {
+                $list = implode(',', $ids);
+                $this->sql("DELETE FROM tl_version WHERE fromTable = 'tl_content' AND pid IN (SELECT id FROM tl_content WHERE ptable = 'tl_news' AND pid IN ($list))");
+                $this->sql("DELETE FROM tl_content WHERE ptable = 'tl_news' AND pid IN ($list)");
+                $this->sql("DELETE FROM tl_version WHERE fromTable = 'tl_news' AND pid IN ($list)");
+                $this->sql("DELETE FROM tl_news WHERE id IN ($list)");
+            }
+        });
+
+        $step(function (): void {
+            $elements = array_merge(...$this->sql("SELECT id FROM tl_content WHERE type IN ('rsce_acli_mcw', 'rsce_acli_token', 'rsce_acli_widget', 'rsce_acli_gone')") ?: [[]]);
 
             if ([] !== $elements) {
                 $list = implode(',', $elements);
                 $this->sql("DELETE FROM tl_version WHERE fromTable = 'tl_content' AND pid IN ($list)");
                 $this->sql("DELETE FROM tl_content WHERE id IN ($list)");
             }
-        }
+        });
 
         // Auch nach einem Abbruch mitten im Test (gelöschte Nachricht im Undo, Versionen).
-        $this->sql("DELETE FROM tl_undo WHERE data LIKE '%{$this->marker}%'");
-        $this->sql("DELETE FROM tl_version WHERE data LIKE '%{$this->marker}%'");
+        $step(fn () => $this->sql("DELETE FROM tl_undo WHERE data LIKE '%{$this->marker}%'"));
+        $step(fn () => $this->sql("DELETE FROM tl_version WHERE data LIKE '%{$this->marker}%'"));
 
         foreach ($this->columns as [$table, $column]) {
-            $this->sql("ALTER TABLE $table DROP COLUMN $column");
+            $step(fn () => $this->sql("ALTER TABLE $table DROP COLUMN $column"));
         }
 
-        if ($this->dca) {
-            unlink($this->dir().'/contao/dca/tl_news.php');
-            rmdir($this->dir().'/contao/dca');
-            rmdir($this->dir().'/contao');
+        foreach ($this->dca as $table) {
+            $step(fn () => unlink($this->dir().'/contao/dca/'.$table.'.php'));
+        }
+
+        if ([] !== $this->dca) {
+            $step(fn () => rmdir($this->dir().'/contao/dca'));
+            $step(fn () => rmdir($this->dir().'/contao'));
         }
 
         if ($this->templates) {
             foreach ($this->templateFiles() as $file) {
-                unlink($this->dir().'/templates/'.$file);
+                $step(fn () => is_file($this->dir().'/templates/'.$file) && unlink($this->dir().'/templates/'.$file));
             }
         }
 
-        if ($this->dca || $this->templates) {
-            $this->exec(['ddev', 'exec', 'contao-console', 'cache:clear'], null, $exit);
+        if ([] !== $this->dca || $this->templates) {
+            $step(function (): void {
+                $this->exec(['ddev', 'exec', 'contao-console', 'cache:clear'], null, $exit);
+                $this->assertSame(0, $exit, 'cache:clear after removing the test DCA and templates');
+            });
         }
 
         parent::tearDown();
+
+        if ([] !== $errors) {
+            throw $errors[0];
+        }
     }
 
     /**
@@ -151,7 +179,7 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
 
     /**
      * version:restore und undo stellen Tokenwerte roh her (wie das Backend); die Antworten nennen das Feld nur als Namen.
-     * Eine Unique-Verletzung beim Undo meldet nur den Index, nicht den Datenbanktext mit dem Wert.
+     * Eine Unique-Verletzung beim Undo meldet keinen Teil des Datenbanktexts.
      */
     public function testRestoreAndUndoNameTokensOnlyAndHideDuplicateValues(): void
     {
@@ -181,7 +209,9 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
 
         $json = $this->refused(['agent:undo', (string) $delete['undo_id'], '--operator=it-admin'], 'conflict');
         $this->assertClean($json, 'undo conflict');
-        $this->assertStringContainsString('acli_uniqtoken', json_encode($json['fields'], JSON_THROW_ON_ERROR), 'Index named');
+        // Kein Teil des Datenbanktexts, auch kein Index (der Wert könnte „' for key '“ enthalten).
+        $this->assertSame([], $json['fields']);
+        $this->assertStringNotContainsString('Duplicate entry', $json['error']);
         $this->assertSame('0', $this->sqlValue("SELECT COUNT(*) FROM tl_news WHERE id = $id"));
 
         $this->sql("UPDATE tl_news SET acli_uniqtoken = NULL WHERE id = $other");
@@ -191,7 +221,8 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
     }
 
     /**
-     * file:usages nennt ein Token-Dateifeld nicht (weder Zeile noch Anzahl); der Löschschutz zählt es weiter.
+     * file:usages nennt ein Token-Dateifeld nicht (weder Zeile noch Anzahl), auch kein RSCE-Unterfeld mit Token-Namen; der
+     * Löschschutz zählt beide weiter.
      */
     public function testFileUsagesHideTokenFieldsButDeleteProtectionCountsThem(): void
     {
@@ -208,11 +239,19 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
         $protection = $this->deleteCount($file);
 
         $this->sql("UPDATE tl_news SET acliAssetToken = UNHEX('$uuid') WHERE id = $id");
+        $references = 1;
+
+        // RSCE: die UUID steht nur unter einem Token-Schlüssel im Blob (LOCATE braucht keine Konfiguration).
+        if ('1' === $this->sqlValue("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tl_content' AND COLUMN_NAME = 'rsce_data'")) {
+            $text = strtolower(substr($uuid, 0, 8).'-'.substr($uuid, 8, 4).'-'.substr($uuid, 12, 4).'-'.substr($uuid, 16, 4).'-'.substr($uuid, 20));
+            $this->element('rsce_acli_token', '{"titel":"t","dateiToken":"'.$text.'"}', (int) $this->sqlValue('SELECT id FROM tl_article ORDER BY id LIMIT 1'));
+            ++$references;
+        }
 
         $after = $this->ok(['agent:file:usages', $file, '--operator=it-admin']);
-        $this->assertSame([$usages['usages'], $usages['counts']], [$after['usages'], $after['counts']]);
+        $this->assertSame([$usages['usages'], $usages['counts'], $usages['hints']], [$after['usages'], $after['counts'], $after['hints']]);
         $this->assertStringNotContainsString('acliAssetToken', json_encode($after, JSON_THROW_ON_ERROR));
-        $this->assertSame($protection + 1, $this->deleteCount($file), 'Delete protection still counts the reference');
+        $this->assertSame($protection + $references, $this->deleteCount($file), 'Delete protection still counts the references');
         $this->assertNotNull($this->sqlValue("SELECT id FROM tl_files WHERE path = '$file'"));
     }
 
@@ -265,8 +304,14 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
         // Lesen wie heute: der Blob als Text (Dekodierung erst mit 6b).
         $this->assertSame($blob, $this->ok(['agent:record:get', 'tl_news', (string) $id])['record']['acli_mcw']);
 
+        // acli_mcw: Name und Klasse; acli_cols: nur MCW-Erkennung; acli_nowidget: nur Klassenprüfung; acli_onload: erst nach
+        // dem onload_callback mehrspaltig (Prüfung nach new DcAgent(), bei create vor INSERT).
+        $locked = ['acli_mcw', 'acli_cols', 'acli_nowidget', 'acli_onload'];
         $describe = $this->ok(['agent:describe', 'tl_news', '--type=default', '--operator=it-admin']);
-        $this->assertSame([false, 'unsupported_widget'], [$describe['fields']['acli_mcw']['writable'] ?? null, $describe['fields']['acli_mcw']['reason'] ?? null]);
+
+        foreach ($locked as $field) {
+            $this->assertSame([false, 'unsupported_widget'], [$describe['fields'][$field]['writable'] ?? null, $describe['fields'][$field]['reason'] ?? null], $field);
+        }
 
         $state = $this->state($id);
         $increment = $this->autoIncrement('tl_news');
@@ -278,16 +323,28 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
                 $this->assertSame($state, $this->state($id), 'update '.implode(' ', $flags));
             }
 
-            $json = $this->refused(['agent:record:create', 'tl_news', '--into='.$this->archive(), '--operator=it-admin', ...$flags], 'denied', ['headline' => $this->marker.'-neu', 'acli_mcw' => [['dateFrom' => '06.10.2026']]]);
-            $this->assertSame(['acli_mcw' => 'unsupported_widget'], $json['fields']);
-            $this->assertSame($increment, $this->autoIncrement('tl_news'), 'No INSERT '.implode(' ', $flags));
+            foreach (['acli_cols' => 'x', 'acli_nowidget' => 'x', 'acli_onload' => 'x'] as $field => $value) {
+                $json = $this->refused(['agent:record:update', 'tl_news', (string) $id, '--operator=it-admin', ...$flags], 'denied', ['acli_plain' => 'neu', $field => $value]);
+                $this->assertSame([$field => 'unsupported_widget'], $json['fields'], $field);
+                $this->assertSame($state, $this->state($id), $field.' '.implode(' ', $flags));
+            }
+
+            foreach (['acli_mcw' => [['dateFrom' => '06.10.2026']], 'acli_onload' => 'x'] as $field => $value) {
+                $json = $this->refused(['agent:record:create', 'tl_news', '--into='.$this->archive(), '--operator=it-admin', ...$flags], 'denied', ['headline' => $this->marker.'-neu', $field => $value]);
+                $this->assertSame([$field => 'unsupported_widget'], $json['fields']);
+                $this->assertSame($increment, $this->autoIncrement('tl_news'), 'No INSERT '.$field.' '.implode(' ', $flags));
+            }
         }
 
-        // Kopie über --palette: das Feld steht in locked_fields, nicht in der Nutzlast und nicht in not_in_payload.
+        // Kopie über --palette: die Felder stehen in locked_fields, nicht in der Nutzlast und nicht in not_in_payload.
         $palette = $this->ok(['agent:record:get', 'tl_news', (string) $id, '--palette', '--operator=it-admin']);
-        $this->assertSame(['acli_mcw'], $palette['locked_fields']);
-        $this->assertArrayNotHasKey('acli_mcw', $palette['record']);
-        $this->assertNotContains('acli_mcw', [...$palette['not_in_payload'], ...$palette['not_in_payload_empty']]);
+        $this->assertSame($locked, $palette['locked_fields']);
+
+        foreach ($locked as $field) {
+            $this->assertArrayNotHasKey($field, $palette['record']);
+            $this->assertNotContains($field, [...$palette['not_in_payload'], ...$palette['not_in_payload_empty']]);
+        }
+
         $copy = array_diff_key($palette['record'], ['alias' => true]);
         $copy['headline'] = $this->marker.'-kopie';
         $created = $this->ok(['agent:record:create', 'tl_news', '--into='.$this->archive(), '--operator=it-admin'], $copy);
@@ -331,13 +388,16 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
         $this->installTemplates();
         $increment = $this->autoIncrement('tl_content');
 
-        // MCW im Typ: describe, Anlegen, rsce_data schreiben → Exit 3; Sichtbarkeit bleibt möglich, rsce_data byte-gleich.
-        $describe = $this->ok(['agent:describe', 'tl_content', '--type=rsce_acli_mcw', '--operator=it-admin']);
-        $this->assertSame([false, 'unsupported_widget'], [$describe['fields']['rsce_data']['writable'] ?? null, $describe['fields']['rsce_data']['reason'] ?? null]);
+        // MCW im Typ (nur MCW-Erkennung) und Widget ohne Klasse (nur Klassenprüfung): describe, Anlegen, rsce_data schreiben
+        // → Exit 3; Sichtbarkeit bleibt möglich, rsce_data byte-gleich.
+        foreach (['rsce_acli_mcw', 'rsce_acli_widget'] as $type) {
+            $describe = $this->ok(['agent:describe', 'tl_content', '--type='.$type, '--operator=it-admin']);
+            $this->assertSame([false, 'unsupported_widget'], [$describe['fields']['rsce_data']['writable'] ?? null, $describe['fields']['rsce_data']['reason'] ?? null], $type);
 
-        foreach ([['titel' => 'x'], []] as $data) {
-            $json = $this->refused(['agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], 'denied', ['type' => 'rsce_acli_mcw'] + ([] === $data ? [] : ['rsce_data' => $data]));
-            $this->assertSame(['rsce_data' => 'unsupported_widget'], $json['fields']);
+            foreach ([['titel' => 'x'], []] as $data) {
+                $json = $this->refused(['agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], 'denied', ['type' => $type] + ([] === $data ? [] : ['rsce_data' => $data]));
+                $this->assertSame(['rsce_data' => 'unsupported_widget'], $json['fields'], $type);
+            }
         }
 
         $this->assertSame($increment, $this->autoIncrement('tl_content'), 'No INSERT');
@@ -356,10 +416,10 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
             $this->assertSame($before[0][0], $this->sqlValue("SELECT HEX(rsce_data) FROM tl_content WHERE id = $element"));
         }
 
-        // Token-Unterfeld.
-        $element = $this->element('rsce_acli_token', '{"titel":"t","apiToken":"'.$this->marker.'-SECRET"}', $article);
+        // Token-Unterfeld, auch in einer Liste.
+        $element = $this->element('rsce_acli_token', '{"titel":"t","apiToken":"'.$this->marker.'-SECRET","zeilen":[{"text":"a","zeileToken":"'.$this->marker.'-SECRET-0"},{"text":"b","zeileToken":"'.$this->marker.'-SECRET-1"}]}', $article);
         $get = $this->ok(['agent:record:get', 'tl_content', (string) $element]);
-        $this->assertSame(['titel' => 't', 'apiToken' => '[redacted]'], $get['record']['rsce_data']);
+        $this->assertSame(['titel' => 't', 'apiToken' => '[redacted]', 'zeilen' => [['text' => 'a', 'zeileToken' => '[redacted]'], ['text' => 'b', 'zeileToken' => '[redacted]']]], $get['record']['rsce_data']);
         $this->assertClean($get, 'record:get rsce');
         $this->assertClean($this->ok(['agent:record:list', 'tl_content', '--where=id='.$element, '--fields=id,rsce_data']), 'record:list rsce');
 
@@ -370,9 +430,9 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
 
         $stored = $this->sqlValue("SELECT HEX(rsce_data) FROM tl_content WHERE id = $element");
 
-        foreach ([['apiToken' => 'neu'], ['titel' => 'neu', 'apiToken' => '[redacted]']] as $data) {
+        foreach ([[['apiToken' => 'neu'], 'rsce_data.apiToken'], [['titel' => 'neu', 'apiToken' => '[redacted]'], 'rsce_data.apiToken'], [['zeilen' => [['text' => 'a', 'zeileToken' => 'neu']]], 'rsce_data.zeilen[0].zeileToken']] as [$data, $path]) {
             $json = $this->refused(['agent:record:update', 'tl_content', (string) $element, '--operator=it-admin'], 'denied', ['rsce_data' => $data]);
-            $this->assertSame(['rsce_data.apiToken' => 'secret'], $json['fields']);
+            $this->assertSame([$path => 'secret'], $json['fields']);
             $this->assertSame($stored, $this->sqlValue("SELECT HEX(rsce_data) FROM tl_content WHERE id = $element"));
         }
 
@@ -383,11 +443,76 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
         // Anderes Unterfeld ändern: der gespeicherte Token bleibt (RSCE postet ihn mit), die Antwort zeigt ihn nicht.
         $json = $this->ok(['agent:record:update', 'tl_content', (string) $element, '--operator=it-admin'], ['rsce_data' => ['titel' => 'neu']]);
         $this->assertClean($json, 'update rsce');
-        $this->assertSame(['titel' => 'neu', 'apiToken' => $this->marker.'-SECRET'], json_decode((string) $this->sqlValue("SELECT rsce_data FROM tl_content WHERE id = $element"), true));
+        $saved = json_decode((string) $this->sqlValue("SELECT rsce_data FROM tl_content WHERE id = $element"), true);
+        $this->assertSame(['neu', $this->marker.'-SECRET'], [$saved['titel'] ?? null, $saved['apiToken'] ?? null]);
+
+        // Liste ändern ohne Token-Unterfelder: sie kommen aus dem gespeicherten Eintrag gleicher Position, ein neuer Eintrag
+        // bleibt leer.
+        $json = $this->ok(['agent:record:update', 'tl_content', (string) $element, '--operator=it-admin'], ['rsce_data' => ['zeilen' => [['text' => 'A'], ['text' => 'B'], ['text' => 'C']]]]);
+        $this->assertClean($json, 'update rsce list');
+        $saved = json_decode((string) $this->sqlValue("SELECT rsce_data FROM tl_content WHERE id = $element"), true);
+        $this->assertSame([['A', $this->marker.'-SECRET-0'], ['B', $this->marker.'-SECRET-1'], ['C', '']], array_map(static fn (array $row): array => [$row['text'] ?? null, $row['zeileToken'] ?? null], $saved['zeilen'] ?? []));
+
+        // Typ ohne Konfiguration (Vorlage fehlt): rsce_data als Text, Token-Schlüssel trotzdem geschwärzt.
+        $gone = $this->element('rsce_acli_gone', '{"titel":"t","apiToken":"'.$this->marker.'-SECRET"}', $article);
+        $get = $this->ok(['agent:record:get', 'tl_content', (string) $gone]);
+        $this->assertClean($get, 'record:get without configuration');
+        $this->assertStringContainsString('[redacted]', (string) $get['record']['rsce_data']);
+        $this->assertClean($this->ok(['agent:record:list', 'tl_content', '--where=id='.$gone, '--fields=id,rsce_data']), 'record:list without configuration');
 
         // Anlegen ohne Token: RSCE setzt den Standardwert wie das Backend; die Antwort zeigt ihn nicht.
         $json = $this->ok(['agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], ['type' => 'rsce_acli_token', 'rsce_data' => ['titel' => 'neu']]);
         $this->assertClean($json, 'create rsce');
+    }
+
+    /**
+     * agent:inventory: verborgene Felder ohne Standardwert, Optionen und SQL-Standard (nur der Spaltentyp); andere unverändert.
+     */
+    public function testInventoryHidesDefaultsOfHiddenFields(): void
+    {
+        $this->install();
+        $fields = $this->ok(['agent:inventory'])['dca']['tl_news']['fields'];
+
+        $this->assertArrayNotHasKey('default', $fields['acliSecretTOKEN']);
+        $this->assertSame('varchar(64)', $fields['acliSecretTOKEN']['sql']);
+        $this->assertClean($fields['acliSecretTOKEN'], 'inventory');
+        $this->assertSame("varchar(64) NOT NULL default ''", $fields['acli_plain']['sql']);
+        $this->assertSame([['dateFrom' => 'acli-mcw-default']], $fields['acli_mcw']['default']);
+    }
+
+    /**
+     * Contao 5.7: virtuelle Felder (JSON-Zielspalte) mit Token-Namen sind verborgen und gesperrt, mehrspaltige gesperrt;
+     * jsonData bleibt beim Speichern anderer Felder erhalten.
+     */
+    public function testVirtualFields(): void
+    {
+        if (null === $this->sqlValue("SHOW COLUMNS FROM tl_content LIKE 'jsonData'")) {
+            $this->markTestSkipped('Virtuelle Felder erst ab Contao 5.7.');
+        }
+
+        $this->install(['tl_news', 'tl_content']);
+        $news = $this->news();
+        $child = (string) $this->ok(['agent:record:create', 'tl_content', '--into='.$news, '--ptable=tl_news', '--operator=it-admin'], ['type' => 'text', 'text' => '<p>'.$this->marker.'</p>'])['id'];
+        $this->sql("UPDATE tl_content SET jsonData = '{\"acliVirtToken\":\"{$this->marker}-SECRET\",\"acli_virtmcw\":\"x\"}' WHERE id = $child");
+        $state = $this->sql("SELECT jsonData, text, tstamp FROM tl_content WHERE id = $child");
+
+        $get = $this->ok(['agent:record:get', 'tl_content', $child]);
+        $this->assertArrayNotHasKey('acliVirtToken', $get['record']);
+        $this->assertSame('x', $get['record']['acli_virtmcw']);
+        $this->assertClean($get, 'record:get virtual');
+
+        foreach ([['acliVirtToken', 'secret'], ['acli_virtmcw', 'unsupported_widget']] as [$field, $reason]) {
+            foreach ([[], ['--dry-run']] as $flags) {
+                $json = $this->refused(['agent:record:update', 'tl_content', $child, '--operator=it-admin', ...$flags], 'denied', ['text' => '<p>neu</p>', $field => 'y']);
+                $this->assertSame([$field => $reason], $json['fields']);
+                $this->assertSame($state, $this->sql("SELECT jsonData, text, tstamp FROM tl_content WHERE id = $child"));
+            }
+        }
+
+        $json = $this->ok(['agent:record:update', 'tl_content', $child, '--operator=it-admin'], ['text' => '<p>neu</p>']);
+        $this->assertClean($json, 'update virtual');
+        $stored = json_decode((string) $this->sqlValue("SELECT jsonData FROM tl_content WHERE id = $child"), true);
+        $this->assertSame([$this->marker.'-SECRET', 'x'], [$stored['acliVirtToken'] ?? null, $stored['acli_virtmcw'] ?? null]);
     }
 
     /**
@@ -402,18 +527,27 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
         }
     }
 
-    private function install(): void
+    /**
+     * @param list<string> $tables Test-DCAs (tests/live/tok-dca-<tabelle>.php)
+     */
+    private function install(array $tables = ['tl_news']): void
     {
         $this->addColumn('tl_news', 'acliSecretTOKEN', "varchar(64) NOT NULL DEFAULT ''");
         $this->addColumn('tl_news', 'acli_plain', "varchar(64) NOT NULL DEFAULT ''");
         $this->addColumn('tl_news', 'acli_mcw', 'blob NULL');
+        $this->addColumn('tl_news', 'acli_cols', 'blob NULL');
+        $this->addColumn('tl_news', 'acli_nowidget', "varchar(64) NOT NULL DEFAULT ''");
+        $this->addColumn('tl_news', 'acli_onload', "varchar(64) NOT NULL DEFAULT ''");
         $this->addColumn('tl_news', 'acliAssetToken', 'binary(16) NULL');
 
-        $file = $this->dir().'/contao/dca/tl_news.php';
         $this->assertDirectoryDoesNotExist($this->dir().'/contao');
-        mkdir(\dirname($file), 0755, true);
-        $this->dca = true;
-        copy(\dirname(__DIR__).'/live/tok-dca-tl_news.php', $file);
+        mkdir($this->dir().'/contao/dca', 0755, true);
+
+        foreach ($tables as $table) {
+            $this->dca[] = $table;
+            copy(\dirname(__DIR__).'/live/tok-dca-'.$table.'.php', $this->dir().'/contao/dca/'.$table.'.php');
+        }
+
         $this->exec(['ddev', 'exec', 'contao-console', 'cache:clear'], null, $exit);
         $this->assertSame(0, $exit, 'cache:clear');
     }
@@ -439,7 +573,7 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
      */
     private function templateFiles(): array
     {
-        return ['rsce_acli_mcw.html5', 'rsce_acli_mcw_config.php', 'rsce_acli_token.html5', 'rsce_acli_token_config.php'];
+        return ['rsce_acli_mcw.html5', 'rsce_acli_mcw_config.php', 'rsce_acli_token.html5', 'rsce_acli_token_config.php', 'rsce_acli_widget.html5', 'rsce_acli_widget_config.php'];
     }
 
     private function addColumn(string $table, string $column, string $definition): void
@@ -494,7 +628,7 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
      */
     private function state(int $id): array
     {
-        return $this->sql("SELECT (SELECT MD5(CONCAT_WS('|', headline, acliSecretTOKEN, acli_plain, HEX(acli_mcw), tstamp)) FROM tl_news WHERE id = $id), (SELECT COUNT(*) FROM tl_version WHERE fromTable = 'tl_news' AND pid = $id)");
+        return $this->sql("SELECT (SELECT MD5(CONCAT_WS('|', headline, acliSecretTOKEN, acli_plain, HEX(acli_mcw), HEX(acli_cols), acli_nowidget, acli_onload, tstamp)) FROM tl_news WHERE id = $id), (SELECT COUNT(*) FROM tl_version WHERE fromTable = 'tl_news' AND pid = $id)");
     }
 
     /**

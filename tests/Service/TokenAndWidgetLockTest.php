@@ -130,11 +130,49 @@ class TokenAndWidgetLockTest extends TestCase
         $this->assertSame([], CustomElementData::secretPaths(['titel' => 'a', 'liste' => [['text' => 'b']]]));
         $this->assertSame(['rsce_data.apiToken', 'rsce_data.liste[1].rowTOKEN'], CustomElementData::secretPaths(['apiToken' => 'x', 'liste' => [['text' => 'b'], ['rowTOKEN' => null]]]));
 
-        $contains = new \ReflectionMethod(CustomElementData::class, 'containsMultiColumn');
-        $this->assertFalse($contains->invoke(null, ['titel' => ['inputType' => 'text'], 'liste' => ['inputType' => 'list', 'fields' => ['text' => ['inputType' => 'text']]]]));
+        $contains = new \ReflectionMethod(CustomElementData::class, 'containsUnsupported');
+        // list und url baut RSCE selbst um, group ist kein Wertfeld.
+        $this->assertFalse($contains->invoke(null, ['titel' => ['inputType' => 'text'], 'link' => ['inputType' => 'url'], 'g' => ['inputType' => 'group'], 'liste' => ['inputType' => 'list', 'fields' => ['text' => ['inputType' => 'text']]]]));
         // Verschachtelt in einer Liste in einer Liste.
         $this->assertTrue($contains->invoke(null, ['liste' => ['inputType' => 'list', 'fields' => ['innen' => ['inputType' => 'list', 'fields' => ['termine' => ['inputType' => 'multiColumnWizard']]]]]]));
+        // MCW-Erkennung allein (registrierte Klasse) und Widget ohne Klasse allein.
         $this->assertTrue($contains->invoke(null, ['termine' => ['inputType' => 'text', 'eval' => ['columnFields' => ['a' => []]]]]));
+        $this->assertTrue($contains->invoke(null, ['upload' => ['inputType' => 'fineUploader']]));
+    }
+
+    public function testRsceTokenSubfieldsOfChangedListsComeFromTheStoredEntry(): void
+    {
+        $fill = new \ReflectionMethod(CustomElementData::class, 'withStoredSecrets');
+        $config = ['inputType' => 'list', 'fields' => ['titel' => ['inputType' => 'text'], 'apiToken' => ['inputType' => 'text'], 'innen' => ['inputType' => 'list', 'fields' => ['subToken' => ['inputType' => 'text']]]]];
+        $stored = [['titel' => 'a', 'apiToken' => 's0', 'innen' => [['subToken' => 'i0']]], ['titel' => 'b', 'apiToken' => 's1', 'innen' => []]];
+
+        $this->assertSame(
+            [['titel' => 'A', 'innen' => [['subToken' => 'i0'], ['subToken' => null]], 'apiToken' => 's0'], ['titel' => 'B', 'innen' => [], 'apiToken' => 's1'], ['titel' => 'neu', 'innen' => [], 'apiToken' => null]],
+            $fill->invoke(null, $config, [['titel' => 'A', 'innen' => [[], []]], ['titel' => 'B', 'innen' => []], ['titel' => 'neu', 'innen' => []]], $stored),
+        );
+        // Kein Listenfeld: unverändert.
+        $this->assertSame('x', $fill->invoke(null, ['inputType' => 'text'], 'x', 'y'));
+    }
+
+    public function testRedactSecretJsonWithoutConfiguration(): void
+    {
+        $this->assertSame('{"titel":"t","apiToken":"[redacted]","liste":[{"rowTOKEN":"[redacted]"}]}', RecordReader::redactSecretJson('{"titel":"t","apiToken":"SECRET","liste":[{"rowTOKEN":"SECRET"}]}'));
+        // Ohne Treffer byte-gleich (auch Formatierung und leere Objekte).
+        $this->assertSame('{ "titel": {} }', RecordReader::redactSecretJson('{ "titel": {} }'));
+        // Nicht dekodierbar: mit „token“ ganz geschwärzt, sonst roh.
+        $this->assertSame('[redacted]', RecordReader::redactSecretJson('{"apiToken":"SECRET"'));
+        $this->assertSame('kein json', RecordReader::redactSecretJson('kein json'));
+        $this->assertNull(RecordReader::redactSecretJson(null));
+    }
+
+    public function testInventoryKeepsOnlyTheColumnTypeOfHiddenFields(): void
+    {
+        $type = new \ReflectionMethod(\Mandrael\ContaoAgentBridgeBundle\Command\InventoryCommand::class, 'sqlType');
+
+        $this->assertSame('varchar(64)', $type->invoke(null, "varchar(64) NOT NULL default 'SECRET'"));
+        $this->assertSame('int(10) unsigned', $type->invoke(null, 'int(10) unsigned NOT NULL default 4'));
+        $this->assertSame(['type' => 'string', 'length' => 64, 'notnull' => true], $type->invoke(null, ['type' => 'string', 'length' => 64, 'default' => 'SECRET', 'notnull' => true, 'columnDefinition' => "varchar(64) default 'SECRET'"]));
+        $this->assertNull($type->invoke(null, "'SECRET'"));
     }
 
     public function testDuplicateEntryValueIsAlwaysRedacted(): void

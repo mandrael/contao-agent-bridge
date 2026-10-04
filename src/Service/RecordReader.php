@@ -252,6 +252,27 @@ class RecordReader
     }
 
     /**
+     * Gespeicherter JSON-Text ohne bekannte Struktur (rsce_data ohne Konfiguration): Werte unter Schlüsseln auf „token“ als
+     * [redacted]; Text, der sich nicht dekodieren lässt und „token“ enthält, ganz (fail-closed). Sonst unverändert.
+     */
+    public static function redactSecretJson(mixed $raw): mixed
+    {
+        if (!\is_string($raw)) {
+            return $raw;
+        }
+
+        $data = json_decode($raw, true);
+
+        if (\is_array($data)) {
+            $redacted = self::redactSecretKeys($data);
+
+            return $redacted === $data ? $raw : (string) json_encode($redacted, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+
+        return 1 === preg_match('/token/i', $raw) ? '[redacted]' : $raw;
+    }
+
+    /**
      * Wie load(), für Befehle mit eigenem Backend-Kontext (record:get --palette).
      */
     public function assertReadable(string $table): void

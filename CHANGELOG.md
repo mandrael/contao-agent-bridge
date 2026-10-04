@@ -12,13 +12,18 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   nur als Name, `file:usages` ohne Zeile und Anzahl, Löschschutz zählt weiter), nie schreibbar (Exit 3, `fields`: `secret`, bei
   `create` vor INSERT); Schlüssel auf `token` in `form_data` und `rsce_data` als `[redacted]`, RSCE-Unterfelder auf `token` in der
   Eingabe Exit 3; `describe` und `agent:inventory` ohne Standardwert und Optionen verborgener Felder, `describe` mit `reason`.
-  Unique-Verletzungen melden nur den Index; `Duplicate entry '…'` wird in jeder Fehlerausgabe und in `log:list` geschwärzt.
+  Unique-Verletzungen melden keinen Datenbanktext; `Duplicate entry '…'` wird in jeder Fehlerausgabe und in `log:list` geschwärzt.
   Sofortsperre MultiColumnWizard: `inputType` `multiColumnWizard`/`multiColumnEditor`, `eval.columnFields` oder ein `inputType` ohne
   Widget-Klasse → Schreiben Exit 3 (`unsupported_widget`), auch `create` vor INSERT und `--dry-run`; `describe` `writable: false`;
   `record:get --palette` neu mit `locked_fields`; RSCE-Typen mit mehrspaltigem Unterfeld sperren `rsce_data` und das Anlegen.
   Lesen unverändert (Text), `undo`/`version:restore` roh erlaubt. Unit-Test `tests/Service/TokenAndWidgetLockTest.php`,
   Integrationstest `TokenAndWidgetLockTest` (Test-DCA `tests/live/tok-dca-tl_news.php`, RSCE-Typen `tests/live/tok-rsce/`).
-  SKILL DE/EN, README DE/EN, `docs/grenzen.md`.
+  SKILL DE/EN, README DE/EN, `docs/grenzen.md`. Nach Review Runde 1 (dsh, Codex): `rsce_data` ohne Konfiguration und nicht
+  dekodierbarer Text schwärzen Token-Schlüssel; `file:usages` übergeht Verweise nur unter Token-Schlüsseln in `rsce_data`;
+  `agent:inventory` ohne `default`, `options` und SQL-Standard aller verborgenen Felder; Unique-Verletzung ohne Index (kein
+  Teilstring des Datenbanktexts); Widget-Prüfung zusätzlich nach den `onload_callback`s (bei `create` vor INSERT); RSCE-Unterfelder
+  mit Widget ohne Klasse sperren den Typ; Token-Unterfelder geänderter RSCE-Listen aus dem gespeicherten Eintrag gleicher Position.
+  Integrationstest mit Gegenproben je Erkennung, `onload`-Umbau, virtuellen Feldern (5.7), `inventory`, robustem Aufräumen.
 - F1/F2 Feldverschiebung durch Erweiterungen (`docs/plan-feldverschiebung.md`, „Nach der Planprüfung“): `agent:undo` mit Spalten,
   die es nicht mehr gibt (auch in Kindzeilen) → Exit 4 vor dem Core-Aufruf, Undo-Eintrag bleibt; `--force` (neu an `undo`) stellt her
   und nennt `dropped_fields`; fehlt eine Tabelle des Eintrags ganz, immer Exit 4 (`missing_table`). `agent:version:restore` neu mit `--dry-run` und `--force`: `dropped_fields`, `reset_fields`,

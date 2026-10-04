@@ -165,7 +165,8 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
    (`input`), `json` (Format), `mandatory`, `default`, `options`, `dependsOn`; Listen mit `fields` (Unterfelder, auch Listen in Listen),
    `maxItems` und `minItems` (nur Hinweis, nicht geprüft); Dateifelder nehmen Pfad unter `files/`, UUID oder `{uuid, path}`.
    `example` ist ein Beispielobjekt im Format von `record:get`. Typ ohne Konfigurationsdatei oder für eine andere Tabelle → Exit 2.
-   `rsce_data` mit `"writable":false, "reason":"unsupported_widget"`: der Typ enthält ein mehrspaltiges Feld (MultiColumnWizard);
+   `rsce_data` mit `"writable":false, "reason":"unsupported_widget"`: der Typ enthält ein Feld, das Agenten nicht schreiben
+   können (MultiColumnWizard, Widget ohne Klasse);
    `rsce_data` und neue Elemente dieses Typs nur im Backend, andere Felder (Sichtbarkeit, CSS-ID) bleiben schreibbar.
 2. *Lesen:* `record:get` zeigt `rsce_data` als Objekt mit allen Feldern der Konfiguration (ohne Wert `null`), Listen als Arrays,
    Dateien als `{"uuid":…,"path":…}`, Mehrfachwerte und Bildgröße als Arrays, Checkboxen als `true`/`false`. Texte stehen so da,
@@ -181,7 +182,8 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
    Kopie: `record:get --palette` → `record:create`.
 - *Gesperrt (Exit 2):* `rsce_data` als Text, `rsce_field_*` direkt, Typwechsel auf, weg von oder zwischen `rsce_*`, Typen ohne
   Konfigurationsdatei. Ohne Feldrecht `rsce_data` Exit 3. Unterfelder auf `token` lesen sich als `"[redacted]"`; sie in `rsce_data`
-  zu schicken → Exit 3 (`secret`), also weglassen (der gespeicherte Wert bleibt). Nicht per SQL ausweichen.
+  zu schicken → Exit 3 (`secret`), also weglassen: der gespeicherte Wert bleibt, in einer geänderten Liste aus dem Eintrag gleicher
+  Position (Einträge also nicht umsortieren; neue Einträge bekommen keinen). Nicht per SQL ausweichen.
 
 ### Templates (`templates/`)
 - *Nur Admin-Operatoren* (sonst Exit 3): Templates sind ausführbarer Code (`.html5` ist PHP, Twig läuft ohne Sandbox). Es zählen
@@ -244,7 +246,7 @@ lesbar (`[redacted]` oder ganz weg, auch nicht als Filter, nicht in `file:usages
 `describe` zeigt sie mit `"writable":false, "reason":"secret"` ohne Standardwert. Felder mit mehrspaltiger Eingabe
 (MultiColumnWizard, `multiColumnEditor`, `eval.columnFields`) oder einem Widget ohne Klasse: lesbar (gespeicherter Text), Schreiben
 → Exit 3 (`unsupported_widget`), auch `create` und `--dry-run`; nur im Backend ändern. `undo` und `version:restore` stellen beide
-roh her wie das Backend. Meldet die Datenbank einen doppelten Wert, nennt der Fehler nur den Index, nie den Wert.
+roh her wie das Backend. Meldet die Datenbank einen doppelten Wert, nennt der Fehler weder Wert noch Index.
 `record:*` nur für DC_Table-Tabellen (Dateien nur über `file:*`, keine Einstellungen `tl_settings`). Dateien: nur unter `files/`,
 kein Kopieren, kein Quelltext bearbeiten, kein Abgleich (`contao:filesync` macht der Mensch). Mitglieder mit Login brauchen ein
 Passwort und werden daher ohne Login angelegt. Alle belegten Grenzen: [docs/grenzen.md](docs/grenzen.md).

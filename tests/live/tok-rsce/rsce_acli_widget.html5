@@ -1,0 +1,1 @@
+<div class="rsce-acli-widget<?= $this->class ? ' '.$this->class : '' ?>"<?= $this->cssID ?>><?= $this->titel ?></div>

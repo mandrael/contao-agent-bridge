@@ -146,8 +146,8 @@ class Describer
      */
     private function rsceData(string $type, array $config): array
     {
-        // Ein mehrspaltiges Unterfeld (irgendwo in der Konfiguration) sperrt rsce_data des ganzen Typs.
-        $locked = $this->customElements->hasMultiColumn($type) ? ['writable' => false, 'reason' => 'unsupported_widget'] : [];
+        // Ein Unterfeld mit nicht unterstütztem Widget (irgendwo in der Konfiguration) sperrt rsce_data des ganzen Typs.
+        $locked = $this->customElements->hasUnsupportedWidget($type) ? ['writable' => false, 'reason' => 'unsupported_widget'] : [];
 
         return [
             'label' => self::label($config['label'] ?? null, $type),
@@ -198,8 +198,8 @@ class Describer
                 'maxlength' => $eval['maxlength'] ?? null,
                 'default' => !$secret && ((is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default)) ? $default : null,
                 'options' => $secret || 'bool' === self::jsonFormat($config) ? null : self::rsceOptions($config['options'] ?? null),
-                'writable' => $secret || RecordReader::isMultiColumn($config) ? false : null,
-                'reason' => $secret ? 'secret' : (RecordReader::isMultiColumn($config) ? 'unsupported_widget' : null),
+                'writable' => $secret || CustomElementData::unsupportedSubfield($config) ? false : null,
+                'reason' => $secret ? 'secret' : (CustomElementData::unsupportedSubfield($config) ? 'unsupported_widget' : null),
                 'dependsOn' => \is_array($depends) ? $depends : null,
                 'extensions' => $file ? ($eval['extensions'] ?? null) : null,
                 'filesOnly' => $file && ($eval['filesOnly'] ?? false) ? true : null,
