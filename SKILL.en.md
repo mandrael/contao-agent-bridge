@@ -181,8 +181,9 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
    copy: `record:get --palette` → `record:create`.
 - *Blocked (exit 2):* `rsce_data` as text, `rsce_field_*` directly, type changes to, from or between `rsce_*`, types without a
   configuration file. Without the field permission `rsce_data` exit 3. Subfields ending in `token` read as `"[redacted]"`; sending
-  them in `rsce_data` → exit 3 (`secret`), so leave them out: the stored value stays, in a changed list taken from the entry at
-  the same position (so do not reorder entries; new entries get none). Do not work around it with SQL.
+  them in `rsce_data` → exit 3 (`secret`), so leave them out: the stored value stays. A list with a token subfield where a stored
+  entry holds a token is writable only unchanged (send it back without the token keys); any change → exit 3
+  (`rsce_data.<list>`: `secret`), edit it in the backend. If all its tokens are empty, they stay empty. Do not work around it with SQL.
 
 ### Templates (`templates/`)
 - *Admin operators only* (exit 3 otherwise): templates are executable code (`.html5` is PHP, Twig runs without a sandbox). Only

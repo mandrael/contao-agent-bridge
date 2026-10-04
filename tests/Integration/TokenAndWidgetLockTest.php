@@ -446,12 +446,31 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
         $saved = json_decode((string) $this->sqlValue("SELECT rsce_data FROM tl_content WHERE id = $element"), true);
         $this->assertSame(['neu', $this->marker.'-SECRET'], [$saved['titel'] ?? null, $saved['apiToken'] ?? null]);
 
-        // Liste ändern ohne Token-Unterfelder: sie kommen aus dem gespeicherten Eintrag gleicher Position, ein neuer Eintrag
-        // bleibt leer.
-        $json = $this->ok(['agent:record:update', 'tl_content', (string) $element, '--operator=it-admin'], ['rsce_data' => ['zeilen' => [['text' => 'A'], ['text' => 'B'], ['text' => 'C']]]]);
-        $this->assertClean($json, 'update rsce list');
+        // Liste ohne Token-Unterfelder, sonst unverändert zurückgeschickt: zählt nicht als Änderung, die Tokens bleiben.
+        $json = $this->ok(['agent:record:update', 'tl_content', (string) $element, '--operator=it-admin'], ['rsce_data' => ['titel' => 'neu2', 'zeilen' => [['text' => 'a'], ['text' => 'b']]]]);
+        $this->assertClean($json, 'update rsce unchanged list');
+        $tokens = static fn (array $saved): array => array_map(static fn (array $row): array => [$row['text'] ?? null, $row['zeileToken'] ?? null], $saved['zeilen'] ?? []);
+        $this->assertSame([['a', $this->marker.'-SECRET-0'], ['b', $this->marker.'-SECRET-1']], $tokens(json_decode((string) $this->sqlValue("SELECT rsce_data FROM tl_content WHERE id = $element"), true)));
+
+        // Geänderte Liste mit gespeicherten Tokens (ändern, vorne einfügen, tauschen, löschen): Exit 3, Blob byte-gleich
+        // (ein Token wanderte sonst zu einem anderen Eintrag oder ginge verloren).
+        $stored = $this->sqlValue("SELECT HEX(rsce_data) FROM tl_content WHERE id = $element");
+
+        foreach ([[['text' => 'A'], ['text' => 'b']], [['text' => 'neu'], ['text' => 'a'], ['text' => 'b']], [['text' => 'b'], ['text' => 'a']], [['text' => 'b']]] as $zeilen) {
+            foreach ([[], ['--dry-run']] as $flags) {
+                $json = $this->refused(['agent:record:update', 'tl_content', (string) $element, '--operator=it-admin', ...$flags], 'denied', ['rsce_data' => ['zeilen' => $zeilen]]);
+                $this->assertSame(['rsce_data.zeilen' => 'secret'], $json['fields']);
+                $this->assertSame($stored, $this->sqlValue("SELECT HEX(rsce_data) FROM tl_content WHERE id = $element"));
+            }
+        }
+
+        // Alle gespeicherten Tokens der Liste leer: Änderung erlaubt, Token-Unterfelder leer.
+        $this->sql("UPDATE tl_content SET rsce_data = UNHEX('".bin2hex('{"titel":"t","apiToken":"'.$this->marker.'-SECRET","zeilen":[{"text":"a","zeileToken":""},{"text":"b","zeileToken":""}]}')."') WHERE id = $element");
+        $json = $this->ok(['agent:record:update', 'tl_content', (string) $element, '--operator=it-admin'], ['rsce_data' => ['zeilen' => [['text' => 'neu'], ['text' => 'b'], ['text' => 'a']]]]);
+        $this->assertClean($json, 'update rsce list without stored tokens');
         $saved = json_decode((string) $this->sqlValue("SELECT rsce_data FROM tl_content WHERE id = $element"), true);
-        $this->assertSame([['A', $this->marker.'-SECRET-0'], ['B', $this->marker.'-SECRET-1'], ['C', '']], array_map(static fn (array $row): array => [$row['text'] ?? null, $row['zeileToken'] ?? null], $saved['zeilen'] ?? []));
+        $this->assertSame([['neu', ''], ['b', ''], ['a', '']], $tokens($saved));
+        $this->assertSame($this->marker.'-SECRET', $saved['apiToken'] ?? null);
 
         // Typ ohne Konfiguration (Vorlage fehlt): rsce_data als Text, Token-Schlüssel trotzdem geschwärzt.
         $gone = $this->element('rsce_acli_gone', '{"titel":"t","apiToken":"'.$this->marker.'-SECRET"}', $article);

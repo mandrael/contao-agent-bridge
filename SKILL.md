@@ -182,8 +182,9 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
    Kopie: `record:get --palette` → `record:create`.
 - *Gesperrt (Exit 2):* `rsce_data` als Text, `rsce_field_*` direkt, Typwechsel auf, weg von oder zwischen `rsce_*`, Typen ohne
   Konfigurationsdatei. Ohne Feldrecht `rsce_data` Exit 3. Unterfelder auf `token` lesen sich als `"[redacted]"`; sie in `rsce_data`
-  zu schicken → Exit 3 (`secret`), also weglassen: der gespeicherte Wert bleibt, in einer geänderten Liste aus dem Eintrag gleicher
-  Position (Einträge also nicht umsortieren; neue Einträge bekommen keinen). Nicht per SQL ausweichen.
+  zu schicken → Exit 3 (`secret`), also weglassen: der gespeicherte Wert bleibt. Eine Liste mit Token-Unterfeld, in der ein
+  gespeicherter Eintrag einen Token trägt, ist nur unverändert schreibbar (ohne die Token-Schlüssel zurückschicken); jede Änderung
+  → Exit 3 (`rsce_data.<liste>`: `secret`), im Backend bearbeiten. Sind dort alle Tokens leer, bleiben sie leer. Nicht per SQL ausweichen.
 
 ### Templates (`templates/`)
 - *Nur Admin-Operatoren* (sonst Exit 3): Templates sind ausführbarer Code (`.html5` ist PHP, Twig läuft ohne Sandbox). Es zählen

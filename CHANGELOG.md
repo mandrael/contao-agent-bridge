@@ -22,7 +22,7 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   dekodierbarer Text schwärzen Token-Schlüssel; `file:usages` übergeht Verweise nur unter Token-Schlüsseln in `rsce_data`;
   `agent:inventory` ohne `default`, `options` und SQL-Standard aller verborgenen Felder; Unique-Verletzung ohne Index (kein
   Teilstring des Datenbanktexts); Widget-Prüfung zusätzlich nach den `onload_callback`s (bei `create` vor INSERT); RSCE-Unterfelder
-  mit Widget ohne Klasse sperren den Typ; Token-Unterfelder geänderter RSCE-Listen aus dem gespeicherten Eintrag gleicher Position.
+  mit Widget ohne Klasse sperren den Typ; RSCE-Listen mit gespeicherten Tokens nur unverändert schreibbar (Änderung Exit 3, nach Grok-Review statt Übernahme nach Position).
   Integrationstest mit Gegenproben je Erkennung, `onload`-Umbau, virtuellen Feldern (5.7), `inventory`, robustem Aufräumen.
 - F1/F2 Feldverschiebung durch Erweiterungen (`docs/plan-feldverschiebung.md`, „Nach der Planprüfung“): `agent:undo` mit Spalten,
   die es nicht mehr gibt (auch in Kindzeilen) → Exit 4 vor dem Core-Aufruf, Undo-Eintrag bleibt; `--force` (neu an `undo`) stellt her

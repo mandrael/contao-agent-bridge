@@ -988,7 +988,7 @@ class RecordWriter
         }
 
         if ($given && [] !== ($secret = CustomElementData::secretPaths($values['rsce_data']))) {
-            throw new AgentException('denied', \sprintf('%s cannot be written by agents: names ending in "token" hold secrets; omit them (their stored values stay). Use the backend.', implode(', ', $secret)), array_fill_keys($secret, 'secret'));
+            throw new AgentException('denied', \sprintf('%s cannot be written by agents: names ending in "token" hold secrets; omit them (stored values stay; a list with stored values cannot be changed by agents). Use the backend.', implode(', ', $secret)), array_fill_keys($secret, 'secret'));
         }
 
         // RSCE baut rsce_data bei jedem Speichern aus allen Unterfeldern neu; ein nicht unterstütztes Unterfeld ginge verloren.

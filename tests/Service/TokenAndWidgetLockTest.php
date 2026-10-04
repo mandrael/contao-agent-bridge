@@ -140,18 +140,49 @@ class TokenAndWidgetLockTest extends TestCase
         $this->assertTrue($contains->invoke(null, ['upload' => ['inputType' => 'fineUploader']]));
     }
 
-    public function testRsceTokenSubfieldsOfChangedListsComeFromTheStoredEntry(): void
+    public function testRsceListsWithStoredTokensOnlyUnchanged(): void
     {
-        $fill = new \ReflectionMethod(CustomElementData::class, 'withStoredSecrets');
-        $config = ['inputType' => 'list', 'fields' => ['titel' => ['inputType' => 'text'], 'apiToken' => ['inputType' => 'text'], 'innen' => ['inputType' => 'list', 'fields' => ['subToken' => ['inputType' => 'text']]]]];
-        $stored = [['titel' => 'a', 'apiToken' => 's0', 'innen' => [['subToken' => 'i0']]], ['titel' => 'b', 'apiToken' => 's1', 'innen' => []]];
+        $check = new \ReflectionMethod(CustomElementData::class, 'withSecretsChecked');
+        $config = ['inputType' => 'list', 'fields' => ['titel' => ['inputType' => 'text'], 'apiToken' => ['inputType' => 'text'], 'innen' => ['inputType' => 'list', 'fields' => ['text' => ['inputType' => 'text'], 'subToken' => ['inputType' => 'text']]]]];
+        $stored = [['titel' => 'a', 'apiToken' => 's0', 'innen' => [['text' => 'x', 'subToken' => '']]], ['titel' => 'b', 'apiToken' => 's1', 'innen' => []]];
 
+        // Ohne Token-Unterfelder gleich: unverändert, der gespeicherte Stand (mit Tokens) bleibt.
+        $this->assertSame($stored, $check->invoke(null, 'liste', $config, [['titel' => 'a', 'innen' => [['text' => 'x']]], ['titel' => 'b', 'innen' => []]], $stored));
+
+        // Ändern, vorne einfügen, tauschen: gesperrt, sobald ein gespeicherter Token nicht leer ist.
+        foreach ([
+            [['titel' => 'A', 'innen' => [['text' => 'x']]], ['titel' => 'b', 'innen' => []]],
+            [['titel' => 'neu', 'innen' => []], ['titel' => 'a', 'innen' => [['text' => 'x']]], ['titel' => 'b', 'innen' => []]],
+            [['titel' => 'b', 'innen' => []], ['titel' => 'a', 'innen' => [['text' => 'x']]]],
+        ] as $value) {
+            try {
+                $check->invoke(null, 'liste', $config, $value, $stored);
+                $this->fail('Expected denial');
+            } catch (AgentException $e) {
+                $this->assertSame(['denied', ['rsce_data.liste' => 'secret']], [$e->errorCode, $e->fields]);
+            }
+        }
+
+        // Auch ein verschachtelter gespeicherter Token sperrt.
+        $nested = [['titel' => 'a', 'apiToken' => '', 'innen' => [['text' => 'x', 'subToken' => 'i0']]]];
+
+        try {
+            $check->invoke(null, 'liste', $config, [['titel' => 'A', 'innen' => [['text' => 'x']]]], $nested);
+            $this->fail('Expected denial (nested)');
+        } catch (AgentException $e) {
+            $this->assertSame(['rsce_data.liste' => 'secret'], $e->fields);
+        }
+
+        // Alle gespeicherten Tokens leer: erlaubt, Token-Unterfelder leer (null wird '' gepostet).
+        $empty = [['titel' => 'a', 'apiToken' => '', 'innen' => [['text' => 'x', 'subToken' => null]]]];
         $this->assertSame(
-            [['titel' => 'A', 'innen' => [['subToken' => 'i0'], ['subToken' => null]], 'apiToken' => 's0'], ['titel' => 'B', 'innen' => [], 'apiToken' => 's1'], ['titel' => 'neu', 'innen' => [], 'apiToken' => null]],
-            $fill->invoke(null, $config, [['titel' => 'A', 'innen' => [[], []]], ['titel' => 'B', 'innen' => []], ['titel' => 'neu', 'innen' => []]], $stored),
+            [['titel' => 'neu', 'innen' => [['text' => 'y', 'subToken' => null]], 'apiToken' => null], ['titel' => 'a', 'innen' => [], 'apiToken' => null]],
+            $check->invoke(null, 'liste', $config, [['titel' => 'neu', 'innen' => [['text' => 'y']]], ['titel' => 'a', 'innen' => []]], $empty),
         );
-        // Kein Listenfeld: unverändert.
-        $this->assertSame('x', $fill->invoke(null, ['inputType' => 'text'], 'x', 'y'));
+
+        // Liste ohne Token-Unterfeld und Nicht-Liste: unverändert durchgereicht.
+        $this->assertSame([['t' => 'z']], $check->invoke(null, 'l', ['inputType' => 'list', 'fields' => ['t' => ['inputType' => 'text']]], [['t' => 'z']], [['t' => 'a']]));
+        $this->assertSame('x', $check->invoke(null, 'f', ['inputType' => 'text'], 'x', 'y'));
     }
 
     public function testRedactSecretJsonWithoutConfiguration(): void

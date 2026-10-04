@@ -189,9 +189,7 @@ class CustomElementData
             $key = (string) $key;
 
             if (self::isData($fields[$key] ?? null)) {
-                // Token-Unterfelder schickt kein Agent (Exit 3); in einer geänderten Liste kommen sie aus dem gespeicherten
-                // Eintrag gleicher Position (sonst leer), damit Geschwisterfelder schreibbar bleiben.
-                $value = self::withStoredSecrets($fields[$key], $value, $base[$key] ?? null);
+                $value = self::withSecretsChecked($key, $fields[$key], $value, $base[$key] ?? null);
                 $merged[$key] = $value;
                 // Unverändert zurückgeschickte Listen dürfen Altschlüssel enthalten; geänderte müssen vollständig sein.
                 $strict[$key] = $value !== ($base[$key] ?? null);
@@ -243,36 +241,130 @@ class CustomElementData
     }
 
     /**
-     * Fehlende Token-Unterfelder in Listeneinträgen aus dem gespeicherten Eintrag gleicher Position ergänzen (auch in Listen
-     * in Listen). ponytail: nach Position, nicht nach Inhalt; wer Einträge umsortiert, verschiebt die Tokens mit der Position.
+     * Token-Unterfelder in Listen schickt kein Agent (Exit 3, secretPaths()). Eine Liste ohne sie, sonst gleich der
+     * gespeicherten, gilt als unverändert (gespeicherter Stand mit Tokens). Eine geänderte Liste ersetzt RSCE ganz; trägt ein
+     * gespeicherter Eintrag dort einen Token, ist sie gesperrt (fail-closed: ob Einträge eingefügt, gelöscht oder getauscht
+     * wurden, ist nicht erkennbar, ein Token wanderte sonst zu einem anderen Eintrag). Ohne gespeicherte Tokens werden die
+     * Token-Unterfelder leer gepostet.
      *
      * @param array<string, mixed> $config
      */
-    private static function withStoredSecrets(array $config, mixed $value, mixed $stored): mixed
+    private static function withSecretsChecked(string $key, array $config, mixed $value, mixed $stored): mixed
+    {
+        if ('list' !== $config['inputType'] || !self::hasSecretSubfield($config)) {
+            return $value;
+        }
+
+        if (self::withoutSecrets($config, $value) === self::withoutSecrets($config, $stored)) {
+            return $stored;
+        }
+
+        if (self::storedSecret($config, $stored)) {
+            throw new AgentException('denied', \sprintf('rsce_data.%s holds stored secrets (subfields ending in "token"); agents cannot change this list without moving or losing them. Edit it in the backend; other fields stay writable.', $key), ['rsce_data.'.$key => 'secret']);
+        }
+
+        return self::withEmptySecrets($config, $value);
+    }
+
+    /**
+     * @param array<string, mixed> $config Liste
+     */
+    private static function hasSecretSubfield(array $config): bool
+    {
+        foreach (\is_array($config['fields'] ?? null) ? $config['fields'] : [] as $name => $sub) {
+            if (self::isData($sub) && (RecordReader::isSecretName((string) $name) || ('list' === $sub['inputType'] && self::hasSecretSubfield($sub)))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Listenwert ohne Token-Unterfelder (auch in Listen in Listen), zum Vergleich.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function withoutSecrets(array $config, mixed $value): mixed
+    {
+        if ('list' !== $config['inputType'] || !\is_array($value)) {
+            return $value;
+        }
+
+        $subFields = \is_array($config['fields'] ?? null) ? $config['fields'] : [];
+
+        return array_map(static function (mixed $entry) use ($subFields): mixed {
+            if (!\is_array($entry)) {
+                return $entry;
+            }
+
+            foreach ($subFields as $name => $sub) {
+                if (!self::isData($sub) || !\array_key_exists($name, $entry)) {
+                    continue;
+                }
+
+                if (RecordReader::isSecretName((string) $name)) {
+                    unset($entry[$name]);
+                } else {
+                    $entry[$name] = self::withoutSecrets($sub, $entry[$name]);
+                }
+            }
+
+            return $entry;
+        }, array_values($value));
+    }
+
+    /**
+     * Trägt ein gespeicherter Eintrag (auch verschachtelt) ein nicht leeres Token-Unterfeld?
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function storedSecret(array $config, mixed $stored): bool
+    {
+        if ('list' !== $config['inputType'] || !\is_array($stored)) {
+            return false;
+        }
+
+        foreach ($stored as $entry) {
+            foreach (\is_array($config['fields'] ?? null) ? $config['fields'] : [] as $name => $sub) {
+                $value = \is_array($entry) ? ($entry[$name] ?? null) : null;
+
+                if (self::isData($sub) && (RecordReader::isSecretName((string) $name) ? !\in_array($value, [null, '', []], true) : self::storedSecret($sub, $value))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Fehlende Token-Unterfelder als null (wird leer gepostet), damit die Einträge vollständig sind.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function withEmptySecrets(array $config, mixed $value): mixed
     {
         if ('list' !== $config['inputType'] || !\is_array($value) || !array_is_list($value)) {
             return $value;
         }
 
         $subFields = \is_array($config['fields'] ?? null) ? $config['fields'] : [];
-        $stored = \is_array($stored) ? array_values($stored) : [];
 
         foreach ($value as $i => $entry) {
             if (!\is_array($entry)) {
                 continue;
             }
 
-            $old = \is_array($stored[$i] ?? null) ? $stored[$i] : [];
-
             foreach ($subFields as $name => $sub) {
                 if (!self::isData($sub)) {
                     continue;
                 }
 
-                if (RecordReader::isSecretName((string) $name) && !\array_key_exists($name, $entry)) {
-                    $entry[$name] = $old[$name] ?? null;
+                if (RecordReader::isSecretName((string) $name)) {
+                    $entry[$name] ??= null;
                 } elseif (\array_key_exists($name, $entry)) {
-                    $entry[$name] = self::withStoredSecrets($sub, $entry[$name], $old[$name] ?? null);
+                    $entry[$name] = self::withEmptySecrets($sub, $entry[$name]);
                 }
             }
 
