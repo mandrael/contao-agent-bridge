@@ -34,6 +34,8 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  */
 class BackendContext
 {
+    private const PREFERRED_MODULES = ['tl_member' => 'member'];
+
     /**
      * @param array<string, string> $operators Operator-Etikett => Benutzername in tl_user (serverseitig konfiguriert)
      */
@@ -124,6 +126,16 @@ class BackendContext
      */
     public function moduleFor(string $table, string|null $ptable): string
     {
+        // Mehrere Module für dieselbe Tabelle: das des Kerns, sonst gewönne das erste in BE_MOD (contao-member-directory
+        // hängt „member_directory“ mit eigener Palette und Antragsregeln in den Bereich content, vor accounts.member).
+        $preferred = self::PREFERRED_MODULES[$table] ?? null;
+
+        foreach ($GLOBALS['BE_MOD'] ?? [] as $modules) {
+            if (null !== $preferred && \in_array($table, $modules[$preferred]['tables'] ?? [], true)) {
+                return $preferred;
+            }
+        }
+
         foreach ($GLOBALS['BE_MOD'] ?? [] as $modules) {
             foreach ($modules as $name => $module) {
                 $tables = $module['tables'] ?? [];

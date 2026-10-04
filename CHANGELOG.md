@@ -7,6 +7,24 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- MD1/MD2 Mitglieder und Member Directory (`mandrael/contao-member-directory`, optional; Kern-Code):
+  `--publish` an `record:update`, `create`, `visibility`, `move`, `agent:undo`, `version:restore`: Änderungen an `dirPublish`,
+  `disable`, `start`, `stop`, `groups`, `dirAccessSetup`, `login`, neue Standorte ohne `published` oder mit wahrem Wert, Verschieben
+  eines Standorts und Wiederherstellen veröffentlichter Stände ohne die Option → Exit 2 (Zurücknehmen geht immer). Verglichen wird
+  der Wert, den das Widget speichert (Schalter nur `true`/`false`/`1`/`0`, `groups` nur IDs), gegen den Stand unter `FOR UPDATE`.
+  Anträge (`dirApplication`): Standorte, `undo` und Versionen mit anderem Antragsstatus → Exit 3; `dirApplication` lesbar.
+  `tl_member` immer unter dem Modul `member` (auch `undo`). Newsletter-Schutz (auch ohne Bundle): Würde das Speichern eines
+  Mitglieds Abos anlegen, löschen, umschreiben, aktivieren oder deaktivieren → Exit 4 vor dem Speichern (neu `DcAgent::beforeSubmit`),
+  `--force` an `update`/`visibility` führt aus und meldet `newsletter_changes`; `disable` wird nur für `onload` mit dem gespeicherten
+  Wert gepostet. `record:delete tl_member` mit Mitgliederordner oder Abos → Exit 4 mit `files`, `bytes`, `folder`,
+  `newsletter_recipients`, mit `--force` `files_lost`/`newsletter_lost`; Fehler nach dem Ordner-Callback → Exit 1 `inconsistent`
+  mit Stand vorher/nachher. `HttpRequestCounter` (Dekorator um `http_client`): `http_requests` je Host in jeder Antwort, im
+  Probelauf gesperrt (`http_blocked`, Exit 2 `dry_run_network`, auch wenn ein Callback die Anfrage abfängt; ohne Zähler scheitert
+  der Probelauf); Probelauf meldet `geocoding`. Nach Review Runde 2: `agent:undo` eines Mitglieds ohne `--publish` nur, wenn es
+  ganz zurückgenommen ist; Datumswerte gleicher Formatgenauigkeit werden nicht gepostet (keine gekürzten Sekunden);
+  `record:create --force` für `tl_member`; Standort-Löschen liest die Zeile mit `FOR UPDATE`. Abhängigkeiten
+  `symfony/http-client`, `symfony/http-client-contracts`. Tests: `MemberDirectoryTest` (5.3 und 5.7), `HttpRequestCounterTest`,
+  Matrix `member-directory`; Testdaten `tests/live/md-testdaten.sh`, `md-reset.sh`. Doku: SKILL, README, `docs/grenzen.md`.
 - A1/A2 Auffindbarkeit für fremde Agenten: `ConsoleHintListener` (`ConsoleEvents::TERMINATE`) gibt nach `cache:clear`, `cache:warmup`,
   `fos:httpcache:clear`, `contao:automator`, `about` und nach schreibendem SQL (`dbal:run-sql`, `doctrine:query:sql`, Heuristik auf
   `tl_`-Tabellen) eine Zeile auf stderr aus (nur Exit 0, nie unter `-q`, nicht in Composer-Skripten, stdout und Exit-Code unverändert);

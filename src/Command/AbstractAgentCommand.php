@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Command;
 
 use Mandrael\ContaoAgentBridgeBundle\AgentException;
+use Mandrael\ContaoAgentBridgeBundle\Service\HttpRequestCounter;
 use Mandrael\ContaoAgentBridgeBundle\Service\MailCounter;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -21,12 +22,20 @@ abstract class AbstractAgentCommand extends Command
 {
     private MailCounter|null $mails = null;
 
+    private HttpRequestCounter|null $http = null;
+
     private bool $writes = false;
 
     #[Required]
     public function setMailCounter(MailCounter $mails): void
     {
         $this->mails = $mails;
+    }
+
+    #[Required]
+    public function setHttpRequestCounter(HttpRequestCounter|null $http = null): void
+    {
+        $this->http = $http;
     }
 
     /**
@@ -116,16 +125,27 @@ abstract class AbstractAgentCommand extends Command
     final protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Schreibbefehle melden die ausgelösten Mails (auch bei Fehlern: sofort versendete holt kein Rollback zurück).
-        $mails = fn (): array => $this->writes ? $this->mails?->counts() ?? [] : [];
+        // Ebenso die serverseitigen HTTP-Anfragen je Host (z. B. Geocoding im onsubmit_callback).
+        $mails = fn (): array => $this->writes ? ($this->mails?->counts() ?? []) + ($this->http?->counts() ?? []) : [];
 
         // OUTPUT_RAW: JSON darf nicht als Konsolen-Markup (<info>…</info>) interpretiert werden.
         try {
             // Im Probelauf geht keine Mail hinaus, auch nicht eingereiht (fail-closed ohne Zähler).
             if ($this->writes && $input->hasOption('dry-run') && $input->getOption('dry-run')) {
                 ($this->mails ?? throw new \LogicException('The mail counter is missing; a dry run could send mails.'))->block();
+                ($this->http ?? throw new \LogicException('The HTTP request counter is missing; a dry run could send network requests.'))->block();
             }
 
-            $output->writeln(self::json(['status' => 'ok'] + $this->handle($input) + $mails()), OutputInterface::OUTPUT_RAW);
+            $result = $this->handle($input);
+
+            // Ein Callback hat die verhinderte Anfrage abgefangen: das Ergebnis des Probelaufs ist nicht belastbar.
+            if (0 < ($this->http?->refusedCount() ?? 0)) {
+                $output->writeln(self::json(['status' => 'error', 'code' => 'dry_run_network', 'error' => 'The dry run blocked a network request that a callback caught; its result is not reliable. The real write would send the request (see http_blocked).', 'fields' => (object) []] + $mails()), OutputInterface::OUTPUT_RAW);
+
+                return 2;
+            }
+
+            $output->writeln(self::json(['status' => 'ok'] + $result + $mails()), OutputInterface::OUTPUT_RAW);
 
             return Command::SUCCESS;
         } catch (AgentException $e) {
@@ -133,6 +153,13 @@ abstract class AbstractAgentCommand extends Command
 
             return $e->exitCode();
         } catch (\Throwable $e) {
+            // Probelauf, der eine Netzanfrage brauchte (z. B. ein Callback ruft einen Dienst): Befund statt interner Fehler.
+            if (null !== $this->http && $this->http->isRefusal($e)) {
+                $output->writeln(self::json(['status' => 'error', 'code' => 'dry_run_network', 'error' => 'The dry run stopped at a network request, which a dry run never sends; the real write would send it (see http_blocked). '.$e->getMessage(), 'fields' => (object) []] + $mails()), OutputInterface::OUTPUT_RAW);
+
+                return 2;
+            }
+
             $output->writeln(self::json(['status' => 'error', 'code' => 'internal', 'error' => $e::class.': '.$e->getMessage(), 'fields' => (object) []] + $mails()), OutputInterface::OUTPUT_RAW);
 
             return Command::FAILURE;

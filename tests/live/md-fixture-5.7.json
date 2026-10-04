@@ -1,0 +1,14 @@
+{
+  "erika": 13,
+  "max": 14,
+  "lena": 15,
+  "location": 1,
+  "recipient": 1,
+  "channel": 3,
+  "group": 3,
+  "page": 102,
+  "sha256": {
+    "document-2.pdf": "56a6b13809315c37091a614277391324241e52904c5e16080f6d2130b0bdeb69",
+    "document-test.pdf": "68870f671ddf9d3d928bde89db88a1866dfd3ec9440813bc2215ed9979d2bb28"
+  }
+}

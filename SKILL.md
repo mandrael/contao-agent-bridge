@@ -36,7 +36,8 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
 | 3 | `denied` | Rechte des Backend-Benutzers, gesperrte Tabelle oder verborgenes Feld | nicht umgehen; Mensch fragen |
 | 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt, Deadlock; bei Dateien: Ziel vorhanden, Datei in Verwendung; Benachrichtigung in Verwendung | neu lesen, dann erneut schreiben; bei Dateien und Benachrichtigungen siehe dort |
 | 1 | `internal`, `callback_response`, `restore_failed` | Fehler in Contao oder einem Callback | Meldung weitergeben, nicht blind wiederholen |
-| 1 | `inconsistent` | Dateioperation: Platte und `tl_files` weichen nach dem Schreiben ab; `fields` nennt den vorgefundenen Zustand | nicht wiederholen; mit `file:get` und `file:list` nachprüfen, Zustand melden |
+| 2 | `dry_run_network` | Probelauf hätte eine Anfrage ins Netz gesendet (z. B. Geocoding) | ohne `--dry-run` ausführen, wenn der Auftrag es deckt |
+| 1 | `inconsistent` | Dateioperation: Platte und `tl_files` weichen nach dem Schreiben ab; Mitglied löschen: Dateien des Mitgliederordners verloren, Datenbank zurückgerollt; `fields` nennt den vorgefundenen Zustand | nicht wiederholen; mit `file:get` und `file:list` nachprüfen, Zustand melden |
 
 Bei Exit 2, 3 und 4 ist nichts gespeichert (bei Dateien: nichts geschrieben).
 
@@ -181,6 +182,34 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
   Sekunden); Exit 1 `inconsistent` heißt: Datei geschrieben, Cache nicht sicher geleert, Kennung der Sicherung in `fields`.
 - *Code-Felder* (`tl_layout.head`/`script`, HTML-Element, HTML-Modul) nur auf ausdrücklichen Auftrag ändern: sie liefern
   JavaScript an alle Besucher aus.
+
+### Mitglieder und Member Directory (`tl_member`, `tl_member_location`)
+- *Personendaten:* Mitglieder sind echte Menschen. Nur lesen und schreiben, was die Aufgabe verlangt; Werte nicht in andere
+  Dateien, Prompts oder Berichte kopieren.
+- *Veröffentlichen nur auf ausdrücklichen Auftrag* (nur mit `mandrael/contao-member-directory`): Ändern von `dirPublish`,
+  `disable`, `start`, `stop`, `groups`, `dirAccessSetup` oder `login` an `tl_member`, `record:visibility --show`, ein neuer Standort
+  ohne `published` (Standard sichtbar) oder mit `published: true`, ein Standort in ein anderes Mitglied verschieben, `agent:undo`
+  eines Mitglieds, das nicht ganz zurückgenommen ist (veröffentlicht, Konto aktiv, Login oder Zugang), oder veröffentlichter
+  Standorte, `version:restore` mit veröffentlichendem Unterschied → Exit 2 mit `fields.<feld>: "needs --publish"`. `--publish`
+  nur, wenn der Mensch die Veröffentlichung oder Freigabe ausdrücklich verlangt hat; vorher `--dry-run --publish`. Zurücknehmen
+  (`dirPublish: false`, `disable: true`, `--hide`) geht ohne Option. Schalter nur als `true`/`false` (bzw. `1`/`0`) senden, `groups`
+  nur als Liste von IDs; andere Schreibweisen → Exit 2.
+- *Anträge* (`dirApplication`) entscheidet nur das Backend: Standorte eines Antrags anlegen, ändern, löschen, `undo` und eine
+  Version mit anderem Antragsstatus → Exit 3.
+- *Modulrechte:* `tl_member` braucht das Backend-Modul „Mitglieder“ (`member`), Standorte das Modul `member_directory`; `agent:undo`
+  eines Mitglieds braucht ebenfalls `member`.
+- *Newsletter:* Contao ändert Abos beim Speichern eines Mitglieds per SQL, ohne Version und ohne Rücknahme (E-Mail-Wechsel schreibt
+  Abos um oder löscht sie, Kontostatus schaltet sie, Feld `newsletter` legt neue an). Würde ein Speichern Abos ändern → Exit 4
+  `conflict` mit Anzahlen, nichts gespeichert. Den Menschen fragen; `--force` (an `update`, `visibility`, `create`) nur auf seinen
+  Auftrag, die Antwort nennt dann `newsletter_changes`. Beim Anlegen legt Contao kein Abo an, auch wenn `newsletter` gesetzt ist.
+- *Löschen:* erst `record:delete tl_member <id> --dry-run`. Hat das Mitglied einen Ordner unter `files/member-directory/<id>/` oder
+  Newsletter-Abos, Exit 4 mit `files`, `bytes`, `folder`, `newsletter_recipients`: Diese Daten bringt `agent:undo` **nicht** zurück.
+  Löschen nur mit `--force` und ausdrücklichem Auftrag. Exit 1 `inconsistent` mit `files_before`/`files_after`: Dateien sind
+  verloren, die Datenbank wurde zurückgerollt; nicht wiederholen, Zustand melden.
+- *Netz:* Eine Adressänderung an einem veröffentlichten Mitglied fragt beim Speichern einen Geocoding-Dienst (Nominatim) an; der
+  Probelauf nennt dazu `geocoding: "likely"` und sendet nichts. Jede Antwort zählt externe Anfragen unter `http_requests` (Host →
+  Anzahl). Ein Probelauf, der eine Anfrage senden müsste, endet mit Exit 2 `dry_run_network` (auch wenn ein Callback die verhinderte
+  Anfrage abfängt; `http_blocked` nennt den Host): dann ohne `--dry-run` ausführen, wenn der Auftrag es deckt.
 
 ## Grenzen
 

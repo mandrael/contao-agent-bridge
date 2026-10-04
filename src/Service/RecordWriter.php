@@ -56,6 +56,7 @@ class RecordWriter
         private readonly FileReader $files,
         private readonly NotificationUsages $notifications,
         private readonly CustomElementData $customElements,
+        private readonly MemberGuard $members,
     ) {
     }
 
@@ -64,18 +65,20 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function update(string $table, int $id, array $values, string $operator, bool $dryRun = false, string|null $ifMatch = null): array
+    public function update(string $table, int $id, array $values, string $operator, bool $dryRun = false, string|null $ifMatch = null, bool $publish = false, bool $force = false): array
     {
         $before = $this->prepare($operator, $table, $id);
+        $this->assertForceApplies($table, $force);
 
         if ([] === $values) {
             throw new AgentException('invalid_input', 'No values given.');
         }
 
-        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $values, $dryRun, $operator, $before, $ifMatch): array {
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $values, $dryRun, $operator, $before, $ifMatch, $publish, $force): array {
             $this->assertFingerprint($table, $id, $ifMatch);
+            $before = $this->lockedBefore($table, $id, $before);
 
-            return $this->edit($request, $table, $id, $values, $before, $operator, $dryRun, false);
+            return $this->edit($request, $table, $id, $values, $before, $operator, $dryRun, false, $publish, $force);
         });
     }
 
@@ -84,17 +87,19 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function setVisibility(string $table, int $id, bool $visible, string $operator, bool $dryRun = false, string|null $ifMatch = null): array
+    public function setVisibility(string $table, int $id, bool $visible, string $operator, bool $dryRun = false, string|null $ifMatch = null, bool $publish = false, bool $force = false): array
     {
         $before = $this->prepare($operator, $table, $id);
+        $this->assertForceApplies($table, $force);
 
-        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $visible, $dryRun, $operator, $before, $ifMatch): array {
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $visible, $dryRun, $operator, $before, $ifMatch, $publish, $force): array {
             $this->assertFingerprint($table, $id, $ifMatch);
+            $before = $this->lockedBefore($table, $id, $before);
 
             $field = $this->toggleField($table);
             $value = ($GLOBALS['TL_DCA'][$table]['fields'][$field]['reverseToggle'] ?? false) ? !$visible : $visible;
 
-            return $this->edit($request, $table, $id, [$field => $value], $before, $operator, $dryRun, false);
+            return $this->edit($request, $table, $id, [$field => $value], $before, $operator, $dryRun, false, $publish, $force);
         });
     }
 
@@ -107,9 +112,10 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function create(string $table, array $values, array $position, string|null $ptable, string $operator, bool $dryRun = false): array
+    public function create(string $table, array $values, array $position, string|null $ptable, string $operator, bool $dryRun = false, bool $publish = false, bool $force = false): array
     {
         $this->backend->assertOperator($operator);
+        $this->assertForceApplies($table, $force);
         $this->reader->assertTable($table);
         $this->assertWritable($table);
         // Vor INSERT und oncreate_callback (auch im Probelauf): kein verbrauchter AUTO_INCREMENT, keine Wirkung nach außen.
@@ -124,7 +130,10 @@ class RecordWriter
 
         $query = array_filter(['act' => 'create', 'mode' => $mode, 'pid' => $pid], static fn ($value) => null !== $value);
 
-        return $this->inBackend($operator, $table, $ptable, $parentId, $query, function (Request $request) use ($table, $values, $dryRun, $operator, $ptable, $position, $mode, $parentId): array {
+        return $this->inBackend($operator, $table, $ptable, $parentId, $query, function (Request $request) use ($table, $values, $dryRun, $operator, $ptable, $position, $mode, $parentId, $publish, $force): array {
+            // Vor INSERT und oncreate_callback: Veröffentlichung nur mit --publish, keine Standorte an Anträgen.
+            $this->members->assertWrite($table, null, $values, $publish, $parentId);
+
             // Das Backend lädt die DCA für das Bearbeiten neu (zweiter Request). onload_callbacks des Anlegens, die die
             // DCA ohne Datensatz-ID umbauen (z. B. tl_faq ohne Metafelder), dürfen die Bearbeitung nicht prägen.
             // ponytail: Kopie nur dieser Tabelle; per PHP-Referenz geteilte Felder anderer Tabellen bleiben verändert
@@ -155,7 +164,7 @@ class RecordWriter
             $this->backend->switchQuery($request, ['act' => 'edit', 'id' => $id, 'mode' => null, 'pid' => null]);
 
             try {
-                $result = $this->edit($request, $table, $id, $values, $this->fetchRow($table, $id), $operator, $dryRun, true);
+                $result = $this->edit($request, $table, $id, $values, $this->fetchRow($table, $id), $operator, $dryRun, true, $publish, $force);
             } catch (DryRunRollback $e) {
                 // Nach dem Rollback gibt es die vergebene ID nicht; sie darf nicht weiterverwendet werden.
                 throw new DryRunRollback(['created' => false, 'id' => null, 'fingerprint' => null] + $e->result);
@@ -170,7 +179,7 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function move(string $table, int $id, array $position, string|null $ptable, string $operator, string|null $ifMatch = null): array
+    public function move(string $table, int $id, array $position, string|null $ptable, string $operator, string|null $ifMatch = null, bool $publish = false): array
     {
         $before = $this->prepare($operator, $table, $id);
 
@@ -185,8 +194,10 @@ class RecordWriter
             throw new AgentException('invalid_input', 'A record cannot be moved relative to itself.');
         }
 
-        return $this->inBackend($operator, $table, $ptable, $parentId, ['act' => 'cut', 'id' => $id, 'mode' => $mode, 'pid' => $pid], function () use ($table, $id, $operator, $before, $ifMatch, $ptable, $position, $mode, $parentId): array {
+        return $this->inBackend($operator, $table, $ptable, $parentId, ['act' => 'cut', 'id' => $id, 'mode' => $mode, 'pid' => $pid], function () use ($table, $id, $operator, $before, $ifMatch, $ptable, $position, $mode, $parentId, $publish): array {
             $this->assertFingerprint($table, $id, $ifMatch);
+            $before = $this->lockedBefore($table, $id, $before);
+            $this->members->assertMove($table, $before, $parentId, $publish);
 
             $dc = new DcAgent($table);
             $this->assertParentTable($dc, $ptable);
@@ -211,6 +222,9 @@ class RecordWriter
      * Löschen wie im Backend: Kinder mit, Wiederherstellung über tl_undo. `cascade` nennt je Tabelle die Zahl der
      * mitgelöschten Zeilen (ohne den Datensatz selbst). Mit $dryRun läuft delete() samt Kaskade und wird zurückgerollt.
      * Löschschutz: eine verwendete Benachrichtigung (Formular, Modul, Termin …) nur mit $force (auch im Probelauf geprüft).
+     * Ebenso ein Mitglied, wenn ohne Undo etwas verloren ginge: der Ordner files/member-directory/<id>/ (ondelete_callback
+     * von contao-member-directory) oder Newsletter-Abos seiner Adresse (Newsletter::updateAccount() bei act=delete).
+     * Probelauf ohne $force: Konflikt mit Anzahlen; mit $force: voller Bericht, nichts geändert.
      *
      * @return array<string, mixed>
      */
@@ -219,51 +233,178 @@ class RecordWriter
         $before = $this->prepare($operator, $table, $id);
         $guarded = NotificationUsages::TABLE === $table;
 
-        if ($force && !$guarded) {
-            throw new AgentException('invalid_input', \sprintf('Option --force only applies to tables with delete protection (%s).', NotificationUsages::TABLE));
+        if ($force && !$guarded && MemberGuard::MEMBER !== $table) {
+            throw new AgentException('invalid_input', \sprintf('Option --force only applies to tables with delete protection (%s, %s).', NotificationUsages::TABLE, MemberGuard::MEMBER));
         }
 
-        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'delete', 'id' => $id], function () use ($table, $id, $operator, $ifMatch, $dryRun, $force, $guarded): array {
-            $this->assertFingerprint($table, $id, $ifMatch);
-            $usages = $guarded ? $this->assertUnused($table, $id, $force) : null;
+        // Verschwindet der Ordner ganz oder teilweise, und danach scheitert etwas, rollt die Datenbank zurück, die Dateien
+        // bleiben weg. $folder = Stand vor dem Löschen (Ordner, Dateien, Bytes).
+        $folder = null;
 
-            $maxUndo = (int) $this->connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM tl_undo');
+        try {
+            return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'delete', 'id' => $id], function () use ($table, $id, $operator, $ifMatch, $dryRun, $force, $guarded, &$folder): array {
+                return $this->deleteInBackend($table, $id, $operator, $ifMatch, $dryRun, $force, $guarded, $folder);
+            });
+        } catch (\Throwable $e) {
+            if (null !== $folder && !$dryRun) {
+                try {
+                    $now = $this->members->folderState($folder['folder']);
+                } catch (AgentException) {
+                    $now = ['files' => -1, 'bytes' => -1]; // nicht mehr vollständig lesbar: als verändert werten
+                }
 
-            $dc = new DcAgent($table);
-
-            // Im Probelauf keine ondelete_callbacks: sie können außerhalb der Datenbank wirken (Dateien, APIs), was kein
-            // Rollback zurücknimmt. Die Kaskade steht vorher schon in tl_undo; was ein Callback selbst löscht, fehlt dort ohnehin.
-            if ($dryRun) {
-                unset($GLOBALS['TL_DCA'][$table]['config']['ondelete_callback']);
-            }
-
-            $dc->delete(true);
-
-            if (false !== $this->connection->fetchOne('SELECT id FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id])) {
-                throw new AgentException('denied', 'The record was not deleted.');
-            }
-
-            $undo = $this->connection->fetchAssociative('SELECT id, data FROM tl_undo WHERE id > ? AND fromTable = ? ORDER BY id DESC', [$maxUndo, $table]);
-            $cascade = [];
-
-            // tl_undo hält alle mitgelöschten Zeilen je Tabelle (Kinder, Unterbaum); der Datensatz selbst zählt nicht.
-            foreach (StringUtil::deserialize($undo['data'] ?? '', true) as $deleted => $rows) {
-                if (0 < ($count = \count($rows) - ($deleted === $table ? 1 : 0))) {
-                    $cascade[$deleted] = $count;
+                if (null === $now || $now['files'] !== $folder['files'] || $now['bytes'] !== $folder['bytes']) {
+                    throw new AgentException('inconsistent', \sprintf('Files of the member folder %s were deleted, then the deletion failed and the database was rolled back: those files are lost, the record remains. Do not retry; tell a human. Cause: %s', $folder['folder'], $e->getMessage()), ['folder' => $folder['folder'], 'files_before' => (string) $folder['files'], 'files_after' => (string) ($now['files'] ?? 0), 'bytes_before' => (string) $folder['bytes'], 'bytes_after' => (string) ($now['bytes'] ?? 0)]);
                 }
             }
 
-            // Verwender, die nach dem Löschen ins Leere zeigen (nur mit --force > 0); agent:undo heilt sie.
-            $extra = null === $usages ? [] : ['usages' => $usages];
+            throw $e;
+        }
+    }
 
-            if ($dryRun) {
-                throw new DryRunRollback(['table' => $table, 'id' => $id, 'deleted' => false, 'undo_id' => null, 'cascade' => (object) $cascade] + $extra + ['dry_run' => true]);
+    /**
+     * @return array<string, mixed>
+     */
+    private function deleteInBackend(string $table, int $id, string $operator, string|null $ifMatch, bool $dryRun, bool $force, bool $guarded, array|null &$folder): array
+    {
+        $this->assertFingerprint($table, $id, $ifMatch);
+        // Standorte eines Antrags (contao-member-directory) schreibt kein Agent, auch nicht löschend.
+        $this->members->assertWrite($table, $this->fetchRow($table, $id, MemberGuard::LOCATION === $table), [], true);
+        $usages = $guarded ? $this->assertUnused($table, $id, $force) : null;
+        $loss = MemberGuard::MEMBER === $table ? $this->assertNoLoss($id, $force) : null;
+        $folder = $loss['files_lost'] ?? null;
+
+        $maxUndo = (int) $this->connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM tl_undo');
+
+        $dc = new DcAgent($table);
+
+        // Im Probelauf keine ondelete_callbacks: sie können außerhalb der Datenbank wirken (Dateien, APIs), was kein
+        // Rollback zurücknimmt. Die Kaskade steht vorher schon in tl_undo; was ein Callback selbst löscht, fehlt dort ohnehin.
+        if ($dryRun) {
+            unset($GLOBALS['TL_DCA'][$table]['config']['ondelete_callback']);
+        }
+
+        $dc->delete(true);
+
+        if (false !== $this->connection->fetchOne('SELECT id FROM '.$this->connection->quoteIdentifier($table).' WHERE id = ?', [$id])) {
+            throw new AgentException('denied', 'The record was not deleted.');
+        }
+
+        $undo = $this->connection->fetchAssociative('SELECT id, data FROM tl_undo WHERE id > ? AND fromTable = ? ORDER BY id DESC', [$maxUndo, $table]);
+        $cascade = [];
+
+        // tl_undo hält alle mitgelöschten Zeilen je Tabelle (Kinder, Unterbaum); der Datensatz selbst zählt nicht.
+        foreach (StringUtil::deserialize($undo['data'] ?? '', true) as $deleted => $rows) {
+            if (0 < ($count = \count($rows) - ($deleted === $table ? 1 : 0))) {
+                $cascade[$deleted] = $count;
+            }
+        }
+
+        // Verwender, die nach dem Löschen ins Leere zeigen (nur mit --force > 0); agent:undo heilt sie.
+        $extra = (null === $usages ? [] : ['usages' => $usages]) + (null === $loss ? [] : ['files_lost' => null === $loss['files_lost'] ? null : (object) $loss['files_lost'], 'newsletter_lost' => $loss['newsletter_lost']]);
+
+        if ($dryRun) {
+            throw new DryRunRollback(['table' => $table, 'id' => $id, 'deleted' => false, 'undo_id' => null, 'cascade' => (object) $cascade] + $extra + ['dry_run' => true]);
+        }
+
+        $lost = null === $loss ? '' : (null === $loss['files_lost'] ? '' : ' with '.$loss['files_lost']['folder'].' ('.$loss['files_lost']['files'].' file(s))').(0 < $loss['newsletter_lost'] ? ' and '.$loss['newsletter_lost'].' newsletter subscription(s)' : '');
+        $this->log($operator, 'deleted', $table, $id, [], (null === $usages || 0 === $usages ? '' : ' despite '.$usages.' usage(s) (--force)').('' === $lost ? '' : $lost.' (--force)'));
+
+        return ['table' => $table, 'id' => $id, 'deleted' => true, 'undo_id' => $undo ? (int) $undo['id'] : null, 'cascade' => (object) $cascade] + $extra + ['dry_run' => false];
+    }
+
+    /**
+     * Mitglieder und Standorte: Schutzregeln prüfen den Stand unter Sperre in der Transaktion, nicht den vor ihr gelesenen.
+     *
+     * @param array<string, mixed> $before
+     *
+     * @return array<string, mixed>
+     */
+    private function lockedBefore(string $table, int $id, array $before): array
+    {
+        return \in_array($table, [MemberGuard::MEMBER, MemberGuard::LOCATION], true) ? $this->fetchRow($table, $id, true) : $before;
+    }
+
+    /**
+     * Undo stellt Mitglieder nur her, wenn der Benutzer das Modul darf, über das die Bridge sie schreibt (do=member);
+     * Contaos Rechteprüfung akzeptiert jedes Modul mit tl_member.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function assertUndoModules(array $data): void
+    {
+        if (!isset($data[MemberGuard::MEMBER])) {
+            return;
+        }
+
+        $module = $this->backend->moduleFor(MemberGuard::MEMBER, null);
+
+        if (!System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, $module)) {
+            throw new AgentException('denied', \sprintf('The backend user may not access the backend module "%s", which edits %s.', $module, MemberGuard::MEMBER));
+        }
+    }
+
+    /**
+     * Datumsfelder, deren Wert dem gespeicherten in der Genauigkeit des Eingabeformats gleicht, nicht posten: das Widget
+     * speicherte sonst den gekürzten Wert (Sekunden weg; bei tl_member.start früher veröffentlicht, ohne --publish).
+     *
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, mixed>
+     */
+    private function withoutUnchangedDates(string $table, array $before, array $values): array
+    {
+        foreach ($values as $field => $value) {
+            $rgxp = $GLOBALS['TL_DCA'][$table]['fields'][$field]['eval']['rgxp'] ?? null;
+            $stored = $before[$field] ?? null;
+
+            if (!\in_array($rgxp, ['date', 'time', 'datim'], true) || !is_numeric($stored)) {
+                continue;
             }
 
-            $this->log($operator, 'deleted', $table, $id, [], null === $usages || 0 === $usages ? '' : ' despite '.$usages.' usage(s) (--force)');
+            $format = Config::get($rgxp.'Format');
 
-            return ['table' => $table, 'id' => $id, 'deleted' => true, 'undo_id' => $undo ? (int) $undo['id'] : null, 'cascade' => (object) $cascade] + $extra + ['dry_run' => false];
-        });
+            if ((\is_int($value) ? Date::parse($format, $value) : $value) === Date::parse($format, (int) $stored)) {
+                unset($values[$field]);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * --force beim Speichern gilt nur für Newsletter-Nebenwirkungen an Mitgliedern.
+     */
+    private function assertForceApplies(string $table, bool $force): void
+    {
+        if ($force && MemberGuard::MEMBER !== $table) {
+            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions changed by Contao).', MemberGuard::MEMBER));
+        }
+    }
+
+    /**
+     * Mitglied löschen: Rechte zuerst (wie assertUnused), dann zählen, was ohne Undo verloren ginge; ohne $force Konflikt.
+     *
+     * @return array{files_lost: array{folder: string, files: int, bytes: int}|null, newsletter_lost: int}
+     */
+    private function assertNoLoss(int $id, bool $force): array
+    {
+        $row = $this->fetchRow(MemberGuard::MEMBER, $id, true);
+
+        if (!System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::DC_PREFIX.MemberGuard::MEMBER, new DeleteAction(MemberGuard::MEMBER, $row))) {
+            throw new AgentException('denied', \sprintf('The backend user may not delete %s.id=%d.', MemberGuard::MEMBER, $id));
+        }
+
+        $loss = $this->members->deletionLoss($row);
+
+        if (!$force && (null !== $loss['files_lost'] || 0 < $loss['newsletter_lost'])) {
+            $fields = (null === $loss['files_lost'] ? [] : ['files' => (string) $loss['files_lost']['files'], 'bytes' => (string) $loss['files_lost']['bytes'], 'folder' => $loss['files_lost']['folder']]) + (0 < $loss['newsletter_lost'] ? ['newsletter_recipients' => (string) $loss['newsletter_lost']] : []);
+
+            throw new AgentException('conflict', \sprintf('Deleting member %d would lose data that agent:undo cannot restore (member folder with its files, newsletter subscriptions of its e-mail address); pass --force only if a human explicitly accepts it (--dry-run --force shows the full report).', $id), $fields);
+        }
+
+        return $loss;
     }
 
     /**
@@ -294,7 +435,7 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function undo(int $undoId, string $operator): array
+    public function undo(int $undoId, string $operator, bool $publish = false): array
     {
         $this->backend->assertOperator($operator);
 
@@ -304,9 +445,11 @@ class RecordWriter
             throw new AgentException('not_found', \sprintf('Undo entry %d does not exist.', $undoId));
         }
 
-        return $this->inBackend($operator, 'tl_undo', null, 0, ['act' => 'undo', 'id' => $undoId], function () use ($undoId, $undo, $operator): array {
+        return $this->inBackend($operator, 'tl_undo', null, 0, ['act' => 'undo', 'id' => $undoId], function () use ($undoId, $undo, $operator, $publish): array {
             $data = StringUtil::deserialize($undo['data'], true);
             $this->assertUndoAllowed($undo['fromTable'], $data);
+            $this->assertUndoModules($data);
+            $this->members->assertUndo($data, $publish);
 
             $dc = new DcAgent('tl_undo');
 
@@ -338,7 +481,7 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    public function restoreVersion(string $table, int $id, int $version, string $operator): array
+    public function restoreVersion(string $table, int $id, int $version, string $operator, bool $publish = false): array
     {
         $before = $this->prepare($operator, $table, $id);
 
@@ -346,8 +489,12 @@ class RecordWriter
             throw new AgentException('not_found', \sprintf('Version %d of %s.id=%d does not exist.', $version, $table, $id));
         }
 
-        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $version, $operator, $before): array {
-            $request->request->replace(['FORM_SUBMIT' => 'tl_version', 'version' => (string) $version]);
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $version, $operator, $before, $publish): array {
+            $before = $this->lockedBefore($table, $id, $before);
+            $this->members->assertVersion($table, $before, $version, $publish);
+            $letters = $this->members->newsletterSnapshot($table, $before, []);
+            // disable wie gespeichert mitsenden: Newsletter::updateAccount() vergleicht sonst null mit dem Kontostatus.
+            $request->request->replace(['FORM_SUBMIT' => 'tl_version', 'version' => (string) $version] + $this->memberPost($table, $before, [], false));
 
             try {
                 (new DcAgent($table))->edit((string) $id);
@@ -360,6 +507,7 @@ class RecordWriter
                 throw new AgentException('restore_failed', $this->messages());
             }
 
+            $this->members->newsletterChanges($letters, false);
             $after = $this->fetchRow($table, $id);
             $changed = $this->changedFields($table, $before, $after);
             $this->log($operator, 'restored version '.$version.' of', $table, $id, $changed);
@@ -389,6 +537,12 @@ class RecordWriter
         }
 
         $request = $this->backend->enter($operator, $query);
+
+        // Contaos Rechteprüfung akzeptiert jedes Modul, das die Tabelle führt; geschrieben wird aber mit Palette und
+        // Callbacks des gewählten Moduls. Also muss der Benutzer genau dieses Modul dürfen.
+        if (!System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, $query['do'])) {
+            throw new AgentException('denied', \sprintf('The backend user may not access the backend module "%s", which edits %s.', $query['do'], $table));
+        }
 
         // Wie Backend::getBackendModule(): Sprachdatei der Tabelle vor der DCA, sonst fehlen Labels (Warnungen in 5.3).
         System::loadLanguageFile('default');
@@ -424,8 +578,14 @@ class RecordWriter
      *
      * @return array<string, mixed>
      */
-    private function edit(Request $request, string $table, int $id, array $values, array $before, string $operator, bool $dryRun, bool $forceSave): array
+    private function edit(Request $request, string $table, int $id, array $values, array $before, string $operator, bool $dryRun, bool $forceSave, bool $publish, bool $force): array
     {
+        // Beim Anlegen hat create() schon geprüft (vor dem INSERT, gegen die Standardwerte).
+        if (!$forceSave) {
+            $values = $this->withoutUnchangedDates($table, $before, $values);
+            $this->members->assertWrite($table, $before, $values, $publish);
+        }
+
         // RSCE: Typprüfung, dependsOn auf Spalten und Basis des Zusammenführens aus der Zeile unter Sperre (in der
         // Transaktion), nicht aus dem Lesen davor; sonst setzte ein mitgelesener alter Typ eine gleichzeitige Änderung zurück.
         if (\array_key_exists('type', $values) || \array_key_exists('rsce_data', $values) || str_starts_with((string) ($before['type'] ?? ''), 'rsce_')) {
@@ -434,7 +594,8 @@ class RecordWriter
 
         $type = $this->assertCustomElementWrite($values, $before, $forceSave);
         $plain = array_diff_key($values, ['rsce_data' => true]);
-        $post = ['FORM_SUBMIT' => $table] + $this->toPost($table, $plain);
+        $extra = $this->memberPost($table, $before, $values, $forceSave);
+        $post = ['FORM_SUBMIT' => $table] + $this->toPost($table, $plain) + $extra;
         $plan = null;
         $stored = null;
 
@@ -453,9 +614,23 @@ class RecordWriter
 
         $request->request->replace($post);
 
+        // Abos vor den onload_callbacks (Newsletter::updateAccount() schreibt dort schon), unter Sperre.
+        $letters = $this->members->newsletterSnapshot($table, $before, $values);
+
         // Im Konstruktor laufen onload_callbacks; auch sie gehören in die Transaktion und unter die Rechteprüfung.
         $dc = new DcAgent($table);
         $dc->requestedFields = array_keys($values);
+
+        // disable nur für Newsletter::updateAccount() im onload (Vergleich mit dem Kontostatus), nicht als Feld speichern:
+        // sein save_callback (Newsletter::onToggleVisibility) setzte sonst alle Abos auf den Kontostatus.
+        if (\array_key_exists('disable', $extra)) {
+            $request->request->remove('disable');
+        }
+
+        // Newsletter-Änderungen so früh wie möglich ablehnen: nach dem onload und vor submit() (also vor den
+        // onsubmit_callbacks, die z. B. Nominatim aufrufen); nach dem Speichern noch einmal.
+        $this->members->newsletterChanges($letters, $force);
+        $dc->beforeSubmit = fn () => $this->members->newsletterChanges($letters, $force);
 
         if (null !== $plan) {
             foreach ($plan['post'] as $name => $value) {
@@ -475,12 +650,14 @@ class RecordWriter
         } catch (DryRunStop) {
             // Probelauf: Widgets und save_callback sind gelaufen, submit() hat vor dem UPDATE angehalten.
             // Zurückrollen, weil Versions::initialize() oder create() schon geschrieben haben können.
-            $changed = array_values(array_diff(array_keys($dc->pendingValues), ['tstamp']));
+            // disable geht unverändert mit (memberPost()); Contao vergleicht '' mit 0 als Text und hielte es für geändert.
+            $changed = array_values(array_diff(array_keys($dc->pendingValues), ['tstamp'], \array_key_exists('disable', $extra) ? ['disable'] : []));
 
             // Virtuelle Felder (5.7) zuerst aus der alten JSON-Spalte auflösen, dann die neuen Werte darüberlegen.
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $dc->pendingValues['rsce_data'] ?? $stored)];
+            $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
 
-            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true) + $dropped + $this->sideEffects($siblings));
+            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true) + $dropped + $this->sideEffects($siblings) + $letters + $this->geocodingPreview($table, $values, $dc->pendingValues));
         } catch (RedirectResponseException $e) {
             // Das Backend leitet nach erfolgreichem Speichern weiter. Eine Weiterleitung vor dem Abschluss
             // von submit() (z. B. aus einem save_callback) ist kein Erfolg.
@@ -488,13 +665,14 @@ class RecordWriter
                 throw new AgentException('callback_response', 'A callback redirected before the record was saved: '.$e->getMessage());
             }
 
+            $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
             $after = $this->fetchRow($table, $id);
             $changed = $this->changedFields($table, $before, $after);
             $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed);
             // Was RSCE nicht gespeichert hat, obwohl es einen Wert hatte (dependsOn, Altschlüssel ohne Konfiguration).
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $after['rsce_data'] ?? null)];
 
-            return $this->result($table, $id, $changed, $after, $before, false) + $dropped + $this->sideEffects($siblings);
+            return $this->result($table, $id, $changed, $after, $before, false) + $dropped + $this->sideEffects($siblings) + $letters;
         }
 
         throw new AgentException('validation', 'The record was not saved.', $dc->fieldErrors ?: ['_record' => $this->messages()]);
@@ -675,6 +853,68 @@ class RecordWriter
         }
 
         return ['side_effects' => $effects];
+    }
+
+    /**
+     * Mitglieder: Felder, die das Backend-Formular immer mitsendet, der Agent aber nicht genannt hat (nicht in
+     * requestedFields, also ohne Rechte- und Palettenpflicht). disable wie gespeichert, sonst vergleicht
+     * Newsletter::updateAccount() null mit dem Kontostatus und schaltet Abos um (Newsletter.php:983); beim Anlegen
+     * dirAlias leer, damit der save_callback von contao-member-directory den Alias erzeugt.
+     *
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, string>
+     */
+    private function memberPost(string $table, array $before, array $values, bool $create): array
+    {
+        if (MemberGuard::MEMBER !== $table) {
+            return [];
+        }
+
+        $post = [];
+
+        if (isset($GLOBALS['TL_DCA'][$table]['fields']['disable']) && !\array_key_exists('disable', $values)) {
+            $post['disable'] = (string) ($before['disable'] ?? '');
+        }
+
+        if ($create && isset($GLOBALS['TL_DCA'][$table]['fields']['dirAlias']) && !\array_key_exists('dirAlias', $values)) {
+            $post['dirAlias'] = '';
+        }
+
+        return $post;
+    }
+
+    /**
+     * @param array<string, int> $changes
+     *
+     * @return array<string, object>
+     */
+    private function newsletterResult(array $changes): array
+    {
+        return [] === $changes ? [] : ['newsletter_changes' => (object) $changes];
+    }
+
+    /**
+     * Probelauf: onsubmit_callbacks laufen nicht, also auch kein Geocoding von contao-member-directory. Vorab-Erkennung
+     * aus den geänderten Adressfeldern; maßgeblich ist http_requests der echten Antwort.
+     *
+     * @param array<string, mixed> $values
+     * @param array<string, mixed> $pending
+     *
+     * @return array<string, mixed>
+     */
+    private function geocodingPreview(string $table, array $values, array $pending): array
+    {
+        if (!$this->members->directory($table)) {
+            return [];
+        }
+
+        $coordinates = MemberGuard::MEMBER === $table ? ['dirLatitude', 'dirLongitude'] : ['latitude', 'longitude'];
+        $address = [] !== array_intersect(['street', 'postal', 'city', 'country'], array_keys($pending)) || \in_array($pending['dirRegeocode'] ?? null, [1, '1', true], true);
+        $likely = $address && [] === array_intersect($coordinates, array_keys($values));
+
+        return ['geocoding' => $likely ? 'likely' : 'unlikely', 'onsubmit_run' => false];
     }
 
     /**

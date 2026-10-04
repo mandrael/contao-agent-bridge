@@ -26,6 +26,8 @@ class RecordVisibilityCommand extends AbstractAgentCommand
             ->addArgument('id', InputArgument::OPTIONAL, 'Record ID')
             ->addOption('show', null, InputOption::VALUE_NONE, 'Make the record visible')
             ->addOption('hide', null, InputOption::VALUE_NONE, 'Hide the record')
+            ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_member: save even if Contao changes newsletter subscriptions by SQL (no undo)')
             ->addWriteOptions();
     }
 
@@ -42,6 +44,8 @@ class RecordVisibilityCommand extends AbstractAgentCommand
             $this->operator($input),
             (bool) $input->getOption('dry-run'),
             $this->ifMatch($input),
+            (bool) $input->getOption('publish'),
+            (bool) $input->getOption('force'),
         );
     }
 }

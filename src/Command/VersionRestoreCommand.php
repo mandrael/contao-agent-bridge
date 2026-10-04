@@ -8,6 +8,7 @@ use Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 
 #[AsCommand('agent:version:restore', 'Restores a stored version of a record like the backend version menu.')]
 class VersionRestoreCommand extends AbstractAgentCommand
@@ -23,11 +24,12 @@ class VersionRestoreCommand extends AbstractAgentCommand
             ->addArgument('table', InputArgument::OPTIONAL, 'Table, e.g. tl_content')
             ->addArgument('id', InputArgument::OPTIONAL, 'Record ID')
             ->addArgument('version', InputArgument::OPTIONAL, 'Version number from version:list')
+            ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
             ->addWriteOptions(dryRun: false, ifMatch: false);
     }
 
     protected function handle(InputInterface $input): array
     {
-        return $this->writer->restoreVersion($this->table($input), $this->recordId($input), $this->recordId($input, 'version'), $this->operator($input));
+        return $this->writer->restoreVersion($this->table($input), $this->recordId($input), $this->recordId($input, 'version'), $this->operator($input), (bool) $input->getOption('publish'));
     }
 }

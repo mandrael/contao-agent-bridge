@@ -37,14 +37,14 @@ ohne ausdrücklichen Auftrag.
 | Befehl | Zweck |
 |---|---|
 | `agent:content:list --page=<id\|alias> [--excerpt=200]` | Inhaltselemente einer Seite je Artikel mit Textauszug (nur lesend) |
-| `agent:record:update <table> <id> --operator=<label> [--dry-run]` | Datensatz über den Speicherweg des Backends ändern, Werte als JSON über stdin |
-| `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Datensatz anlegen und sofort speichern (wie „Neu“ und „Speichern“ im Backend), Werte als JSON über stdin |
-| `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Datensatz verschieben (wie „Ausschneiden“ und „Einfügen“) |
-| `agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Datensatz ein- oder ausblenden, mit Version |
+| `agent:record:update <table> <id> [--publish] [--force] --operator=<label> [--dry-run]` | Datensatz über den Speicherweg des Backends ändern, Werte als JSON über stdin |
+| `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] [--publish] [--force] --operator=<label> [--dry-run]` | Datensatz anlegen und sofort speichern (wie „Neu“ und „Speichern“ im Backend), Werte als JSON über stdin |
+| `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] [--publish] --operator=<label>` | Datensatz verschieben (wie „Ausschneiden“ und „Einfügen“) |
+| `agent:record:visibility <table> <id> --show\|--hide [--publish] [--force] --operator=<label> [--dry-run]` | Datensatz ein- oder ausblenden, mit Version |
 | `agent:record:delete <table> <id> [--force] --operator=<label> [--dry-run]` | Datensatz löschen, wiederherstellbar über `undo_id`; `cascade` nennt je Tabelle die Zahl der mitgelöschten Zeilen (z. B. Anmeldungen eines Termins), `--dry-run` zeigt sie, rollt die Datenbank zurück und ruft keine `ondelete_callback` auf (Cache-Tags werden trotzdem invalidiert); eine verwendete Benachrichtigung (`tl_nc_notification`) nur mit `--force` (sonst Exit 4 mit Anzahl je Tabelle, auch im Probelauf) |
-| `agent:undo <undo-id> --operator=<label>` | Gelöschten Datensatz mit Original-ID wiederherstellen (wie „Wiederherstellen“) |
+| `agent:undo <undo-id> [--publish] --operator=<label>` | Gelöschten Datensatz mit Original-ID wiederherstellen (wie „Wiederherstellen“) |
 | `agent:version:list <table> <id>` | Gespeicherte Versionen eines Datensatzes (nur lesend) |
-| `agent:version:restore <table> <id> <version> --operator=<label>` | Version wiederherstellen (wie das Versionsmenü im Backend) |
+| `agent:version:restore <table> <id> <version> [--publish] --operator=<label>` | Version wiederherstellen (wie das Versionsmenü im Backend) |
 | `agent:describe --types --operator=<label>` | Inhaltselement-, Modul- und Formularfeldtypen, die der Benutzer verwenden darf (nur lesend) |
 | `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Paletten einer Tabelle bzw. Felder einer Palette mit JSON-Format, Pflicht, Optionen und Subpaletten (nur lesend); `writable: false` bei Feldern, die Contao nicht speichert (`readonly`, `disabled`, Passwort, Widgets ohne Übermittlung wie `dcaWizard`) |
 | `agent:record:get <table> <id> [--palette --operator=<label>]` | Datensatz mit Fingerabdruck im Format, das create/update annehmen; `--palette` die bearbeitbaren Felder der aktiven Palette ohne Widgets, die nichts übermitteln (dcaWizard) (nur lesend) |
@@ -130,6 +130,14 @@ erfülltem `dependsOn` speichert RSCE nicht; die Antwort nennt sie (auch mit `--
 Beispiel: `echo '{"rsce_data":{"buttonLabel":"Jetzt buchen"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude --dry-run`
 
 Beispiel: `echo '{"headline":{"value":"Neu","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
+
+**Mitglieder und Member Directory** (`mandrael/contao-member-directory`, optional): Was eine Person veröffentlicht oder einen
+Zugang freigibt (`dirPublish`, `disable`, `start`, `stop`, `groups`, `dirAccessSetup`, `login`, neue oder verschobene Standorte,
+`--show`, `undo` und `version:restore` veröffentlichter Stände), geht nur mit `--publish` (sonst Exit 2); Zurücknehmen geht immer.
+Anträge (`dirApplication`) entscheidet nur das Backend. `record:delete tl_member` mit Mitgliederordner oder Newsletter-Abos
+verlangt `--force` (sonst Exit 4 mit Dateien, Bytes und Abos), weil `agent:undo` diese Daten nicht zurückbringt. Unabhängig vom
+Bundle: Würde das Speichern eines Mitglieds Newsletter-Abos ändern (Contao tut das per SQL ohne Version), Exit 4 ohne `--force`.
+Jede Antwort zählt externe HTTP-Anfragen (`http_requests`); ein Probelauf sendet nie eine (sonst Exit 2 `dry_run_network`).
 
 Schreibbefehle brauchen in der Contao-Installation eine Zuordnung Operator → Backend-Benutzer (`config/config.yaml`):
 

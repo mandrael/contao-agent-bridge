@@ -32,6 +32,10 @@ class RecordReader
 
     private const STRUCTURE_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 
+    // Spalten ohne Eingabefeld, einzeln geprüft und freigegeben (lesbar, nie schreibbar): Antragsstatus von
+    // contao-member-directory (unconfirmed, pending), damit Agenten Antragsteller nicht für Mitglieder halten.
+    private const READABLE_WITHOUT_INPUT = ['tl_member' => ['dirApplication']];
+
     // Die uuid einer Anmeldung (inspiredminds/contao-event-registration) ist der Schlüssel der Bestätigungs- und
     // Storno-Links. Hat ein Formular zugleich reg_form und ein Feld vom Typ event_registration, schreibt die Erweiterung
     // sie unter diesen Schlüsseln in form_data (EventRegistrationFormListener.php:79,88; MultipleEventRegistrationFormListener.php:93,102).
@@ -175,7 +179,7 @@ class RecordReader
             return self::flaggedHidden($GLOBALS['TL_DCA'][$table]['fields'][$config['targetColumn']] ?? []);
         }
 
-        return !isset($config['inputType']) && !\in_array($field, self::STRUCTURE_FIELDS, true);
+        return !isset($config['inputType']) && !\in_array($field, self::STRUCTURE_FIELDS, true) && !\in_array($field, self::READABLE_WITHOUT_INPUT[$table] ?? [], true);
     }
 
     /**

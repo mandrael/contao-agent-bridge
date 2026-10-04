@@ -51,6 +51,9 @@ class DcAgent extends DC_Table
 
     public bool $submitted = false;
 
+    /** @var \Closure(): mixed|null Prüfung nach den Feldern und vor dem Speichern (wirft bei Ablehnung) */
+    public \Closure|null $beforeSubmit = null;
+
     private \Throwable|null $fatal = null;
 
     /**
@@ -131,6 +134,10 @@ class DcAgent extends DC_Table
     {
         if (null !== $this->fatal) {
             throw $this->fatal;
+        }
+
+        if (null !== $this->beforeSubmit) {
+            ($this->beforeSubmit)();
         }
 
         if ([] === $this->fieldErrors) {

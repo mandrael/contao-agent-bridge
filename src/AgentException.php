@@ -17,6 +17,8 @@ class AgentException extends \RuntimeException
         'not_found' => 2,
         'denied' => 3,
         'conflict' => 4,
+        // Teilweise ausgeführt und nicht zurückzunehmen (z. B. Dateien gelöscht, Datenbank zurückgerollt): nicht wiederholen.
+        'inconsistent' => 1,
     ];
 
     /**

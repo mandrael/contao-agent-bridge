@@ -23,7 +23,7 @@ class RecordDeleteCommand extends AbstractAgentCommand
         $this
             ->addArgument('table', InputArgument::OPTIONAL, 'Table, e.g. tl_content')
             ->addArgument('id', InputArgument::OPTIONAL, 'Record ID')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_nc_notification only: delete even if forms, modules or events use it')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_nc_notification: delete even if forms, modules or events use it; tl_member: delete even if its member folder or newsletter subscriptions are lost (no undo)')
             ->addWriteOptions();
     }
 

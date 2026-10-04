@@ -823,16 +823,6 @@ tl_theme	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_theme	-	verschieben	5.3	it-admin	-	keine Elterntabelle
 tl_theme	-	loeschen	5.3	it-admin	ok	
 tl_theme	-	undo	5.3	it-admin	ok	Original-ID 13
-tl_member	-	lesen	5.3	it-admin	ok	27 Felder
-tl_member	-	get	5.3	it-admin	ok	
-tl_member	-	create-mit-login	5.3	it-admin	grenze	Passwort ist Pflicht und für Agenten gesperrt
-tl_member	-	create	5.3	it-admin	ok	id 19, Version 1
-tl_member	-	rundlauf	5.3	it-admin	ok	23 Felder gleich
-tl_member	-	keine-mail	5.3	it-admin	ok	Mailpit 0 → 0
-tl_member	-	sichtbarkeit	5.3	it-admin	ok	geschaltet: disable; leer normalisiert: newsletter
-tl_member	-	verschieben	5.3	it-admin	-	keine Elterntabelle
-tl_member	-	loeschen	5.3	it-admin	ok	
-tl_member	-	undo	5.3	it-admin	ok	Original-ID 19
 tl_image_size	-	lesen	5.3	it-admin	ok	17 Felder
 tl_image_size	-	get	5.3	it-admin	ok	
 tl_image_size	-	create	5.3	it-admin	ok	id 6, Version 1
@@ -1908,16 +1898,6 @@ tl_theme	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_theme	-	verschieben	5.7	it-admin	-	keine Elterntabelle
 tl_theme	-	loeschen	5.7	it-admin	ok	
 tl_theme	-	undo	5.7	it-admin	ok	Original-ID 11
-tl_member	-	lesen	5.7	it-admin	ok	27 Felder
-tl_member	-	get	5.7	it-admin	ok	
-tl_member	-	create-mit-login	5.7	it-admin	grenze	Passwort ist Pflicht und für Agenten gesperrt
-tl_member	-	create	5.7	it-admin	ok	id 13, Version 1
-tl_member	-	rundlauf	5.7	it-admin	ok	23 Felder gleich
-tl_member	-	keine-mail	5.7	it-admin	ok	Mailpit 0 → 0
-tl_member	-	sichtbarkeit	5.7	it-admin	ok	geschaltet: disable; leer normalisiert: newsletter
-tl_member	-	verschieben	5.7	it-admin	-	keine Elterntabelle
-tl_member	-	loeschen	5.7	it-admin	ok	
-tl_member	-	undo	5.7	it-admin	ok	Original-ID 13
 tl_image_size	-	lesen	5.7	it-admin	ok	17 Felder
 tl_image_size	-	get	5.7	it-admin	ok	
 tl_image_size	-	create	5.7	it-admin	ok	id 6, Version 1
@@ -2180,3 +2160,113 @@ templates	-	get	5.7	it-norights	verweigert	Exit 3; tl_user.admin = 0 (agent-nori
 templates	-	get-pfad-aussen	5.7	it-admin	gesperrt	templates/../composer.json: Exit 2 invalid_input, kein Inhalt ausgegeben
 templates	-	get-pfad-files	5.7	it-admin	gesperrt	files/x.html5: Exit 2 invalid_input, kein Inhalt ausgegeben
 templates	-	get-endung	5.7	it-admin	gesperrt	templates/rsce_acli_simple_config.php: Exit 2 invalid_input, kein Inhalt ausgegeben
+tl_member	-	lesen	5.7	it-admin	ok	46 Felder
+tl_member	-	get	5.7	it-admin	ok	
+tl_member	-	create-mit-login	5.7	it-admin	grenze	Passwort ist Pflicht und für Agenten gesperrt
+tl_member	-	create	5.7	it-admin	ok	id 16, Version 1
+tl_member	-	rundlauf	5.7	it-admin	ok	41 Felder gleich
+tl_member	-	keine-mail	5.7	it-admin	ok	Mailpit 0 → 0
+tl_member	-	sichtbarkeit	5.7	it-admin	ok	geschaltet: disable; leer normalisiert: newsletter
+tl_member	-	verschieben	5.7	it-admin	-	keine Elterntabelle
+tl_member	-	loeschen	5.7	it-admin	ok	
+tl_member	-	undo	5.7	it-admin	ok	Original-ID 16
+tl_member_group	-	lesen	5.7	it-admin	ok	8 Felder
+tl_member_group	-	get	5.7	it-admin	ok	
+tl_member_group	-	create	5.7	it-admin	ok	id 4, Version 1
+tl_member_group	-	rundlauf	5.7	it-admin	ok	6 Felder gleich
+tl_member_group	-	sichtbarkeit	5.7	it-admin	ok	geschaltet: disable
+tl_member_group	-	verschieben	5.7	it-admin	-	keine Elterntabelle
+tl_member_group	-	loeschen	5.7	it-admin	ok	
+tl_member_group	-	undo	5.7	it-admin	ok	Original-ID 4
+tl_member_location	-	lesen	5.7	it-admin	ok	15 Felder
+tl_member_location	-	get	5.7	it-admin	ok	
+tl_member_location	-	create	5.7	it-admin	ok	id 2, Version 1
+tl_member_location	-	rundlauf	5.7	it-admin	ok	11 Felder gleich
+tl_member_location	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
+tl_member_location	-	verschieben	5.7	it-admin	ok	sorting 64 vor 128
+tl_member_location	-	loeschen	5.7	it-admin	ok	
+tl_member_location	-	undo	5.7	it-admin	ok	Original-ID 2
+tl_module	member_directory_list	lesen	5.7	it-admin	ok	141 Felder
+tl_module	member_directory_list	get	5.7	it-admin	ok	
+tl_module	member_directory_list	create	5.7	it-admin	ok	id 341, Version 1
+tl_module	member_directory_list	rundlauf	5.7	it-admin	ok	16 Felder gleich
+tl_module	member_directory_list	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
+tl_module	member_directory_list	verschieben	5.7	it-admin	-	nicht manuell sortiert
+tl_module	member_directory_list	loeschen	5.7	it-admin	ok	
+tl_module	member_directory_list	undo	5.7	it-admin	ok	Original-ID 341
+tl_module	member_directory_reader	lesen	5.7	it-admin	ok	141 Felder
+tl_module	member_directory_reader	get	5.7	it-admin	ok	
+tl_module	member_directory_reader	create	5.7	it-admin	ok	id 342, Version 1
+tl_module	member_directory_reader	rundlauf	5.7	it-admin	ok	15 Felder gleich, von Contao normalisiert: dirImgSize (leere Bildgröße: DB-Standard oder drei leere Teile wie im Formular), dirLocationImgSize (leere Bildgröße: DB-Standard oder drei leere Teile wie im Formular)
+tl_module	member_directory_reader	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
+tl_module	member_directory_reader	verschieben	5.7	it-admin	-	nicht manuell sortiert
+tl_module	member_directory_reader	loeschen	5.7	it-admin	ok	
+tl_module	member_directory_reader	undo	5.7	it-admin	ok	Original-ID 342
+tl_member	member-directory	veroeffentlichen-ohne-option	5.7	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	veroeffentlichen-schreibweise	5.7	it-admin	gesperrt	Exit 2 true or false (1.0, " 1", "&#49;" wären als 1 gespeichert); CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	login-ohne-option	5.7	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	veroeffentlichen-mit-option	5.7	it-admin	ok	Probelauf mit --publish, changed dirPublish; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	zuruecknehmen	5.7	it-admin	ok	Probelauf ohne Option; CHECKSUM TABLE und Dateien unverändert
+tl_member	antrag	update	5.7	it-admin	gesperrt	Exit 3, Sperre des Bundles unter do=member; CHECKSUM TABLE und Dateien unverändert
+tl_member	antrag	loeschen	5.7	it-admin	gesperrt	Exit 3; CHECKSUM TABLE und Dateien unverändert
+tl_member_location	antrag	standort-anlegen	5.7	it-admin	gesperrt	Exit 3; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	loeschen-ohne-force	5.7	it-admin	gesperrt	Exit 4 mit Dateien, Bytes, Abos; Dateien unverändert; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	loeschen-probelauf-force	5.7	it-admin	ok	files_lost und newsletter_lost gemeldet, nichts gelöscht; CHECKSUM TABLE und Dateien unverändert
+tl_member_location	standort	anlegen-ohne-option	5.7	it-admin	gesperrt	Exit 2: published hat den Standard 1; CHECKSUM TABLE und Dateien unverändert
+tl_member_location	standort	verschieben-anderes-mitglied	5.7	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
+tl_member	newsletter	email-auf-abonnierte-adresse	5.7	it-admin	gesperrt	Exit 4 newsletter (deleted), Abos unverändert; CHECKSUM TABLE und Dateien unverändert
+tl_member	-	lesen	5.3	it-admin	ok	46 Felder
+tl_member	-	get	5.3	it-admin	ok	
+tl_member	-	create-mit-login	5.3	it-admin	grenze	Passwort ist Pflicht und für Agenten gesperrt
+tl_member	-	create	5.3	it-admin	ok	id 22, Version 1
+tl_member	-	rundlauf	5.3	it-admin	ok	41 Felder gleich
+tl_member	-	keine-mail	5.3	it-admin	ok	Mailpit 0 → 0
+tl_member	-	sichtbarkeit	5.3	it-admin	ok	geschaltet: disable; leer normalisiert: newsletter
+tl_member	-	verschieben	5.3	it-admin	-	keine Elterntabelle
+tl_member	-	loeschen	5.3	it-admin	ok	
+tl_member	-	undo	5.3	it-admin	ok	Original-ID 22
+tl_member_group	-	lesen	5.3	it-admin	ok	8 Felder
+tl_member_group	-	get	5.3	it-admin	ok	
+tl_member_group	-	create	5.3	it-admin	ok	id 4, Version 1
+tl_member_group	-	rundlauf	5.3	it-admin	ok	6 Felder gleich
+tl_member_group	-	sichtbarkeit	5.3	it-admin	ok	geschaltet: disable
+tl_member_group	-	verschieben	5.3	it-admin	-	keine Elterntabelle
+tl_member_group	-	loeschen	5.3	it-admin	ok	
+tl_member_group	-	undo	5.3	it-admin	ok	Original-ID 4
+tl_member_location	-	lesen	5.3	it-admin	ok	15 Felder
+tl_member_location	-	get	5.3	it-admin	ok	
+tl_member_location	-	create	5.3	it-admin	ok	id 2, Version 1
+tl_member_location	-	rundlauf	5.3	it-admin	ok	11 Felder gleich
+tl_member_location	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
+tl_member_location	-	verschieben	5.3	it-admin	ok	sorting 64 vor 128
+tl_member_location	-	loeschen	5.3	it-admin	ok	
+tl_member_location	-	undo	5.3	it-admin	ok	Original-ID 2
+tl_module	member_directory_list	lesen	5.3	it-admin	ok	140 Felder
+tl_module	member_directory_list	get	5.3	it-admin	ok	
+tl_module	member_directory_list	create	5.3	it-admin	ok	id 407, Version 1
+tl_module	member_directory_list	rundlauf	5.3	it-admin	ok	16 Felder gleich
+tl_module	member_directory_list	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
+tl_module	member_directory_list	verschieben	5.3	it-admin	-	nicht manuell sortiert
+tl_module	member_directory_list	loeschen	5.3	it-admin	ok	
+tl_module	member_directory_list	undo	5.3	it-admin	ok	Original-ID 407
+tl_module	member_directory_reader	lesen	5.3	it-admin	ok	140 Felder
+tl_module	member_directory_reader	get	5.3	it-admin	ok	
+tl_module	member_directory_reader	create	5.3	it-admin	ok	id 408, Version 1
+tl_module	member_directory_reader	rundlauf	5.3	it-admin	ok	15 Felder gleich, von Contao normalisiert: dirImgSize (leere Bildgröße: DB-Standard oder drei leere Teile wie im Formular), dirLocationImgSize (leere Bildgröße: DB-Standard oder drei leere Teile wie im Formular)
+tl_module	member_directory_reader	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
+tl_module	member_directory_reader	verschieben	5.3	it-admin	-	nicht manuell sortiert
+tl_module	member_directory_reader	loeschen	5.3	it-admin	ok	
+tl_module	member_directory_reader	undo	5.3	it-admin	ok	Original-ID 408
+tl_member	member-directory	veroeffentlichen-ohne-option	5.3	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	veroeffentlichen-schreibweise	5.3	it-admin	gesperrt	Exit 2 true or false (1.0, " 1", "&#49;" wären als 1 gespeichert); CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	login-ohne-option	5.3	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	veroeffentlichen-mit-option	5.3	it-admin	ok	Probelauf mit --publish, changed dirPublish; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	zuruecknehmen	5.3	it-admin	ok	Probelauf ohne Option; CHECKSUM TABLE und Dateien unverändert
+tl_member	antrag	update	5.3	it-admin	gesperrt	Exit 3, Sperre des Bundles unter do=member; CHECKSUM TABLE und Dateien unverändert
+tl_member	antrag	loeschen	5.3	it-admin	gesperrt	Exit 3; CHECKSUM TABLE und Dateien unverändert
+tl_member_location	antrag	standort-anlegen	5.3	it-admin	gesperrt	Exit 3; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	loeschen-ohne-force	5.3	it-admin	gesperrt	Exit 4 mit Dateien, Bytes, Abos; Dateien unverändert; CHECKSUM TABLE und Dateien unverändert
+tl_member	member-directory	loeschen-probelauf-force	5.3	it-admin	ok	files_lost und newsletter_lost gemeldet, nichts gelöscht; CHECKSUM TABLE und Dateien unverändert
+tl_member_location	standort	anlegen-ohne-option	5.3	it-admin	gesperrt	Exit 2: published hat den Standard 1; CHECKSUM TABLE und Dateien unverändert
+tl_member_location	standort	verschieben-anderes-mitglied	5.3	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
+tl_member	newsletter	email-auf-abonnierte-adresse	5.3	it-admin	gesperrt	Exit 4 newsletter (deleted), Abos unverändert; CHECKSUM TABLE und Dateien unverändert

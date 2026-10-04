@@ -103,6 +103,20 @@ function row(string $table, string $type, string $operation, string $role, strin
 /**
  * Ergebnis eines Befehls als Matrixzelle: Exit 0 ok, 3 verweigert, sonst fehler mit Code und Meldung.
  */
+/**
+ * Mitglieder und Standorte mit contao-member-directory: der Lebenszyklus kopiert Gruppen, Veröffentlichung und Standorte;
+ * das braucht --publish (die Sperre selbst prüft mdMatrix()).
+ *
+ * @return list<string>
+ */
+function pub(string $table): array
+{
+    static $installed = null;
+    $installed ??= [] !== sql("SHOW TABLES LIKE 'tl_member_location'");
+
+    return $installed && in_array($table, ['tl_member', 'tl_member_location'], true) ? ['--publish'] : [];
+}
+
 function status(int $exit, array $json): array
 {
     return match ($exit) {
@@ -551,7 +565,8 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     if ('it-admin' === $role) {
         [$exit, $json] = console(['agent:record:get', $table, (string) $id]);
         $got = array_keys($json['record'] ?? []);
-        $expected = readableFields($dca, $columns);
+        // Einzeln freigegeben, ohne Eingabefeld: Antragsstatus von contao-member-directory (RecordReader::READABLE_WITHOUT_INPUT).
+        $expected = [...readableFields($dca, $columns), ...('tl_member' === $table && in_array('dirApplication', $columns, true) ? ['dirApplication'] : [])];
         $missing = array_diff($expected, $got);
         $extra = array_diff($got, $expected);
         $evidence = trim(([] === $missing ? '' : 'fehlt: '.implode(', ', $missing)).' '.([] === $extra ? '' : 'zu viel: '.implode(', ', $extra)));
@@ -602,6 +617,10 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     }
 
     $regenerated = array_keys(array_diff_assoc(array_map('serialize', $original), array_map('serialize', $payload)));
+    // contao-member-directory erzeugt beim Anlegen den Profil-Alias (leer gepostet wie im Backend-Formular), auch wenn das Original keinen hat.
+    if ('tl_member' === $table && array_key_exists('dirAlias', $payload)) {
+        $regenerated[] = 'dirAlias';
+    }
     $position = match (true) {
         !in_array('pid', $columns, true) => [],
         in_array('sorting', $columns, true) => ['--after='.$id],
@@ -615,7 +634,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     $mailsBefore = 'tl_member' === $table ? mails() : null;
     $maxBefore = sql("SELECT MAX(id) FROM $table")[0][0];
     $scopeBefore = scope();
-    [$exit, $json] = console(['agent:record:create', $table, ...$position, $operator], $payload);
+    [$exit, $json] = console(['agent:record:create', $table, ...$position, $operator, ...pub($table)], $payload);
     [$status, $evidence] = status($exit, $json);
     $errors = $json['fields'] ?? [];
 
@@ -774,7 +793,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     } elseif (0 !== $exit) {
         row($table, $type, 'sichtbarkeit', $role, ...failed($exit, $json, $before, $hiddenState));
     } else {
-        [$exit2, $json2] = console(['agent:record:visibility', $table, (string) $copy, '--show', $operator]);
+        [$exit2, $json2] = console(['agent:record:visibility', $table, (string) $copy, '--show', $operator, ...pub($table)]);
         $rowAfter = fullRow($table, $copy, $columns);
 
         if (0 !== $exit2) {
@@ -818,7 +837,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     if ('ok' === $status) {
         $before = scope();
-        [$exit, $json] = console(['agent:undo', (string) $json['undo_id'], $operator]);
+        [$exit, $json] = console(['agent:undo', (string) $json['undo_id'], $operator, ...pub($table)]);
         [$status, $evidence] = status($exit, $json);
         $restored = 1 === (int) sql("SELECT COUNT(*) FROM $table WHERE id = $copy")[0][0];
 
@@ -872,7 +891,7 @@ foreach (['tl_module', 'tl_form_field'] as $table) {
     }
 }
 
-foreach (['tl_article', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar_events', 'tl_calendar', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_layout', 'tl_theme', 'tl_member', 'tl_image_size'] as $table) {
+foreach (['tl_article', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar_events', 'tl_calendar', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_image_size'] as $table) {
     $where = 'tl_page' === $table ? "WHERE type = 'regular' AND pid > 0" : '';
     $samples[] = [$table, '-', (int) sql("SELECT MIN(id) FROM $table $where")[0][0]];
 }
@@ -889,6 +908,13 @@ if ($bookingEvent > 0) {
     foreach (['tl_nc_notification', 'tl_nc_message', 'tl_nc_language'] as $table) {
         $samples[] = [$table, '-', (int) sql("SELECT MIN(id) FROM $table")[0][0]];
     }
+}
+
+// Member Directory (mandrael/contao-member-directory): Testdaten aus tests/live/md-testdaten.sh, Standort von „Erika Beispiel“.
+$mdLocation = [] === sql("SHOW TABLES LIKE 'tl_member_location'") ? 0 : (int) (sql("SELECT l.id FROM tl_member_location l JOIN tl_member m ON m.id = l.pid WHERE m.email = 'erika.beispiel@example.test'")[0][0] ?? 0);
+
+if ($mdLocation > 0) {
+    $samples[] = ['tl_member_location', '-', $mdLocation];
 }
 
 $sampleCalendar = 0;
@@ -2164,6 +2190,67 @@ if (null === $only || str_starts_with('rsce', $only)) {
 }
 
 /*
+ * Member Directory (MD1): Schutzregeln mit Nachweis aus der Datenbank (CHECKSUM TABLE unverändert bei jeder Ablehnung,
+ * Dateien unverändert beim Löschschutz). Nur Probeläufe und Ablehnungen; nichts bleibt geändert.
+ */
+function mdMatrix(): void
+{
+    global $dir;
+
+    $id = static fn (string $email): string => (string) (sql("SELECT id FROM tl_member WHERE email = '$email'")[0][0] ?? '');
+    [$erika, $max, $lena] = [$id('erika.beispiel@example.test'), $id('max.muster@example.test'), $id('lena.antrag@example.test')];
+
+    if ('' === $erika || '' === $lena) {
+        row('tl_member', 'member-directory', 'testdaten', 'it-admin', 'fehler', 'MD-Testdaten fehlen (tests/live/md-testdaten.sh)');
+
+        return;
+    }
+
+    $watched = 'CHECKSUM TABLE tl_member, tl_member_location, tl_newsletter_recipients, tl_files, tl_undo, tl_version';
+    $sum = static fn (): string => json_encode(sql($watched));
+    $folder = $dir.'/files/member-directory/'.$erika;
+    $files = static fn (): string => implode(',', array_map(static fn (string $f): string => basename($f).':'.hash_file('sha256', $f), glob($folder.'/*') ?: []));
+    $location = (string) (sql("SELECT id FROM tl_member_location WHERE pid = $erika ORDER BY id LIMIT 1")[0][0] ?? '');
+
+    $cases = [
+        // [Typ, Operation, Befehl, Nutzlast, erwarteter Exit, erwarteter Code, Status, Nachweis]
+        ['member-directory', 'veroeffentlichen-ohne-option', ['agent:record:update', 'tl_member', $max], ['dirPublish' => true], 2, 'invalid_input', 'gesperrt', 'Exit 2 needs --publish'],
+        ['member-directory', 'veroeffentlichen-schreibweise', ['agent:record:update', 'tl_member', $max], '{"dirPublish":1.0}', 2, 'invalid_input', 'gesperrt', 'Exit 2 true or false (1.0, " 1", "&#49;" wären als 1 gespeichert)'],
+        ['member-directory', 'login-ohne-option', ['agent:record:update', 'tl_member', $max], ['login' => true], 2, 'invalid_input', 'gesperrt', 'Exit 2 needs --publish'],
+        ['member-directory', 'veroeffentlichen-mit-option', ['agent:record:update', 'tl_member', $max, '--dry-run', '--publish'], ['dirPublish' => true], 0, null, 'ok', 'Probelauf mit --publish, changed dirPublish'],
+        ['member-directory', 'zuruecknehmen', ['agent:record:update', 'tl_member', $erika, '--dry-run'], ['dirPublish' => false], 0, null, 'ok', 'Probelauf ohne Option'],
+        ['antrag', 'update', ['agent:record:update', 'tl_member', $lena, '--dry-run'], ['city' => 'Graz'], 3, 'denied', 'gesperrt', 'Exit 3, Sperre des Bundles unter do=member'],
+        ['antrag', 'loeschen', ['agent:record:delete', 'tl_member', $lena, '--dry-run'], null, 3, 'denied', 'gesperrt', 'Exit 3'],
+        ['antrag', 'standort-anlegen', ['agent:record:create', 'tl_member_location', '--into='.$lena, '--dry-run'], ['label' => 'x', 'city' => 'Graz', 'country' => 'AT', 'published' => false], 3, 'denied', 'gesperrt', 'Exit 3'],
+        ['member-directory', 'loeschen-ohne-force', ['agent:record:delete', 'tl_member', $erika], null, 4, 'conflict', 'gesperrt', 'Exit 4 mit Dateien, Bytes, Abos; Dateien unverändert'],
+        ['member-directory', 'loeschen-probelauf-force', ['agent:record:delete', 'tl_member', $erika, '--dry-run', '--force'], null, 0, null, 'ok', 'files_lost und newsletter_lost gemeldet, nichts gelöscht'],
+        ['standort', 'anlegen-ohne-option', ['agent:record:create', 'tl_member_location', '--into='.$erika, '--dry-run'], ['label' => 'x', 'city' => 'Wels', 'country' => 'AT'], 2, 'invalid_input', 'gesperrt', 'Exit 2: published hat den Standard 1'],
+        ['standort', 'verschieben-anderes-mitglied', ['agent:record:move', 'tl_member_location', $location, '--into='.$max], null, 2, 'invalid_input', 'gesperrt', 'Exit 2 needs --publish'],
+    ];
+
+    // E-Mail-Wechsel auf eine abonnierte Adresse: Abo der Testadresse vorübergehend anlegen.
+    $channel = (string) (sql('SELECT MIN(id) FROM tl_newsletter_channel')[0][0] ?? '');
+    $cases[] = ['newsletter', 'email-auf-abonnierte-adresse', ['agent:record:update', 'tl_member', $erika], ['email' => 'acli-md-andere@example.test'], 4, 'conflict', 'gesperrt', 'Exit 4 newsletter (deleted), Abos unverändert'];
+    sql("INSERT INTO tl_newsletter_recipients (pid, tstamp, email, active) VALUES ($channel, UNIX_TIMESTAMP(), 'acli-md-andere@example.test', 1)");
+
+    try {
+        foreach ($cases as [$type, $operation, $args, $stdin, $wantExit, $wantCode, $status, $evidence]) {
+            [$before, $filesBefore] = [$sum(), $files()];
+            [$exit, $json] = console([...$args, '--operator=it-admin'], $stdin);
+            $ok = $wantExit === $exit && (null === $wantCode || $wantCode === ($json['code'] ?? null)) && $sum() === $before && $files() === $filesBefore;
+
+            if ('loeschen-probelauf-force' === $operation) {
+                $ok = $ok && null !== ($json['files_lost'] ?? null) && 1 <= ($json['newsletter_lost'] ?? 0);
+            }
+
+            row(str_starts_with($args[0], 'agent:record:') ? $args[1] : 'tl_member', $type, $operation, 'it-admin', $ok ? $status : 'fehler', $ok ? $evidence.'; CHECKSUM TABLE und Dateien unverändert' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+        }
+    } finally {
+        sql("DELETE FROM tl_newsletter_recipients WHERE email = 'acli-md-andere@example.test'");
+    }
+}
+
+/*
  * Templates lesen (T0): agent:template:list/get. Nur Admin-Operatoren; Redakteur und Benutzer ohne Rechte werden verweigert
  * (Beleg: tl_user.admin = 0). Prüfsummen gegen sha256sum im Container, Dateiliste gegen find.
  */
@@ -2206,6 +2293,10 @@ function templateMatrix(): void
         $ok = 2 === $exit && 'invalid_input' === ($json['code'] ?? null) && !isset($json['content']);
         row($T, '-', 'get-'.$operation, 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? "$input: Exit 2 invalid_input, kein Inhalt ausgegeben" : "Exit $exit ".json_encode($json));
     }
+}
+
+if ([] !== sql("SHOW TABLES LIKE 'tl_member_location'") && (null === $only || str_starts_with('member-directory', $only))) {
+    mdMatrix();
 }
 
 if (null === $only || str_starts_with('templates', $only)) {

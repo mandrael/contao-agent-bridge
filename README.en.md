@@ -37,14 +37,14 @@ without explicit instruction.
 | Command | Purpose |
 |---|---|
 | `agent:content:list --page=<id\|alias> [--excerpt=200]` | Content elements of a page per article with text excerpt (read only) |
-| `agent:record:update <table> <id> --operator=<label> [--dry-run]` | Update a record through the backend save path, values as JSON on stdin |
-| `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label> [--dry-run]` | Create a record and save it right away (like “New” and “Save” in the backend), values as JSON on stdin |
-| `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] --operator=<label>` | Move a record (like “Cut” and “Paste”) |
-| `agent:record:visibility <table> <id> --show\|--hide --operator=<label> [--dry-run]` | Show or hide a record, with version |
+| `agent:record:update <table> <id> [--publish] [--force] --operator=<label> [--dry-run]` | Update a record through the backend save path, values as JSON on stdin |
+| `agent:record:create <table> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] [--publish] [--force] --operator=<label> [--dry-run]` | Create a record and save it right away (like “New” and “Save” in the backend), values as JSON on stdin |
+| `agent:record:move <table> <id> --into=<pid>\|--after=<id>\|--before=<id> [--ptable=] [--publish] --operator=<label>` | Move a record (like “Cut” and “Paste”) |
+| `agent:record:visibility <table> <id> --show\|--hide [--publish] [--force] --operator=<label> [--dry-run]` | Show or hide a record, with version |
 | `agent:record:delete <table> <id> [--force] --operator=<label> [--dry-run]` | Delete a record, restorable via `undo_id`; `cascade` lists the number of rows deleted with it per table (e.g. the registrations of an event), `--dry-run` shows it, rolls back the database and calls no `ondelete_callback` (cache tags are still invalidated); a notification in use (`tl_nc_notification`) only with `--force` (otherwise exit 4 with counts per table, also in a dry run) |
-| `agent:undo <undo-id> --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
+| `agent:undo <undo-id> [--publish] --operator=<label>` | Restore a deleted record with its original ID (like “Restore”) |
 | `agent:version:list <table> <id>` | Stored versions of a record (read only) |
-| `agent:version:restore <table> <id> <version> --operator=<label>` | Restore a version (like the backend version menu) |
+| `agent:version:restore <table> <id> <version> [--publish] --operator=<label>` | Restore a version (like the backend version menu) |
 | `agent:describe --types --operator=<label>` | Content element, module and form field types the user may use (read only) |
 | `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only); `writable: false` for fields Contao does not save (`readonly`, `disabled`, password, widgets that submit nothing such as `dcaWizard`) |
 | `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` the editable fields of the active palette without widgets that submit nothing (dcaWizard) (read only) |
@@ -129,6 +129,15 @@ moving, deleting with `agent:undo` and `agent:version:restore` leave `rsce_data`
 Example: `echo '{"rsce_data":{"buttonLabel":"Book now"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude --dry-run`
 
 Example: `echo '{"headline":{"value":"New","unit":"h2"}}' | vendor/bin/contao-console agent:record:update tl_content 42 --operator=claude`
+
+**Members and Member Directory** (`mandrael/contao-member-directory`, optional): anything that publishes a person or grants
+access (`dirPublish`, `disable`, `start`, `stop`, `groups`, `dirAccessSetup`, `login`, new or moved locations, `--show`, `undo` and
+`version:restore` of published states) needs `--publish` (exit 2 otherwise); retracting always works. Applications
+(`dirApplication`) are decided in the back end only. `record:delete tl_member` with a member folder or newsletter subscriptions
+needs `--force` (exit 4 otherwise, with files, bytes and subscriptions), because `agent:undo` does not bring that data back.
+Independent of the bundle: if saving a member would change newsletter subscriptions (Contao does that by SQL without a version),
+exit 4 without `--force`. Every response counts external HTTP requests (`http_requests`); a dry run never sends one (exit 2
+`dry_run_network` otherwise).
 
 Write commands need a mapping operator → backend user in the Contao installation (`config/config.yaml`):
 

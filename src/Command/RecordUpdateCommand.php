@@ -8,6 +8,7 @@ use Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 
 #[AsCommand('agent:record:update', 'Updates a record through the backend save path (values as JSON object on stdin).')]
 class RecordUpdateCommand extends AbstractAgentCommand
@@ -22,6 +23,8 @@ class RecordUpdateCommand extends AbstractAgentCommand
         $this
             ->addArgument('table', InputArgument::OPTIONAL, 'Table, e.g. tl_content')
             ->addArgument('id', InputArgument::OPTIONAL, 'Record ID')
+            ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_member: save even if Contao changes newsletter subscriptions by SQL (no undo)')
             ->addWriteOptions();
     }
 
@@ -34,6 +37,8 @@ class RecordUpdateCommand extends AbstractAgentCommand
             $this->operator($input),
             (bool) $input->getOption('dry-run'),
             $this->ifMatch($input),
+            (bool) $input->getOption('publish'),
+            (bool) $input->getOption('force'),
         );
     }
 }

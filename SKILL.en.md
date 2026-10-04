@@ -36,7 +36,8 @@ printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line w
 | 3 | `denied` | permissions of the backend user, blocked table or hidden field | do not work around it; ask a human |
 | 4 | `conflict` | fingerprint outdated, uniqueness violated, deadlock; for files: target exists, file in use; notification in use | read again, then write again; for files and notifications see there |
 | 1 | `internal`, `callback_response`, `restore_failed` | error in Contao or a callback | report the message, do not retry blindly |
-| 1 | `inconsistent` | file operation: disk and `tl_files` differ after writing; `fields` names the state found | do not retry; verify with `file:get` and `file:list`, report the state |
+| 2 | `dry_run_network` | the dry run would have sent a network request (e.g. geocoding) | run without `--dry-run` if the task covers it |
+| 1 | `inconsistent` | file operation: disk and `tl_files` differ after writing; deleting a member: files of the member folder lost, database rolled back; `fields` names the state found | do not retry; verify with `file:get` and `file:list`, report the state |
 
 On exit 2, 3 and 4 nothing has been saved (for files: nothing written).
 
@@ -183,6 +184,33 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
   exit 1 `inconsistent` means: file written, cache not reliably cleared, backup ID in `fields`.
 - *Code fields* (`tl_layout.head`/`script`, HTML element, HTML module) only on explicit request: they deliver JavaScript to every
   visitor.
+
+### Members and Member Directory (`tl_member`, `tl_member_location`)
+- *Personal data:* members are real people. Only read and write what the task needs; do not copy values into other files,
+  prompts or reports.
+- *Publish only on explicit request* (only with `mandrael/contao-member-directory`): changing `dirPublish`, `disable`, `start`,
+  `stop`, `groups`, `dirAccessSetup` or `login` of `tl_member`, `record:visibility --show`, a new location without `published`
+  (visible by default) or with `published: true`, moving a location to another member, `agent:undo` of a member that is not fully
+  retracted (published, account active, login or access) or of published locations, `version:restore` with a publishing difference
+  → exit 2 with `fields.<field>: "needs --publish"`. Use `--publish` only if the human explicitly asked for
+  publishing or granting access; run `--dry-run --publish` first. Retracting (`dirPublish: false`, `disable: true`, `--hide`) needs no
+  option. Send switches only as `true`/`false` (or `1`/`0`), `groups` only as a list of IDs; other spellings → exit 2.
+- *Applications* (`dirApplication`) are decided in the back end only: creating, changing or deleting locations of an application,
+  `undo` and a version with a different application status → exit 3.
+- *Module permissions:* `tl_member` needs the back end module “Members” (`member`), locations need `member_directory`; `agent:undo`
+  of a member needs `member` as well.
+- *Newsletter:* when a member is saved, Contao changes subscriptions by SQL, without version and without undo (an e-mail change
+  rewrites or deletes subscriptions, the account status switches them, the field `newsletter` creates new ones). If saving would
+  change subscriptions → exit 4 `conflict` with counts, nothing saved. Ask the human; `--force` (on `update`, `visibility`, `create`) only on
+  their request, the response then names `newsletter_changes`. On create Contao adds no subscription, even with `newsletter` set.
+- *Deleting:* first `record:delete tl_member <id> --dry-run`. If the member has a folder below `files/member-directory/<id>/` or
+  newsletter subscriptions, exit 4 with `files`, `bytes`, `folder`, `newsletter_recipients`: `agent:undo` does **not** bring this
+  data back. Delete only with `--force` and an explicit request. Exit 1 `inconsistent` with `files_before`/`files_after`: files are
+  lost, the database was rolled back; do not retry, report the state.
+- *Network:* an address change of a published member queries a geocoding service (Nominatim) on save; the dry run reports
+  `geocoding: "likely"` and sends nothing. Every response counts external requests under `http_requests` (host → count). A dry run
+  that would have to send a request ends with exit 2 `dry_run_network` (also when a callback catches the blocked request;
+  `http_blocked` names the host): then run it without `--dry-run` if the task covers it.
 
 ## Limits
 
