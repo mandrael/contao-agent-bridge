@@ -399,12 +399,19 @@ class RecordWriter
         // Virtuelle Felder gibt es erst ab 5.7 (VirtualFieldsHandler, DcaExtractor::getVirtualFields()).
         // Eigene Instanz statt getInstance(): der prozessweite Zwischenspeicher hielte sonst die DCA vor den onload_callbacks
         // fest, und Contaos submit() arbeitete mit dieser Feldmenge.
-        return class_exists(VirtualFieldsHandler::class) ? (new class($table) extends DcaExtractor {
+        if (!class_exists(VirtualFieldsHandler::class)) {
+            return [];
+        }
+
+        $extractor = new class($table) extends DcaExtractor {
             public function __construct(string $table)
             {
                 parent::__construct($table);
             }
-        })->getVirtualFields() : [];
+        };
+        $method = 'getVirtualFields'; // erst ab 5.7; dynamisch, damit PHPStan gegen 5.3 nicht anschlägt
+
+        return $extractor->$method();
     }
 
     /**
