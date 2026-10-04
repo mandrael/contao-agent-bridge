@@ -297,3 +297,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   wie aus der Backend-URL (neue Seiten erhalten wieder ihren Artikel).
 - `record:list --fields` akzeptiert Spalten mit Großbuchstaben (`singleSRC`).
 - Schreibantworten (z. B. `version:restore`) geben verborgene Felder nur als Namen aus.
+
+### Sicherheit
+- Der Fingerabdruck (`fingerprint`, `--if-match`) ist jetzt ein HMAC-SHA1 über die Rohzeile mit dem Kernel-Schlüssel
+  (`kernel.secret`) statt `sha1(serialize($row))` (`Service/RowFingerprint`). Er deckt weiter jede Änderung ab, auch verborgener
+  Spalten (Passwort-Hash, Token, 2FA), lässt sich aber ohne den Schlüssel nicht nachrechnen; vorher war er bei kurzen oder
+  erratbaren verborgenen Werten ein Orakel. Format unverändert (40 Hex-Zeichen). Alte Fingerabdrücke gelten nicht mehr: neu lesen.
+  `RecordReader::fingerprint()` ist nicht mehr statisch. Unit-Test `tests/Service/RowFingerprintTest.php`.

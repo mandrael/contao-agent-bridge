@@ -596,7 +596,7 @@ class RecordWriter
                 // onload_callbacks (z. B. Newsletter::updateAccount()) sind gelaufen; wie beim echten Restore prüfen, dann zurückrollen.
                 $this->members->newsletterChanges($letters, false);
 
-                throw new DryRunRollback(['table' => $table, 'id' => $id, 'version' => null, 'fingerprint' => RecordReader::fingerprint($before)] + $plan + ['dry_run' => true]);
+                throw new DryRunRollback(['table' => $table, 'id' => $id, 'version' => null, 'fingerprint' => $this->reader->fingerprint($before)] + $plan + ['dry_run' => true]);
             }
 
             try {
@@ -1319,7 +1319,7 @@ class RecordWriter
      */
     private function assertFingerprint(string $table, int $id, string|null $ifMatch): void
     {
-        if (null !== $ifMatch && RecordReader::fingerprint($this->fetchRow($table, $id, true)) !== $ifMatch) {
+        if (null !== $ifMatch && $this->reader->fingerprint($this->fetchRow($table, $id, true)) !== $ifMatch) {
             throw new AgentException('conflict', \sprintf('Record %s.id=%d has changed since it was read (fingerprint mismatch).', $table, $id));
         }
     }
@@ -1539,7 +1539,7 @@ class RecordWriter
             'changed' => $changed,
             // Beim Probelauf entsteht keine Version; der Fingerabdruck beschreibt dann den unveränderten Stand.
             'version' => $dryRun ? null : $this->latestVersion($table, $id),
-            'fingerprint' => RecordReader::fingerprint($dryRun ? $before : $row),
+            'fingerprint' => $this->reader->fingerprint($dryRun ? $before : $row),
             'values' => (object) $values,
             'dry_run' => $dryRun,
         ];

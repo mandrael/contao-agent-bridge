@@ -50,6 +50,11 @@ services:
     Mandrael\ContaoAgentBridgeBundle\Service\TemplateSwitch:
         public: true
 
+    # Fingerabdruck (--if-match): HMAC mit dem Kernel-Schlüssel, nie ausgeben oder loggen
+    Mandrael\ContaoAgentBridgeBundle\Service\RowFingerprint:
+        arguments:
+            $key: '%kernel.secret%'
+
     Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter:
         arguments:
             $logger: '@monolog.logger.contao.general'
