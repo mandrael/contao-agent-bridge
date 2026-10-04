@@ -135,6 +135,8 @@ class RecordWriter
         $query = array_filter(['act' => 'create', 'mode' => $mode, 'pid' => $pid], static fn ($value) => null !== $value);
 
         return $this->inBackend($operator, $table, $ptable, $parentId, $query, function (Request $request) use ($table, $values, $dryRun, $operator, $ptable, $position, $mode, $parentId, $publish, $force): array {
+            // Früh (DCA ist geladen); nach den onload_callbacks noch einmal, vor INSERT und oncreate_callback.
+            $this->assertWritableFields($table, $values);
             $this->assertForceApplies($table, $force);
             // Vor INSERT und oncreate_callback: Veröffentlichung nur mit --publish, keine Standorte an Anträgen.
             $this->members->assertWrite($table, null, $values, $publish, $parentId);
@@ -146,6 +148,8 @@ class RecordWriter
             $dca = $GLOBALS['TL_DCA'][$table];
 
             $dc = new DcAgent($table);
+            // Der Konstruktor hat die onload_callbacks ausgeführt; sie können ein Feld zu einem nicht unterstützten Widget machen.
+            $this->assertWritableFields($table, $values);
             $this->assertParentTable($dc, $ptable);
             $this->assertRootAllowed($dc, $table, $position, $mode, $parentId);
 
@@ -768,8 +772,10 @@ class RecordWriter
             // Gleichzeitige Schreibvorgänge können sich in tl_version/tl_log sperren; der Rollback ist vollständig.
             throw new AgentException('conflict', 'Concurrent write was rolled back, retry the command: '.$e->getMessage());
         } catch (UniqueConstraintViolationException $e) {
-            // z. B. undo, wenn eine Original-ID inzwischen wieder vergeben ist.
-            throw new AgentException('conflict', 'A record with the same ID or unique value already exists: '.$e->getMessage());
+            // z. B. undo, wenn eine Original-ID inzwischen wieder vergeben ist. Der Datenbanktext nennt den Wert (Duplicate
+            // entry '…'), bei einem Token-Feld das Geheimnis; kein Teil davon geht hinaus (auch nicht der Index: der Wert kann
+            // „' for key '“ enthalten).
+            throw new AgentException('conflict', 'A record with the same ID or unique value already exists; the database message is withheld because it contains the value.');
         } catch (UnprocessableEntityHttpException $e) {
             throw new AgentException('invalid_input', $e->getMessage());
         }
@@ -785,6 +791,9 @@ class RecordWriter
      */
     private function edit(Request $request, string $table, int $id, array $values, array $before, string $operator, bool $dryRun, bool $forceSave, bool $publish, bool $force): array
     {
+        // Früh (vor Sperren und Newsletter-Schnappschuss); nach den onload_callbacks noch einmal (unten, nach new DcAgent()).
+        $this->assertWritableFields($table, $values);
+
         // Beim Anlegen hat create() schon geprüft (vor dem INSERT, gegen die Standardwerte).
         if (!$forceSave) {
             $values = $this->withoutUnchangedDates($table, $before, $values);
@@ -826,6 +835,8 @@ class RecordWriter
 
         // Im Konstruktor laufen onload_callbacks; auch sie gehören in die Transaktion und unter die Rechteprüfung.
         $dc = new DcAgent($table);
+        // Ein onload_callback kann ein Feld zu einem nicht unterstützten Widget gemacht haben; vor jedem Speichern prüfen.
+        $this->assertWritableFields($table, $values);
         $dc->requestedFields = array_keys($values);
 
         // disable nur für Newsletter::updateAccount() im onload (Vergleich mit dem Kontostatus), nicht als Feld speichern:
@@ -888,6 +899,36 @@ class RecordWriter
 
 
     /**
+     * Felder, die kein Agent schreibt, vor jedem Speichern (auch im Probelauf): Namen auf „token“ (Zugangsmerkmale setzt
+     * nur das Backend) und Widgets, die die Bridge nicht bedienen kann (MultiColumnWizard, ohne Widget-Klasse).
+     * Nicht über toPost(): RSCE postet gespeicherte Unterfelder (rsce_field_…token) unverändert mit.
+     *
+     * @param array<string, mixed> $values
+     */
+    private function assertWritableFields(string $table, array $values): void
+    {
+        $denied = [];
+
+        foreach (array_keys($values) as $field) {
+            $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? null;
+
+            if (RecordReader::isSecretName((string) $field)) {
+                $denied[$field] = 'secret';
+            } elseif (\is_array($config) && RecordReader::unsupportedWidget($config)) {
+                $denied[$field] = 'unsupported_widget';
+            }
+        }
+
+        if ([] === $denied) {
+            return;
+        }
+
+        $reasons = array_unique($denied);
+
+        throw new AgentException('denied', \sprintf('Fields of %s cannot be written by agents: %s.%s%s Use the backend.', $table, implode(', ', array_keys($denied)), \in_array('secret', $reasons, true) ? ' Names ending in "token" hold secrets (never read or written by agents).' : '', \in_array('unsupported_widget', $reasons, true) ? ' Their input widget (multi-column wizard or a widget without class) is not supported yet.' : ''), $denied);
+    }
+
+    /**
      * RockSolid Custom Elements: RSCE speichert rsce_data nur aus einzeln geposteten rsce_field_*; ein gesendeter
      * Text würde zu {} (Datenverlust), ein Typwechsel auf rsce_* legt ein leeres Gerüst an, einer weg von rsce_* oder
      * zwischen Typen verwirft die Daten. Schreibbar ist rsce_data deshalb nur als Objekt (wie record:get es liefert) und
@@ -944,6 +985,15 @@ class RecordWriter
 
         if (null === $this->customElements->config($type)) {
             throw new AgentException('invalid_input', \sprintf('Type "%s" has no RockSolid Custom Elements configuration (rsce_*_config.php); its data cannot be written by agents, use the backend.', $type));
+        }
+
+        if ($given && [] !== ($secret = CustomElementData::secretPaths($values['rsce_data']))) {
+            throw new AgentException('denied', \sprintf('%s cannot be written by agents: names ending in "token" hold secrets; omit them (stored values stay; a list with stored values cannot be changed by agents). Use the backend.', implode(', ', $secret)), array_fill_keys($secret, 'secret'));
+        }
+
+        // RSCE baut rsce_data bei jedem Speichern aus allen Unterfeldern neu; ein nicht unterstütztes Unterfeld ginge verloren.
+        if ($this->customElements->hasUnsupportedWidget($type)) {
+            throw new AgentException('denied', \sprintf('Type "%s" contains a field whose widget agents cannot write (multi-column wizard or widget without class); its rsce_data (and new elements of this type) only in the backend. Other fields stay writable.', $type), ['rsce_data' => 'unsupported_widget']);
         }
 
         return $type;

@@ -146,13 +146,16 @@ class Describer
      */
     private function rsceData(string $type, array $config): array
     {
+        // Ein Unterfeld mit nicht unterstütztem Widget (irgendwo in der Konfiguration) sperrt rsce_data des ganzen Typs.
+        $locked = $this->customElements->hasUnsupportedWidget($type) ? ['writable' => false, 'reason' => 'unsupported_widget'] : [];
+
         return [
             'label' => self::label($config['label'] ?? null, $type),
             'input' => 'rsce_data',
             'json' => 'object with the keys of "schema"; send only the keys that change, a list always whole (every entry with all its fields)',
             'schema' => (object) $this->rsceSchema($config['fields']),
             'example' => $this->customElements->example($type),
-        ];
+        ] + $locked;
     }
 
     /**
@@ -178,6 +181,8 @@ class Describer
             $depends = \is_string($depends) ? ['field' => $depends] : $depends;
             $file = 'fileTree' === $input;
             $multiple = (bool) ($eval['multiple'] ?? false);
+            // Token-Unterfelder: kein Standardwert, keine Optionen (beides könnte das Geheimnis zeigen), nicht schreibbar.
+            $secret = RecordReader::isSecretName((string) $name);
 
             $schema[$name] = array_filter([
                 'label' => self::label($config['label'] ?? null, (string) $name),
@@ -191,8 +196,10 @@ class Describer
                 'mandatory' => ($eval['mandatory'] ?? false) ? true : null,
                 'rgxp' => $eval['rgxp'] ?? null,
                 'maxlength' => $eval['maxlength'] ?? null,
-                'default' => (is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default) ? $default : null,
-                'options' => 'bool' === self::jsonFormat($config) ? null : self::rsceOptions($config['options'] ?? null),
+                'default' => !$secret && ((is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default)) ? $default : null,
+                'options' => $secret || 'bool' === self::jsonFormat($config) ? null : self::rsceOptions($config['options'] ?? null),
+                'writable' => $secret || CustomElementData::unsupportedSubfield($config) ? false : null,
+                'reason' => $secret ? 'secret' : (CustomElementData::unsupportedSubfield($config) ? 'unsupported_widget' : null),
                 'dependsOn' => \is_array($depends) ? $depends : null,
                 'extensions' => $file ? ($eval['extensions'] ?? null) : null,
                 'filesOnly' => $file && ($eval['filesOnly'] ?? false) ? true : null,
@@ -263,15 +270,18 @@ class Describer
             // in der Kopie (der Klassenstandard ist dann falsch, ein gespeicherter Wert belegt das Gegenteil).
             $decoded = $this->reader->decodeRow($table, $raw);
             $fields = array_filter(array_merge(...array_values($this->legends($table, $dc->getPalette()))), static fn (string $field): bool => self::submitsInput($GLOBALS['TL_DCA'][$table]['fields'][$field]['inputType'] ?? null) || !\in_array($decoded[$field] ?? null, [null, '', []], true));
-            $record = array_intersect_key($decoded, array_flip($fields));
             $dca = $GLOBALS['TL_DCA'][$table]['fields'] ?? [];
+            // Felder der Palette, die kein Agent schreiben kann (MultiColumnWizard, Widget ohne Klasse): nicht in die
+            // Nutzlast (die Kopie scheiterte sonst an der Sperre), sondern als Namen in locked_fields; die Kopie verliert sie.
+            $locked = array_values(array_filter($fields, static fn (string $field): bool => RecordReader::unsupportedWidget($dca[$field] ?? [])));
+            $record = array_diff_key(array_intersect_key($decoded, array_flip($fields)), array_flip($locked));
 
             // Eine Kopie mit dieser Nutzlast verliert jeden gespeicherten Wert außerhalb (inaktive Subpalette, kein Feldrecht,
             // Spalte ohne DCA); dort gilt dann der Standard. Ohne Vergleich mit Standards (Closures, oncreate_callback): jeder
             // Wert außer NULL, leere Texte getrennt. Verborgene Felder (Passwort, 2FA, ohne Eingabefeld) kann keine Kopie schreiben.
             $outside = array_filter(
                 $this->reader->expandVirtual($table, $raw),
-                fn ($value, $field): bool => null !== $value && !\array_key_exists($field, $record) && !\in_array($field, ['id', 'pid', 'ptable', 'sorting', 'tstamp'], true) && (!isset($dca[$field]) || !$this->reader->isHidden($table, (string) $field)),
+                fn ($value, $field): bool => null !== $value && !\array_key_exists($field, $record) && !\in_array($field, ['id', 'pid', 'ptable', 'sorting', 'tstamp', ...$locked], true) && (!isset($dca[$field]) || !$this->reader->isHidden($table, (string) $field)),
                 ARRAY_FILTER_USE_BOTH,
             );
             $empty = array_keys(array_filter($outside, static fn ($value): bool => '' === $value));
@@ -280,7 +290,7 @@ class Describer
             // Duplizieren im Backend setzt doNotCopy- und fallback-Felder zurück (z. B. tl_news.published); eine Kopie per create übernimmt sie.
             $doNotCopy = array_keys(array_filter($record, static fn ($value, $field): bool => (bool) (($dca[$field]['eval']['doNotCopy'] ?? false) || ($dca[$field]['eval']['fallback'] ?? false)), ARRAY_FILTER_USE_BOTH));
 
-            return ['table' => $table, 'id' => $id, 'fingerprint' => RecordReader::fingerprint($raw), 'record' => (object) $record, 'not_in_payload' => $notInPayload, 'not_in_payload_empty' => $empty, 'not_in_payload_count' => \count($outside), 'do_not_copy' => $doNotCopy];
+            return ['table' => $table, 'id' => $id, 'fingerprint' => RecordReader::fingerprint($raw), 'record' => (object) $record, 'not_in_payload' => $notInPayload, 'not_in_payload_empty' => $empty, 'not_in_payload_count' => \count($outside), 'do_not_copy' => $doNotCopy, 'locked_fields' => $locked];
         });
     }
 
@@ -388,8 +398,15 @@ class Describer
     {
         $config = $GLOBALS['TL_DCA'][$table]['fields'][$field];
         $eval = $config['eval'] ?? [];
-        $default = $config['default'] ?? null;
+        // Verborgene Felder (Token, Passwort, 2FA): weder Standardwert noch Optionen, beides könnte den Wert zeigen.
+        $hidden = $this->reader->isHidden($table, $field);
+        $default = $hidden ? null : ($config['default'] ?? null);
         $json = self::jsonFormat($config);
+        $reason = match (true) {
+            RecordReader::isSecretName($field) => 'secret',
+            RecordReader::unsupportedWidget($config) => 'unsupported_widget',
+            default => null,
+        };
 
         return array_filter([
             'label' => self::label(($config['label'] ?? null) ?: ($GLOBALS['TL_LANG'][$table][$field] ?? null), $field),
@@ -400,12 +417,13 @@ class Describer
             'rgxp' => $eval['rgxp'] ?? null,
             'maxlength' => $eval['maxlength'] ?? null,
             'default' => (is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default) ? $default : null,
-            'options' => 'bool' === $json ? null : $this->options($table, $field, $config, $dc),
+            'options' => 'bool' === $json || $hidden ? null : $this->options($table, $field, $config, $dc),
             'subpalettes' => $this->subpalettes($table, $field),
             // Contao speichert readonly- und disabled-Felder nicht (Widget::submitInput); record:update meldet not_in_palette.
             'readonly' => ($eval['readonly'] ?? false) ? true : null,
             'disabled' => ($eval['disabled'] ?? false) ? true : null,
-            'writable' => 'password' === ($config['inputType'] ?? null) || ($eval['readonly'] ?? false) || ($eval['disabled'] ?? false) || !self::submitsInput($config['inputType'] ?? null) ? false : null,
+            'writable' => null !== $reason || 'password' === ($config['inputType'] ?? null) || ($eval['readonly'] ?? false) || ($eval['disabled'] ?? false) || !self::submitsInput($config['inputType'] ?? null) ? false : null,
+            'reason' => $reason,
         ], static fn ($value) => null !== $value && [] !== $value);
     }
 

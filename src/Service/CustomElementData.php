@@ -40,18 +40,20 @@ class CustomElementData
     /**
      * rsce_data für record:get: Objekt mit allen Schlüsseln der Konfiguration (fehlende als null) und allen gespeicherten
      * (auch denen, die die Konfiguration nicht mehr kennt). Listen als Arrays, Dateien als {uuid, path}, serialisierte
-     * Werte als Arrays, einfache Checkboxen als bool. Ohne Konfiguration oder ohne JSON: unverändert.
+     * Werte als Arrays, einfache Checkboxen als bool. Ohne Konfiguration oder ohne JSON: unverändert. Werte unter
+     * Schlüsseln auf „token“ (auch in Listen und Altschlüsseln) als [redacted].
      */
     public function decode(string $type, mixed $raw): mixed
     {
         $config = $this->config($type);
         $data = \is_string($raw) && str_starts_with($raw, '{') ? json_decode($raw, true) : null;
 
+        // Ohne Konfiguration (Typ gewechselt, Datei entfernt) oder ohne JSON: Token-Schlüssel trotzdem schwärzen.
         if (null === $config || !\is_array($data)) {
-            return $raw;
+            return RecordReader::redactSecretJson($raw);
         }
 
-        return $this->objects($config['fields'], $this->decodeFields($config['fields'], $data));
+        return $this->objects($config['fields'], RecordReader::redactSecretKeys($this->decodeFields($config['fields'], $data)));
     }
 
     /**
@@ -62,7 +64,66 @@ class CustomElementData
     {
         $fields = $this->config($type)['fields'] ?? null;
 
-        return null === $fields ? null : $this->objects($fields, $this->decodeFields($fields, $this->defaults($fields)));
+        return null === $fields ? null : $this->objects($fields, RecordReader::redactSecretKeys($this->decodeFields($fields, $this->defaults($fields))));
+    }
+
+    /**
+     * Enthält die Konfiguration irgendwo (auch in Listen) ein Unterfeld, das die Bridge nicht schreiben kann
+     * (MultiColumnWizard, Widget ohne Klasse)? RSCE baut rsce_data bei jedem Speichern aus allen geposteten Unterfeldern neu;
+     * ein solches Feld ginge dabei verloren.
+     */
+    public function hasUnsupportedWidget(string $type): bool
+    {
+        return self::containsUnsupported($this->config($type)['fields'] ?? []);
+    }
+
+    /**
+     * Unterfeld wie RecordReader::unsupportedWidget(); list und url baut RSCE selbst um (CustomElements::createDcaItem()),
+     * Gruppen und Standardfelder sind keine Wertfelder.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function unsupportedSubfield(array $config): bool
+    {
+        return RecordReader::isMultiColumn($config) || (self::isData($config) && !\in_array($config['inputType'], ['list', 'url'], true) && RecordReader::unsupportedWidget($config));
+    }
+
+    /**
+     * @param array<mixed> $fields
+     */
+    private static function containsUnsupported(array $fields): bool
+    {
+        foreach ($fields as $config) {
+            if (\is_array($config) && (self::unsupportedSubfield($config) || (\is_array($config['fields'] ?? null) && self::containsUnsupported($config['fields'])))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Pfade unter Schlüsseln auf „token“ in der Eingabe des Agenten (beliebig tief): solche Unterfelder schreibt kein Agent.
+     *
+     * @param array<mixed> $data
+     *
+     * @return list<string>
+     */
+    public static function secretPaths(array $data, string $path = 'rsce_data'): array
+    {
+        $paths = [];
+
+        foreach ($data as $key => $value) {
+            $here = \is_int($key) ? $path.'['.$key.']' : $path.'.'.$key;
+
+            if (\is_string($key) && RecordReader::isSecretName($key)) {
+                $paths[] = $here;
+            } elseif (\is_array($value)) {
+                array_push($paths, ...self::secretPaths($value, $here));
+            }
+        }
+
+        return $paths;
     }
 
     /**
@@ -128,6 +189,7 @@ class CustomElementData
             $key = (string) $key;
 
             if (self::isData($fields[$key] ?? null)) {
+                $value = self::withSecretsChecked($key, $fields[$key], $value, $base[$key] ?? null);
                 $merged[$key] = $value;
                 // Unverändert zurückgeschickte Listen dürfen Altschlüssel enthalten; geänderte müssen vollständig sein.
                 $strict[$key] = $value !== ($base[$key] ?? null);
@@ -176,6 +238,140 @@ class CustomElementData
         }
 
         return ['post' => $post, 'form_fields' => array_values(array_map(static fn (array $names): string => implode(',', $names), $entries)), 'merged' => $merged, 'stored' => $this->flatten($fields, $base, 'rsce_field_')];
+    }
+
+    /**
+     * Token-Unterfelder in Listen schickt kein Agent (Exit 3, secretPaths()). Eine Liste ohne sie, sonst gleich der
+     * gespeicherten, gilt als unverändert (gespeicherter Stand mit Tokens). Eine geänderte Liste ersetzt RSCE ganz; trägt ein
+     * gespeicherter Eintrag dort einen Token, ist sie gesperrt (fail-closed: ob Einträge eingefügt, gelöscht oder getauscht
+     * wurden, ist nicht erkennbar, ein Token wanderte sonst zu einem anderen Eintrag). Ohne gespeicherte Tokens werden die
+     * Token-Unterfelder leer gepostet.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function withSecretsChecked(string $key, array $config, mixed $value, mixed $stored): mixed
+    {
+        if ('list' !== $config['inputType'] || !self::hasSecretSubfield($config)) {
+            return $value;
+        }
+
+        if (self::withoutSecrets($config, $value) === self::withoutSecrets($config, $stored)) {
+            return $stored;
+        }
+
+        if (self::storedSecret($config, $stored)) {
+            throw new AgentException('denied', \sprintf('rsce_data.%s holds stored secrets (subfields ending in "token"); agents cannot change this list without moving or losing them. Edit it in the backend; other fields stay writable.', $key), ['rsce_data.'.$key => 'secret']);
+        }
+
+        return self::withEmptySecrets($config, $value);
+    }
+
+    /**
+     * @param array<string, mixed> $config Liste
+     */
+    private static function hasSecretSubfield(array $config): bool
+    {
+        foreach (\is_array($config['fields'] ?? null) ? $config['fields'] : [] as $name => $sub) {
+            if (self::isData($sub) && (RecordReader::isSecretName((string) $name) || ('list' === $sub['inputType'] && self::hasSecretSubfield($sub)))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Listenwert ohne Token-Unterfelder (auch in Listen in Listen), zum Vergleich.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function withoutSecrets(array $config, mixed $value): mixed
+    {
+        if ('list' !== $config['inputType'] || !\is_array($value)) {
+            return $value;
+        }
+
+        $subFields = \is_array($config['fields'] ?? null) ? $config['fields'] : [];
+
+        return array_map(static function (mixed $entry) use ($subFields): mixed {
+            if (!\is_array($entry)) {
+                return $entry;
+            }
+
+            foreach ($subFields as $name => $sub) {
+                if (!self::isData($sub) || !\array_key_exists($name, $entry)) {
+                    continue;
+                }
+
+                if (RecordReader::isSecretName((string) $name)) {
+                    unset($entry[$name]);
+                } else {
+                    $entry[$name] = self::withoutSecrets($sub, $entry[$name]);
+                }
+            }
+
+            return $entry;
+        }, array_values($value));
+    }
+
+    /**
+     * Trägt ein gespeicherter Eintrag (auch verschachtelt) ein nicht leeres Token-Unterfeld?
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function storedSecret(array $config, mixed $stored): bool
+    {
+        if ('list' !== $config['inputType'] || !\is_array($stored)) {
+            return false;
+        }
+
+        foreach ($stored as $entry) {
+            foreach (\is_array($config['fields'] ?? null) ? $config['fields'] : [] as $name => $sub) {
+                $value = \is_array($entry) ? ($entry[$name] ?? null) : null;
+
+                if (self::isData($sub) && (RecordReader::isSecretName((string) $name) ? !\in_array($value, [null, '', []], true) : self::storedSecret($sub, $value))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Fehlende Token-Unterfelder als null (wird leer gepostet), damit die Einträge vollständig sind.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function withEmptySecrets(array $config, mixed $value): mixed
+    {
+        if ('list' !== $config['inputType'] || !\is_array($value) || !array_is_list($value)) {
+            return $value;
+        }
+
+        $subFields = \is_array($config['fields'] ?? null) ? $config['fields'] : [];
+
+        foreach ($value as $i => $entry) {
+            if (!\is_array($entry)) {
+                continue;
+            }
+
+            foreach ($subFields as $name => $sub) {
+                if (!self::isData($sub)) {
+                    continue;
+                }
+
+                if (RecordReader::isSecretName((string) $name)) {
+                    $entry[$name] ??= null;
+                } elseif (\array_key_exists($name, $entry)) {
+                    $entry[$name] = self::withEmptySecrets($sub, $entry[$name]);
+                }
+            }
+
+            $value[$i] = $entry;
+        }
+
+        return $value;
     }
 
     /**

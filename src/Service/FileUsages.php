@@ -67,7 +67,13 @@ class FileUsages
             return $visible[$table] ??= $this->access->canSeeTable($table);
         };
 
-        foreach ($this->collect($targets, $truncated) as $usage) {
+        foreach ($this->collect($targets, $truncated, true) as $usage) {
+            // Verborgene Felder (Token, doNotShow …) nie nennen, auch nicht als Anzahl: Datensatz, Feld und Datei verrieten
+            // den Wert. references() (Löschschutz, Cache) zählt sie weiter.
+            if (isset($GLOBALS['TL_DCA'][$usage['table']]['fields'][$usage['field']]) && $this->reader->isHidden($usage['table'], $usage['field'])) {
+                continue;
+            }
+
             if ($detail($usage['table'], $usage['id'])) {
                 $usages[] = $usage;
             } else {
@@ -113,9 +119,12 @@ class FileUsages
     /**
      * @param array<string, array{key: string, raw: string, uuid: string, path: string, via: string}> $targets
      *
+     * @param bool $public für die Ausgabe: Verweise nur unter Token-Schlüsseln in rsce_data zählen nicht (der Löschschutz
+     *                     ruft ohne auf und zählt sie)
+     *
      * @return list<array{table: string, id: int, field: string, via: string, file: string}>
      */
-    private function collect(array $targets, bool &$truncated): array
+    private function collect(array $targets, bool &$truncated, bool $public = false): array
     {
         $binary = array_column($targets, 'raw', 'key');
         $uuids = array_column($targets, 'uuid', 'key');
@@ -149,7 +158,8 @@ class FileUsages
             }
 
             if (isset($columns['rsce_data'])) {
-                array_push($found, ...$this->locate($table, 'rsce_data', $uuids, false, $truncated, 50));
+                $verify = $public ? static fn (string $value, string $needle): bool => str_contains((string) RecordReader::redactSecretJson($value), $needle) : null;
+                array_push($found, ...$this->locate($table, 'rsce_data', $uuids, false, $truncated, 50, null, $verify));
             }
 
             foreach ($found as [$id, $key, $field]) {

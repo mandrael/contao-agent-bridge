@@ -123,11 +123,22 @@ class LogReader
     }
 
     /**
+     * Datenbankmeldung „Duplicate entry '<Wert>' for key …“: der Wert kann ein Token sein und wird immer geschwärzt
+     * (bis zum letzten „' for key“, ohne dieses bis zum Textende; lieber zu viel).
+     */
+    public static function withoutDuplicateValue(string $text): string
+    {
+        return (string) preg_replace("/(Duplicate entry ')(?:.*(?=' for key)|.*)/s", '$1[redacted]', $text);
+    }
+
+    /**
      * Schwärzt Werte geheimer Parameter (URL und Schlüssel-Wert-Paare), Zugangsdaten in URLs, E-Mail- und IP-Adressen.
      * Im Zweifel zu viel (z. B. Versionsnummern mit vier Teilen als [IP]).
      */
     public static function redact(string $text): string
     {
+        $text = self::withoutDuplicateValue($text);
+
         // Kopfzeilen mit Zugangsdaten ganz, Bearer-Tokens auch frei im Text.
         $text = (string) preg_replace('/\b((?:proxy-)?authorization|(?:set-)?cookie)(\s*:\s*)[^\r\n]*/i', '$1$2***', $text);
         $text = (string) preg_replace('/\b(Bearer)\s+[^\s"\'<>,;]+/i', '$1 ***', $text);

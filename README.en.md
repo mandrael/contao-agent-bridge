@@ -46,8 +46,8 @@ without explicit instruction.
 | `agent:version:list <table> <id>` | Stored versions of a record (read only) |
 | `agent:version:restore <table> <id> <version> [--publish] [--force] --operator=<label> [--dry-run]` | Restore a version (like the backend version menu); reports beforehand `dropped_fields` (columns of the version that no longer exist), `reset_fields` (current values that would be emptied: columns added later, unique fields whose version value is now taken) and `skipped_fields` (not versioned or unique field already empty); non-empty `reset_fields` → exit 4, `--force` restores anyway |
 | `agent:describe --types --operator=<label>` | Content element, module and form field types the user may use (read only) |
-| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only); `writable: false` for fields Contao does not save (`readonly`, `disabled`, password, widgets that submit nothing such as `dcaWizard`) |
-| `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` the editable fields of the active palette without widgets that submit nothing (dcaWizard), plus `not_in_payload`, `not_in_payload_empty` (empty text) and `not_in_payload_count` (stored fields and columns outside the payload that a copy does not take over; never hidden fields) and `do_not_copy` (`doNotCopy` and `fallback` fields that “Duplicate” resets) (read only) |
+| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only); `writable: false` for fields Contao does not save (`readonly`, `disabled`, password, widgets that submit nothing such as `dcaWizard`), with `reason` `secret` (name ending in `token`) or `unsupported_widget` (MultiColumnWizard, widget without class) for fields agents never write |
+| `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` the editable fields of the active palette without widgets that submit nothing (dcaWizard), plus `not_in_payload`, `not_in_payload_empty` (empty text) and `not_in_payload_count` (stored fields and columns outside the payload that a copy does not take over; never hidden fields), `do_not_copy` (`doNotCopy` and `fallback` fields that “Duplicate” resets) and `locked_fields` (palette fields agents cannot write; not in the payload) (read only) |
 | `agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
 | `agent:file:list <folder> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Folder contents below `files/` or search through all subfolders, with UUID, size and modification time (read only) |
 | `agent:file:get <path\|uuid> [--operator=<label>]` | File or folder with UUID, size, dimensions, hash, metadata per language, public yes/no, URL and fingerprint (read only) |
@@ -81,8 +81,9 @@ Contao 5.7: saving to tables with virtual fields discards stored JSON keys witho
 extension); the bridge refuses with exit 4, `--force` (update, visibility, create) accepts it and names `dropped_fields`. On
 `tl_member`, `--force` also accepts newsletter changes.
 
-Read commands and write responses never output passwords, fields the backend hides (e.g. the 2FA secret) or internal
-columns without an input field (tokens, log URLs); `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` and
+Read commands and write responses never output passwords, fields the backend hides (e.g. the 2FA secret), fields whose name
+ends in `token` (also in form data and RSCE as `[redacted]`) or internal columns without an input field (tokens, log URLs);
+agents never write token fields or MultiColumnWizard fields (exit 3); errors about duplicate values never name the value; `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` and
 `tl_preview_link` (preview links) are not available to agents. Coverage and limits: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md) (German).
 
 Files: paths are relative to the project and lie exactly below `files/` (no `..`, no symlink, no `filesX/`); without

@@ -9,6 +9,7 @@ use Contao\Controller;
 use Contao\CoreBundle\Fragment\FragmentRegistry;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Routing\Page\PageRegistry;
+use Mandrael\ContaoAgentBridgeBundle\Service\RecordReader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -33,6 +34,7 @@ class InventoryCommand extends AbstractAgentCommand
         private readonly FragmentRegistry $fragmentRegistry,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
+        private readonly RecordReader $reader,
     ) {
         parent::__construct();
     }
@@ -53,7 +55,7 @@ class InventoryCommand extends AbstractAgentCommand
         foreach ($this->tables() as $table) {
             try {
                 Controller::loadDataContainer($table);
-                $dca[$table] = $this->normalize($this->withoutLabels($GLOBALS['TL_DCA'][$table] ?? []));
+                $dca[$table] = $this->normalize($this->withoutLabels($table, $GLOBALS['TL_DCA'][$table] ?? []));
                 $callbacks[$table] = $this->callbacks($GLOBALS['TL_DCA'][$table] ?? []);
             } catch (\Throwable $e) {
                 $dca[$table] = ['loadError' => $e::class.': '.$e->getMessage()];
@@ -104,14 +106,36 @@ class InventoryCommand extends AbstractAgentCommand
     }
 
     /**
+     * Nur der Spaltentyp ohne Standardwert: Zeichenkette bis zur Typangabe (z. B. varchar(64) unsigned), Array nur mit
+     * Typschlüsseln (default, columnDefinition und Optionen entfallen).
+     */
+    private static function sqlType(mixed $sql): mixed
+    {
+        if (\is_array($sql)) {
+            return array_intersect_key($sql, array_flip(['type', 'length', 'precision', 'scale', 'unsigned', 'fixed', 'notnull']));
+        }
+
+        return \is_string($sql) && preg_match('/^\s*[a-z]+(?:\s*\([0-9, ]*\))?(?:\s+unsigned)?/i', $sql, $match) ? $match[0] : null;
+    }
+
+    /**
      * @param array<mixed> $dca
      *
      * @return array<mixed>
      */
-    private function withoutLabels(array $dca): array
+    private function withoutLabels(string $table, array $dca): array
     {
         foreach ($dca['fields'] ?? [] as $name => $field) {
             unset($dca['fields'][$name]['label'], $dca['fields'][$name]['reference']);
+
+            // Verborgene Felder (Token, Passwort, 2FA …): Standardwert, Optionen und SQL-Standard könnten das Geheimnis zeigen.
+            if ($this->reader->isHidden($table, (string) $name)) {
+                unset($dca['fields'][$name]['default'], $dca['fields'][$name]['options']);
+
+                if (isset($field['sql'])) {
+                    $dca['fields'][$name]['sql'] = self::sqlType($field['sql']);
+                }
+            }
         }
 
         foreach (['operations', 'global_operations'] as $group) {
