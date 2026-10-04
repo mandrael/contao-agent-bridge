@@ -30,4 +30,31 @@ class TemplateSwitchTest extends TestCase
         $config = $eval($now + $day, true);
         $this->assertSame([false, 'config', date('c', $now + $day)], [$config['enabled'], $config['source'], $config['until']]);
     }
+
+    public function testReadFreshSeesTheCurrentFileAndKeepsTheLoadedConfig(): void
+    {
+        $file = sys_get_temp_dir().'/lc-'.bin2hex(random_bytes(6)).'.php';
+        $saved = $GLOBALS['TL_CONFIG'] ?? null;
+        $GLOBALS['TL_CONFIG'] = ['loaded' => 'x', TemplateSwitch::KEY => '1'];
+
+        try {
+            file_put_contents($file, "<?php\n\$GLOBALS['TL_CONFIG']['other'] = 'y';\n\$GLOBALS['TL_CONFIG']['".TemplateSwitch::KEY."'] = 1800000000;\n");
+            $this->assertSame(1800000000, TemplateSwitch::readFresh($file));
+
+            // Widerruf: dieselbe Datei geleert, der nächste Aufruf sieht es (kein Zwischenspeicher).
+            file_put_contents($file, "<?php\n\$GLOBALS['TL_CONFIG']['".TemplateSwitch::KEY."'] = '';\n");
+            $this->assertSame('', TemplateSwitch::readFresh($file));
+            $this->assertNull(TemplateSwitch::readFresh($file.'.missing'));
+
+            // Contaos geladene Konfiguration bleibt unberührt.
+            $this->assertSame(['loaded' => 'x', TemplateSwitch::KEY => '1'], $GLOBALS['TL_CONFIG']);
+        } finally {
+            if (null === $saved) {
+                unset($GLOBALS['TL_CONFIG']);
+            } else {
+                $GLOBALS['TL_CONFIG'] = $saved;
+            }
+            @unlink($file);
+        }
+    }
 }

@@ -7,6 +7,24 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- T2 Templates schreiben (nur vorhandene Dateien): `agent:template:put <pfad> --expect-sha256=<sha> [--dry-run]` ersetzt ein
+  Template unter `templates/` (Inhalt roh über stdin wie bei `file:upload`), `agent:template:restore <kennung>` stellt den Stand
+  davor byte-gleich her. Beide nur für Admin-Operatoren bei offenem Schalter (sonst Exit 3); nur `.html5` und `.html.twig`
+  (Kleinbuchstaben, Ziffern, `_`, `-`), nicht `templates/bundles/`, `be_*`, `backend/`, kein Symlink (auch nicht `templates/`
+  selbst), jedes Segment genau so vorhanden ohne zweite Schreibweise, Datei vorhanden (sonst Exit 2). Ablauf unter `flock`:
+  Prüfsumme (`--expect-sha256` Pflicht außer im Probelauf, falsch → Exit 4), Teildatei im Zielordner mit Modus, Gruppe und
+  Eigentümer der alten Datei, Lint (`php -l` mit `PHP_BINARY`, Twig-Parser in Contaos Umgebung samt dynamischem `extends`;
+  Fehler → Exit 2, Datei unverändert), Schalter erneut, Sicherung mit Manifest unter `var/agent-bridge/template-backups/<kennung>/`,
+  `rename()`, dann ganzer Twig-Cache, OPcache der Datei (nur CLI), 3 s Wartezeit (FPM `revalidate_freq`), gemeinsamer
+  HTTP-Cache ganz geleert; Protokoll in `tl_log` (Kanal FILES) mit Operator. `restore` nur per Kennung aus dem Manifest, nie per
+  Pfad, nur wenn die Datei noch den von der Bridge geschriebenen Stand hat (sonst Exit 4), ohne Lint-Abbruch, mit eigener
+  Sicherung. `--dry-run` liefert Diff (`diff -u`) und Lint-Ergebnis. Upload-Sperre: `html5`, `twig`, `tpl` gelten in
+  `file:upload` als aktive Inhalte. Integrationstest `TemplateWriteTest` (5.3 und 5.7): Frontend vorher gewärmt (`fresh`), danach
+  `miss` mit neuem Inhalt für `.html5` und Twig; Hilfen für den Schalter in `SwitchFormTrait` (auch für `TemplateSwitchTest`).
+  Nach Review T2: Sicherung vor den Schlussprüfungen, danach unmittelbar vor `rename()` Pfad, Prüfsumme und Schalter (frisch aus
+  `localconfig.php`, `TemplateSwitch::isOpenNow()`), bei Abweichung Sicherung entfernt; Twig-Lint kompiliert wie `lint:twig`;
+  Fehler beim Leeren von Twig- oder HTTP-Cache nach dem Austausch → Exit 1 `inconsistent` mit Kennung und sha256; `writable` in
+  `template:list/get` folgt demselben Muster wie `put` (`TemplateReader::WRITABLE_PATTERN`).
 - T1 Template-Schalter: Systemeinstellungen, Abschnitt „Agent Bridge“, Feld „Templates schreiben erlaubt bis“ (`agentBridgeTemplatesUntil`,
   Datum und Uhrzeit, leer = aus, Übersetzungen DE/EN). Ein `save_callback` lehnt Änderungen durch Nicht-Admins ab (andere Einstellungen
   speichern sie weiter) und Zeitpunkte mehr als 7 Tage im Voraus für alle. Die Bridge liest den Wert nur: `agent:template:list` zeigt

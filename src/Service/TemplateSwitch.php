@@ -29,7 +29,61 @@ class TemplateSwitch
         private readonly Security $security,
         #[Autowire('%contao.localconfig%')]
         private readonly array $localconfig,
+        #[Autowire('%kernel.project_dir%')]
+        private readonly string $projectDir,
     ) {
+    }
+
+    /**
+     * Wie isOpen(), aber mit dem Wert, der jetzt in system/config/localconfig.php steht (nicht dem beim Prozessstart
+     * geladenen): ein Widerruf im Backend während eines laufenden Befehls zählt. Unmittelbar vor dem Austausch aufrufen.
+     */
+    public function isOpenNow(): bool
+    {
+        $this->framework->initialize();
+
+        try {
+            $value = self::readFresh($this->projectDir.'/system/config/localconfig.php');
+        } catch (\RuntimeException) {
+            return false;
+        }
+
+        return self::evaluate($value, \array_key_exists(self::KEY, $this->localconfig), time())['enabled'];
+    }
+
+    /**
+     * Liest den Schalter so, wie Contao die Datei lädt (include, setzt $GLOBALS['TL_CONFIG']), ohne Contaos geladene
+     * Konfiguration zu verändern; nur der eine Wert verlässt die Methode. OPcache der CLI vorher verwerfen, sonst
+     * käme dieselbe Fassung wie beim Start.
+     */
+    public static function readFresh(string $file): mixed
+    {
+        if (!is_file($file)) {
+            return null;
+        }
+
+        // Fail-closed: lässt sich eine im CLI-OPcache liegende Fassung nicht verwerfen (z. B. restrict_api), käme der alte Wert.
+        if (\function_exists('opcache_invalidate') && filter_var(\ini_get('opcache.enable_cli'), FILTER_VALIDATE_BOOL)
+            && !@opcache_invalidate($file, true) && ('' !== (string) \ini_get('opcache.restrict_api') || @opcache_is_script_cached($file))) {
+            throw new \RuntimeException('Cannot reread the system settings (OPcache).');
+        }
+
+        $saved = $GLOBALS['TL_CONFIG'] ?? null;
+        $GLOBALS['TL_CONFIG'] = [];
+
+        try {
+            (static function (string $file): void {
+                include $file;
+            })($file);
+
+            return $GLOBALS['TL_CONFIG'][self::KEY] ?? null;
+        } finally {
+            if (null === $saved) {
+                unset($GLOBALS['TL_CONFIG']);
+            } else {
+                $GLOBALS['TL_CONFIG'] = $saved;
+            }
+        }
     }
 
     /**

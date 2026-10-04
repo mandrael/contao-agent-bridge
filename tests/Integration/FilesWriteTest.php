@@ -16,8 +16,8 @@ class FilesWriteTest extends IntegrationTestCase
     private const SAMPLE = 'files/acli-test/g/test.png';
     private const PAGE = 'content-elements.html';
 
-    /** Aktive Inhalte, auch wenn uploadTypes sie erlaubt (swf steht in Contaos Standard); Review M8c: Rand-Leerzeichen und php*. */
-    private const ACTIVE = ['x.swf', 'x.html', 'x.htm', 'x.js', 'x.exe', 'x.dmg', 'x.php', 'x.phtml', 'x.phar', 'x.php5', 'x.PHP', 'x.php.gif', 'x.php .gif', "x.php\u{00A0}.gif", 'x.phpt.gif', 'x.phpfoo.gif'];
+    /** Aktive Inhalte, auch wenn uploadTypes sie erlaubt (swf steht in Contaos Standard); Review M8c: Rand-Leerzeichen und php*; T2: Templates. */
+    private const ACTIVE = ['x.swf', 'x.html', 'x.htm', 'x.js', 'x.exe', 'x.dmg', 'x.php', 'x.phtml', 'x.phar', 'x.php5', 'x.PHP', 'x.php.gif', 'x.php .gif', "x.php\u{00A0}.gif", 'x.phpt.gif', 'x.phpfoo.gif', 'x.html5', 'x.twig', 'x.html.twig', 'x.tpl', 'x.tpl.gif', 'x.HTML5'];
 
     private string $w;
 

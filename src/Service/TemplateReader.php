@@ -23,6 +23,9 @@ class TemplateReader
 
     private const TYPES = ['.html5' => 'html5', '.html.twig' => 'twig'];
 
+    /** Was template:put schreiben darf: Segmente nur Kleinbuchstaben, Ziffern, „_“, „-“, Endung .html5 oder .html.twig. */
+    public const WRITABLE_PATTERN = '~^templates(/[a-z0-9_-]+)+\.(html5|html\.twig)$~';
+
     private const MAX_BYTES = 2097152;
 
     /** @var array<string, string>|null Pfad (absolut) => Template-Kennung der Contao-Hierarchie */
@@ -48,6 +51,10 @@ class TemplateReader
      */
     public static function unwritableReason(string $path): string|null
     {
+        if (!preg_match(self::WRITABLE_PATTERN, $path)) {
+            return 'only lower case letters, digits, "_" and "-" in names';
+        }
+
         $segments = explode('/', $path);
         $name = array_pop($segments);
 
@@ -150,7 +157,7 @@ class TemplateReader
         ];
     }
 
-    private function assertAdmin(string $operator): void
+    public function assertAdmin(string $operator): void
     {
         $this->framework->initialize();
         $this->backend->enter($operator, ['do' => 'tpl_editor', 'table' => 'tl_templates']);

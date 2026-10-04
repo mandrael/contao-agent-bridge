@@ -721,7 +721,7 @@ class FileWriter
         foreach (\array_slice(explode('.', mb_strtolower($name)), 1) as $part) {
             $part = (string) preg_replace('/^[\s\p{Z}\p{C}]+|[\s\p{Z}\p{C}]+$/u', '', $part);
 
-            if (preg_match('/^(html?|xhtml|shtml|js|mjs|exe|dmg|swf|phar|pht|phtml?|php.*)$/', $part)) {
+            if (preg_match('/^(html?|html5|xhtml|shtml|twig|tpl|js|mjs|exe|dmg|swf|phar|pht|phtml?|php.*)$/', $part)) {
                 throw new AgentException('invalid_input', \sprintf('Active content (".%s") cannot be uploaded through the bridge.', $part), ['name' => 'blocked extension']);
             }
         }

@@ -47,6 +47,12 @@ services:
         arguments:
             $logger: '@monolog.logger.contao.files'
 
+    # Ohne FOSHttpCache (kein Reverse-Proxy-Client) verweigert TemplateWriter das Schreiben.
+    Mandrael\ContaoAgentBridgeBundle\Service\TemplateWriter:
+        arguments:
+            $logger: '@monolog.logger.contao.files'
+            $httpCache: '@?fos_http_cache.cache_manager'
+
     Mandrael\ContaoAgentBridgeBundle\Service\PageAnchors:
         arguments:
             $compositor: '@contao.fragment.compositor'
