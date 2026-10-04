@@ -128,7 +128,7 @@ function status(int $exit, array $json): array
 
 // Tabellen, die ein fehlgeschlagener Schritt nicht ändern darf: alle Tabellen der Matrix, Artikel und Inhalte (auch als
 // Nebenwirkung, z. B. Auto-Artikel einer Seite), Versionen und Undo-Daten.
-const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_event_registration', 'tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language', 'tl_version', 'tl_undo'];
+const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_event_registration', 'tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language', 'tl_event_tags', 'tl_autolink', 'tl_maplibre_location', 'tl_version', 'tl_undo'];
 
 /**
  * Prüfsumme über den ganzen Inhalt dieser Tabellen (CHECKSUM TABLE liest jede Zeile).
@@ -809,7 +809,8 @@ function lifecycle(string $table, string $type, int $id, string $role): void
         }
     }
 
-    if (in_array('sorting', $columns, true)) {
+    // Verschieben braucht eine Elterntabelle; eine Spalte sorting allein (z. B. tl_maplibre_location, Liste nach Titel) reicht nicht.
+    if (in_array('sorting', $columns, true) && in_array('pid', $columns, true)) {
         $before = scope();
         [$exit, $json] = console(['agent:record:move', $table, (string) $copy, '--before='.$id, $operator]);
         [$status, $evidence] = failed($exit, $json, $before, 0 === $exit ? $before : scope());
@@ -915,6 +916,30 @@ $mdLocation = [] === sql("SHOW TABLES LIKE 'tl_member_location'") ? 0 : (int) (s
 
 if ($mdLocation > 0) {
     $samples[] = ['tl_member_location', '-', $mdLocation];
+}
+
+// Eigene Bundles (E1, contao-event-tags, contao-autolink, contao-maplibre): Testdaten aus tests/live/eigene-testdaten.sh.
+// tl_content maplibre_map kommt über die Typen oben dazu (Karte A der Testdaten). tl_autolink ist ein Baum ohne rootPaste:
+// Kopien entstehen nur unter einem Elternbegriff, deshalb je Typ ein Beispiel mit pid > 0; die Wurzel prüft eigeneMatrix().
+$hasTable = static fn (string $table): bool => [] !== sql("SHOW TABLES LIKE '$table'");
+$firstId = static fn (string $query): int => (int) (sql($query)[0][0] ?? 0);
+
+foreach ([
+    ['tl_maplibre_location', '-', "SELECT MIN(id) FROM tl_maplibre_location WHERE title LIKE 'Acli Standort%'"],
+    ['tl_event_tags', '-', "SELECT MIN(id) FROM tl_event_tags WHERE title LIKE 'Acli Tag%'"],
+    ['tl_calendar_events', 'event_tags', "SELECT id FROM tl_calendar_events WHERE alias = 'acli-termin-mit-tag'"],
+    ['tl_module', 'eventlist (filter_event_tags)', "SELECT id FROM tl_module WHERE name = 'Acli Termine mit Tag'"],
+] as [$table, $type, $query]) {
+    // Ohne Bundle bzw. Testdaten liefert die Abfrage nichts (fehlende Tabelle oder Zeile): kein Beispiel.
+    if (($id = $firstId($query)) > 0) {
+        $samples[] = [$table, $type, $id];
+    }
+}
+
+if ($hasTable('tl_autolink')) {
+    foreach (sql('SELECT type, MIN(id) FROM tl_autolink WHERE pid > 0 GROUP BY type ORDER BY type') as [$type, $id]) {
+        $samples[] = ['tl_autolink', $type, (int) $id];
+    }
 }
 
 $sampleCalendar = 0;
@@ -2293,6 +2318,103 @@ function templateMatrix(): void
         $ok = 2 === $exit && 'invalid_input' === ($json['code'] ?? null) && !isset($json['content']);
         row($T, '-', 'get-'.$operation, 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? "$input: Exit 2 invalid_input, kein Inhalt ausgegeben" : "Exit $exit ".json_encode($json));
     }
+}
+
+/*
+ * Eigene Bundles (E1): Grenzen aus docs/recherche/eigene-bundles-messung-2026-10-04.md als Matrixzeilen. Jede Zeile belegt den
+ * gemessenen Ist-Zustand unabhängig vom Befehl (SQL, CHECKSUM TABLE, HTTP mit Contao-Cache, Nominatim-Attrappe) und stellt
+ * ihren Ausgangszustand selbst wieder her. Ändert E2 das Verhalten (Sperre, Warnung), wird die Zeile zu „fehler“ und muss
+ * mitgezogen werden; das ist gewollt.
+ */
+function eigeneMatrix(): void
+{
+    $admin = '--operator=it-admin';
+    $id = static fn (string $query): string => (string) (sql($query)[0][0] ?? '');
+    [$k1, $l1, $t1, $page] = [$id("SELECT id FROM tl_autolink WHERE pid = 0 AND tag = 'Acliwort'"), $id("SELECT id FROM tl_maplibre_location WHERE title = 'Acli Standort Eins'"), $id("SELECT id FROM tl_event_tags WHERE title = 'Acli Tag Eins'"), 'eigene-test-a.html'];
+
+    if ('' === $k1 || '' === $l1 || '' === $t1) {
+        row('tl_autolink', 'eigene-bundles', 'testdaten', 'it-admin', 'fehler', 'Testdaten fehlen (tests/live/eigene-testdaten.sh)');
+
+        return;
+    }
+
+    $sum = static fn (): string => json_encode(sql('CHECKSUM TABLE tl_autolink, tl_maplibre_location, tl_event_tags, tl_content, tl_calendar_events, tl_module, tl_version, tl_undo'));
+    $cache = static function (string $path): array {
+        global $dir;
+        [, $out] = run(['curl', '-sk', '-D', '-', 'https://'.basename($dir).'.ddev.site/'.$path]);
+        [$head, $body] = explode("\r\n\r\n", $out, 2) + ['', ''];
+
+        return [preg_match('/contao-cache: (\S+)/i', $head, $m) ? $m[1] : '-', $body];
+    };
+
+    // Wurzel: Baum (mode 5) ohne rootPaste; das Backend bietet dort kein Einfügen an (DC_Table: Einfügen-Knopf nur mit rootPaste).
+    $sorting = dcaOf('tl_autolink')['list']['sorting'] ?? [];
+    $max = $id('SELECT MAX(id) FROM tl_autolink');
+    $before = $sum();
+    [$exit, $json] = console(['agent:record:create', 'tl_autolink', $admin], ['tag' => 'acli-wurzel', 'type' => 'none']);
+    $ok = 3 === $exit && 5 === (int) ($sorting['mode'] ?? 0) && !($sorting['rootPaste'] ?? false) && $id('SELECT MAX(id) FROM tl_autolink') === $max && $sum() === $before;
+    row('tl_autolink', 'wurzel', 'create', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 3, keine Zeile: mode 5 ohne rootPaste, auch das Backend legt auf der Wurzel nicht an (nur unter einem Begriff)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    // Regex: ein ungültiges Muster wird angenommen (Probelauf); im Frontend verliert dann jede Seite ihren Text (Messung E1).
+    $before = $sum();
+    [$exit, $json] = console(['agent:record:update', 'tl_autolink', $k1, '--dry-run', $admin], ['regex' => true, 'tag' => 'Acli(wort']);
+    $ok = 0 === $exit && ['tag', 'regex'] === array_values(array_intersect(['tag', 'regex'], $json['changed'] ?? [])) && $sum() === $before;
+    row('tl_autolink', 'regex', 'update-ungueltig', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Probelauf Exit 0 mit tag „Acli(wort“, regex an: Bridge prüft das Muster nicht (Frontend: preg_replace NULL, Text weg); Sperre in E2' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    // Icon-Auswahl: unbekannter Schlüssel wird vom Widget still zu '' (Probelauf zeigt values.icon '').
+    $before = $sum();
+    [$exit, $json] = console(['agent:record:update', 'tl_maplibre_location', $l1, '--dry-run', $admin], ['icon' => 'acli-unbekannt']);
+    $ok = 0 === $exit && '' === ($json['values']['icon'] ?? null) && !isset($json['warnings']) && $sum() === $before;
+    row('tl_maplibre_location', '-', 'icon-unbekannt', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 0, values.icon „“: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich); Warnung in E2' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    // Löschen verwendeter Datensätze: Verweise bleiben als Waisen (Backend gleich), kein Kaskadenhinweis.
+    foreach ([
+        ['tl_maplibre_location', $l1, "SELECT COUNT(*) FROM tl_content WHERE type = 'maplibre_map' AND maplibre_locations LIKE '%\"$l1\"%'", 'tl_content.maplibre_locations'],
+        ['tl_event_tags', $t1, "SELECT (SELECT COUNT(*) FROM tl_calendar_events WHERE event_tags LIKE '%\"$t1\"%') + (SELECT COUNT(*) FROM tl_module WHERE filter_event_tags LIKE '%\"$t1\"%')", 'tl_calendar_events.event_tags, tl_module.filter_event_tags'],
+    ] as [$table, $record, $usage, $fields]) {
+        $users = (int) $id($usage);
+        $before = $sum();
+        [$exit, $json] = console(['agent:record:delete', $table, $record, '--dry-run', $admin]);
+        $ok = 0 === $exit && $users > 0 && [] === (array) ($json['cascade'] ?? null) && $sum() === $before;
+        row($table, '-', 'loeschen-verwendet', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? "Probelauf Exit 0, cascade leer, $users Verweis(e) in $fields bleiben als Waise (Backend gleich, undo stellt her)" : "Exit $exit, Verweise $users ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    }
+
+    // Seitencache: Änderungen an Begriff bzw. Standort invalidieren die Seite nicht (die Bundles setzen keine Cache-Tags).
+    foreach ([
+        ['tl_autolink', $k1, 'cssID', ['', 'acli-matrix'], 'acli-matrix'],
+        ['tl_maplibre_location', $l1, 'title', 'Acli Standort Eins Matrix', 'Acli Standort Eins Matrix'],
+    ] as [$table, $record, $field, $value, $marker]) {
+        [$exit, $json] = console(['agent:record:get', $table, $record, $admin]);
+        $original = $json['record'][$field] ?? null;
+        $cache($page);
+        [$warm] = $cache($page);
+        [$exit, $json] = console(['agent:record:update', $table, $record, $admin], [$field => $value]);
+        [$after, $body] = $cache($page);
+        console(['agent:record:update', $table, $record, $admin], [$field => $original]);
+        run(['ddev', 'exec', 'contao-console', 'fos:httpcache:clear']);
+        [, $fresh] = $cache($page);
+        $ok = 0 === $exit && 'fresh' === $warm && 'fresh' === $after && !str_contains($body, $marker) && !str_contains($fresh, $marker);
+        $invalidated = 0 === $exit && 'fresh' === $warm && str_contains($body, $marker);
+        row($table, '-', 'seitencache', 'it-admin', $invalidated ? 'ok' : ($ok ? 'grenze' : 'fehler'), $invalidated ? "Seite $page zeigt die Änderung sofort" : ($ok ? "vorher fresh, nach update weiter fresh ohne „{$marker}“: keine Invalidierung (Bundle ohne Cache-Tags); zurückgesetzt, HTTP-Cache geleert" : "Exit $exit, vorher $warm, nachher $after"));
+    }
+
+    // Geocoding-Fehler: Attrappe liefert [] → gespeichert ohne Koordinaten, Bridge Exit 0 ohne Hinweis (Backend: Message::addError).
+    $log = static fn (): int => (int) trim(run(['ddev', 'exec', 'sh', '-c', 'wc -l < var/acli-nominatim.log'])[1]);
+    $lines = $log();
+    [$exit, $json] = console(['agent:record:create', 'tl_maplibre_location', $admin], ['title' => 'Acli Matrix Geocoding', 'street' => 'Matrixweg acli-leer', 'city' => 'Linz', 'country' => 'AT', 'published' => false]);
+    $new = (string) ($json['id'] ?? '');
+    $coords = '' === $new ? '?' : implode('/', sql("SELECT latitude, longitude FROM tl_maplibre_location WHERE id = $new")[0] ?? ['?']);
+    $ok = 0 === $exit && ['nominatim.openstreetmap.org' => 1] === (array) ($json['http_requests'] ?? null) && $log() === $lines + 1 && '/' === $coords && !isset($json['warnings']);
+    row('tl_maplibre_location', '-', 'geocoding-fehler', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten, keine Warnung; Backend zeigt „Geocoding fehlgeschlagen“; contao_messages in E2' : "Exit $exit, Koordinaten $coords ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    if ('' !== $new) {
+        console(['agent:record:delete', 'tl_maplibre_location', $new, $admin]);
+    }
+}
+
+if ([] !== sql("SHOW TABLES LIKE 'tl_autolink'") && [] !== sql("SHOW TABLES LIKE 'tl_maplibre_location'") && (null === $only || str_starts_with('eigene', $only))) {
+    fwrite(STDERR, "$version eigene Bundles\n");
+    eigeneMatrix();
 }
 
 if ([] !== sql("SHOW TABLES LIKE 'tl_member_location'") && (null === $only || str_starts_with('member-directory', $only))) {
