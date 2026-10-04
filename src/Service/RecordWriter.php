@@ -409,9 +409,8 @@ class RecordWriter
                 parent::__construct($table);
             }
         };
-        $method = 'getVirtualFields'; // erst ab 5.7; dynamisch, damit PHPStan gegen 5.3 nicht anschlägt
 
-        return $extractor->$method();
+        return $extractor->getVirtualFields(); // erst ab 5.7 (phpstan.neon: Ausnahme für 5.3)
     }
 
     /**
