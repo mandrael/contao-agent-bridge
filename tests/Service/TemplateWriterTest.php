@@ -7,6 +7,7 @@ namespace Mandrael\ContaoAgentBridgeBundle\Tests\Service;
 use FOS\HttpCache\CacheInvalidator;
 use FOS\HttpCache\ProxyClient\Invalidation\ClearCapable;
 use FOS\HttpCache\ProxyClient\ProxyClient;
+use Mandrael\ContaoAgentBridgeBundle\AgentException;
 use Mandrael\ContaoAgentBridgeBundle\Service\TemplateWriter;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
@@ -50,5 +51,65 @@ class TemplateWriterTest extends TestCase
         $this->assertSame('cleared', $caches['twig']);
         $this->assertDirectoryDoesNotExist($twigCache);
         $this->assertSame('failed: proxy down', $caches['http']);
+    }
+
+    /**
+     * Gegenprobe Review T2b, Punkt 1: Zwischen Prüfung und Entfernen ersetzt jemand die Datei. Die fremde Fassung geht
+     * nie verloren: zurück an ihren Platz (Exit 4) bzw., wenn dort schon wieder etwas liegt, in der Sicherung.
+     */
+    public function testRemoveIfUnchangedNeverLosesAForeignVersion(): void
+    {
+        $dir = sys_get_temp_dir().'/agent-remove-'.bin2hex(random_bytes(4));
+        mkdir($dir.'/backup', 0777, true);
+        $remove = new \ReflectionMethod(TemplateWriter::class, 'removeIfUnchanged');
+        $ours = hash('sha256', 'ours');
+
+        try {
+            // Unverändert: entfernt, nichts bleibt liegen.
+            file_put_contents($dir.'/t.html5', 'ours');
+            $remove->invoke(null, $dir.'/t.html5', $ours, $dir.'/backup/removed', 'templates/t.html5', 'id');
+            $this->assertFileDoesNotExist($dir.'/t.html5');
+            $this->assertFileDoesNotExist($dir.'/backup/removed');
+
+            // Fremde Fassung: Exit 4, die Datei liegt byte-gleich wieder da.
+            file_put_contents($dir.'/t.html5', 'foreign');
+
+            try {
+                $remove->invoke(null, $dir.'/t.html5', $ours, $dir.'/backup/removed', 'templates/t.html5', 'id');
+                $this->fail('Expected a conflict');
+            } catch (AgentException $e) {
+                $this->assertSame([4, 'conflict'], [$e->exitCode(), $e->errorCode]);
+            }
+
+            $this->assertSame('foreign', file_get_contents($dir.'/t.html5'));
+            $this->assertFileDoesNotExist($dir.'/backup/removed');
+
+            // Fremde Fassung, und bevor sie zurück kann, legt noch jemand eine Datei an: beide bleiben erhalten.
+            file_put_contents($dir.'/t.html5', 'foreign');
+
+            try {
+                $remove->invoke(null, $dir.'/t.html5', $ours, $dir.'/backup/removed', 'templates/t.html5', 'id', static fn () => file_put_contents($dir.'/t.html5', 'newer'));
+                $this->fail('Expected inconsistent');
+            } catch (AgentException $e) {
+                $this->assertSame([1, 'inconsistent'], [$e->exitCode(), $e->errorCode]);
+            }
+
+            $this->assertSame('newer', file_get_contents($dir.'/t.html5'));
+            $this->assertSame('foreign', file_get_contents($dir.'/backup/removed'));
+
+            // Verschobene Datei nicht prüfbar (hier: verschwunden): kein Wegräumen, inconsistent statt Ausnahme.
+            unlink($dir.'/backup/removed');
+            unlink($dir.'/t.html5');
+            file_put_contents($dir.'/t.html5', 'ours');
+
+            try {
+                $remove->invoke(null, $dir.'/t.html5', $ours, $dir.'/backup/removed', 'templates/t.html5', 'id', static fn () => unlink($dir.'/backup/removed'));
+                $this->fail('Expected inconsistent');
+            } catch (AgentException $e) {
+                $this->assertSame([1, 'inconsistent'], [$e->exitCode(), $e->errorCode]);
+            }
+        } finally {
+            (new \Symfony\Component\Filesystem\Filesystem())->remove($dir);
+        }
     }
 }

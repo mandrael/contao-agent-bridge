@@ -191,7 +191,7 @@ class TemplateReader
     }
 
     /**
-     * Das Kern-Template gleicher Kennung aus Contaos Template-Hierarchie (tiefster Eintrag unter vendor/contao/);
+     * Das Kern-Template gleicher Kennung aus Contaos Template-Hierarchie (aktiver Eintrag unter vendor/contao/);
      * nur Pfad und Herkunft. Eine Twig-Datei überschreibt auch das gleichnamige Legacy-Template (mod_article).
      *
      * @return array{path: string, origin: string}|null
@@ -218,12 +218,18 @@ class TemplateReader
             : $this->index[$absolute] ?? substr($path, \strlen(self::BASE) + 1, -\strlen('.html.twig'));
         $vendor = $this->projectDir.'/vendor/contao/';
 
-        foreach (array_reverse($this->chains[$identifier] ?? [], true) as $file => $name) {
-            if (str_starts_with($file, $vendor) && $file !== $absolute) {
-                return ['path' => substr($file, \strlen($this->projectDir) + 1), 'origin' => $name];
-            }
+        // Aktive Kern-Fassung: die Kette ist nach Priorität geordnet (erste gewinnt, ContaoFilesystemLoader::findTemplate());
+        // gleiche Endung bevorzugt, sonst die gleichnamige andere (Twig-Datei über mod_article.html5).
+        $candidates = array_filter($this->chains[$identifier] ?? [], static fn (string $file): bool => str_starts_with($file, $vendor) && $file !== $absolute, ARRAY_FILTER_USE_KEY);
+        $extension = str_ends_with($path, '.html5') ? '.html5' : '.html.twig';
+        $same = array_filter($candidates, static fn (string $file): bool => str_ends_with($file, $extension), ARRAY_FILTER_USE_KEY);
+
+        $pick = [] !== $same ? $same : $candidates;
+
+        if (null === $file = array_key_first($pick)) {
+            return null;
         }
 
-        return null;
+        return ['path' => substr($file, \strlen($this->projectDir) + 1), 'origin' => $pick[$file]];
     }
 }

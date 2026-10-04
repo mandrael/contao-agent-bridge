@@ -160,15 +160,29 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
 - *Blocked (exit 2):* `rsce_data` as text, `rsce_field_*` directly, type changes to, from or between `rsce_*`, types without a
   configuration file. Without the field permission `rsce_data` exit 3. Do not work around it with SQL.
 
-### Reading templates (`templates/`)
-- `template:list --operator=…` and `template:get <path> --operator=…` for admin operators only (exit 3 otherwise): templates are
-  executable code, even reading is an admin matter. Only `.html5` and `.html.twig` (exact, lower case) below `templates/` count;
-  other files (`*_config.php`, archives …) do not appear, paths with `..`, a symlink or outside → exit 2.
-- `list` shows per file path, type, `sha256`, size, `overridesCore` and `writable` (no for `templates/bundles/`, `be_*`, `backend/`)
-  and `writeSwitch` (the switch for writing is not set up yet: `enabled: false`). `get` returns the content, and in `core` the path
-  and origin of the core template it overrides (`--with-core` adds its content, for comparing).
-- **Writing templates does not exist yet**; it will come only with a switch in the system settings that an admin sets for a limited
-  time. Until then do not work around it with SQL, shell or `file:*`.
+### Templates (`templates/`)
+- *Admin operators only* (exit 3 otherwise): templates are executable code (`.html5` is PHP, Twig runs without a sandbox). Only
+  `.html5` and `.html.twig` (exact, lower case) below `templates/` count; paths with `..`, a symlink, outside, other extensions,
+  `templates/bundles/`, `be_*` and anything below `backend/` → exit 2.
+- *Reading:* `template:list` shows per file path, type, `sha256`, size, `overridesCore`, `writable` (true exactly when `put` accepts
+  it) and `writeSwitch` (`enabled`, `until`, `source`). `template:get <path>` returns the content, `core` the overridden core
+  template (`--with-core` with content, for comparing).
+- *Writing only with the switch:* an admin sets “Templates writable until” in the back end under system settings → “Agent Bridge”
+  (at most 7 days). If `writeSwitch.enabled` is false, exit 3: ask the human, do not work around it (no SQL, no shell, no
+  `file:*`). A value in `config.yaml` does not count.
+- *Changing:* `template:get` → new content raw on stdin → first `template:put <path> --dry-run --operator=…` (diff and syntax
+  check), then `template:put <path> --expect-sha256=<sha256 from get> --operator=…`. Syntax error → exit 2, file unchanged; changed
+  in the meantime → exit 4 (read again). The response names `backup` (the backup ID).
+- *Creating:* `template:create <path> --from=<core-template> --operator=…` (without stdin a copy of the core template, otherwise the
+  supplied content), only in existing folders: `.html5` as `templates/<from>.html5` or `templates/<from>_<name>.html5` (also in a
+  theme's template folder), Twig as `templates/<from>.html.twig` or `templates/<from>/<name>.html.twig`. Existing file → exit 2
+  (use `put`).
+- *Way back:* `template:restore <backup> --operator=…` restores byte for byte or removes a created file; if someone changed the
+  file since → exit 4. The switch must be open for this too.
+- The syntax check is not a security filter. After each write the bridge clears the Twig and page cache (takes a few seconds);
+  exit 1 `inconsistent` means: file written, cache not reliably cleared, backup ID in `fields`.
+- *Code fields* (`tl_layout.head`/`script`, HTML element, HTML module) only on explicit request: they deliver JavaScript to every
+  visitor.
 
 ## Limits
 

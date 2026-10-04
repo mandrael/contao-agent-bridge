@@ -158,15 +158,29 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 - *Gesperrt (Exit 2):* `rsce_data` als Text, `rsce_field_*` direkt, Typwechsel auf, weg von oder zwischen `rsce_*`, Typen ohne
   Konfigurationsdatei. Ohne Feldrecht `rsce_data` Exit 3. Nicht per SQL ausweichen.
 
-### Templates lesen (`templates/`)
-- `template:list --operator=…` und `template:get <pfad> --operator=…` nur für Admin-Operatoren (Exit 3 sonst): Templates sind
-  ausführbarer Code, schon das Lesen ist eine Admin-Sache. Es zählen nur `.html5` und `.html.twig` (exakt, Kleinbuchstaben) unter
-  `templates/`; andere Dateien (`*_config.php`, Archive …) erscheinen nicht, Pfade mit `..`, Symlink oder außerhalb → Exit 2.
-- `list` zeigt je Datei Pfad, Typ, `sha256`, Größe, `overridesCore` und `writable` (nein bei `templates/bundles/`, `be_*`, `backend/`)
-  sowie `writeSwitch` (der Schalter fürs Schreiben ist noch nicht eingerichtet: `enabled: false`). `get` liefert den Inhalt, und in
-  `core` Pfad und Herkunft des überschriebenen Kern-Templates (`--with-core` dazu dessen Inhalt, zum Vergleichen).
-- **Templates schreiben gibt es noch nicht**; es kommt nur mit einem Schalter in den Systemeinstellungen, den ein Admin befristet
-  setzt. Bis dahin nicht per SQL, Shell oder `file:*` ausweichen.
+### Templates (`templates/`)
+- *Nur Admin-Operatoren* (sonst Exit 3): Templates sind ausführbarer Code (`.html5` ist PHP, Twig läuft ohne Sandbox). Es zählen
+  nur `.html5` und `.html.twig` (exakt, Kleinbuchstaben) unter `templates/`; Pfade mit `..`, Symlink, außerhalb, andere Endungen,
+  `templates/bundles/`, `be_*` und alles unter `backend/` → Exit 2.
+- *Lesen:* `template:list` zeigt je Datei Pfad, Typ, `sha256`, Größe, `overridesCore`, `writable` (genau dann, wenn `put` sie
+  annimmt) und `writeSwitch` (`enabled`, `until`, `source`). `template:get <pfad>` liefert den Inhalt, `core` das überschriebene
+  Kern-Template (`--with-core` mit Inhalt, zum Vergleichen).
+- *Schreiben nur mit Schalter:* Ein Admin setzt im Backend unter Systemeinstellungen → „Agent Bridge“ das Feld „Templates schreiben
+  erlaubt bis“ (höchstens 7 Tage). Ist `writeSwitch.enabled` falsch, Exit 3: dann den Menschen bitten, nicht ausweichen (kein SQL,
+  keine Shell, kein `file:*`). Ein Wert in der `config.yaml` zählt nicht.
+- *Ändern:* `template:get` → neuen Inhalt roh über stdin → zuerst `template:put <pfad> --dry-run --operator=…` (Unterschied und
+  Syntaxprüfung), dann `template:put <pfad> --expect-sha256=<sha256 aus get> --operator=…`. Syntaxfehler → Exit 2, Datei
+  unverändert; inzwischen geändert → Exit 4 (neu lesen). Die Antwort nennt `backup` (Kennung der Sicherung).
+- *Neu anlegen:* `template:create <pfad> --from=<kern-template> --operator=…` (ohne stdin Kopie des Kern-Templates, sonst der
+  gelieferte Inhalt), nur in vorhandenen Ordnern: `.html5` als `templates/<from>.html5` oder `templates/<from>_<name>.html5` (auch
+  im Template-Ordner eines Themes), Twig als `templates/<from>.html.twig` oder `templates/<from>/<name>.html.twig`. Vorhandene
+  Datei → Exit 2 (dann `put`).
+- *Rückweg:* `template:restore <backup> --operator=…` stellt byte-gleich her bzw. entfernt eine Neuanlage; hat jemand die Datei
+  danach geändert → Exit 4. Auch dafür muss der Schalter offen sein.
+- Die Syntaxprüfung ist kein Sicherheitsfilter. Nach jedem Schreiben leert die Bridge Twig- und Seiten-Cache (dauert ein paar
+  Sekunden); Exit 1 `inconsistent` heißt: Datei geschrieben, Cache nicht sicher geleert, Kennung der Sicherung in `fields`.
+- *Code-Felder* (`tl_layout.head`/`script`, HTML-Element, HTML-Modul) nur auf ausdrücklichen Auftrag ändern: sie liefern
+  JavaScript an alle Besucher aus.
 
 ## Grenzen
 

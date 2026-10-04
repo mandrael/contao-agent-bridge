@@ -7,6 +7,21 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- T3 Templates, Doku: SKILL DE/EN Abschnitt „Templates“ (Schalter, Ändern mit Probelauf und Prüfsumme, Neuanlage, Rückweg,
+  Syntaxprüfung ist kein Sicherheitsfilter, Code-Felder nur auf ausdrücklichen Auftrag).
+- T2b Templates anlegen: `agent:template:create <pfad> --from=<name> [--dry-run]` legt eine neue Datei an (Inhalt roh über stdin,
+  sonst Kopie der Kern-Vorlage, die über Contaos Hierarchie gefunden wird, nie über einen Pfad). Bedingungen wie bei `put` (Admin,
+  Schalter frisch, Muster, kein Symlink), dazu: nur in vorhandenen Ordnern (kein `mkdir`); `.html5` nur in `templates/` oder einem
+  Theme-Ordner aus `tl_theme.templates`, Name `<from>.html5` oder `<from>_<name>.html5`; `.html.twig` nur als
+  `templates/<from>.html.twig` oder Variante `templates/<from>/<name>.html.twig`; vor Contao 5.7 nur ohne aktives APCu (sonst Exit 2). Datei
+  vorhanden → Exit 2 (`put` benutzen), unbekanntes `--from` → Exit 2. Exklusiv per `link()` (Wettlauf → Exit 4), Manifest ohne
+  Vorgänger; `template:restore` einer Neuanlage entfernt die Datei. Danach Template-Hierarchie neu (`warmUp(true)` wie das Template
+  Studio), Twig- und HTTP-Cache wie bei `put`. Twig-Lint neuer Dateien über den nächsten bekannten Namen der Kennung.
+  Integrationstest `TemplateCreateTest` (5.3 und 5.7).
+  Nach Review T2b: `restore` einer Neuanlage verschiebt die Datei atomar in die Sicherung und prüft dort (fremde Fassung → zurück,
+  Exit 4); `--from` und `template:get` nehmen die aktive Kern-Fassung (erste der Kette), Quelle per `realpath` in `vendor/`, nicht
+  lesbar → Exit 1; gespeicherte Hierarchie wird nach `warmUp(true)` frisch geprüft (sonst `inconsistent`); Wettlauf beim Anlegen
+  einheitlich Exit 4.
 - T2 Templates schreiben (nur vorhandene Dateien): `agent:template:put <pfad> --expect-sha256=<sha> [--dry-run]` ersetzt ein
   Template unter `templates/` (Inhalt roh über stdin wie bei `file:upload`), `agent:template:restore <kennung>` stellt den Stand
   davor byte-gleich her. Beide nur für Admin-Operatoren bei offenem Schalter (sonst Exit 3); nur `.html5` und `.html.twig`
