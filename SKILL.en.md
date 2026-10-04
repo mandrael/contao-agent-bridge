@@ -6,7 +6,7 @@ description: Read and write Contao 5.3/5.7 through the agent:* console commands 
 # Operating Contao through agent:*
 
 German version (source): [SKILL.md](SKILL.md). Command overview: [README.en.md](README.en.md). This guide of the installed version is
-printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line with bundle and Contao version).
+printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line with bundle and Contao version). `agent:skill --snippet` prints a paragraph with project path, PHP binary and operator labels for the human to add to the agent's `CLAUDE.md`/`AGENTS.md`.
 
 ## Ground rules
 

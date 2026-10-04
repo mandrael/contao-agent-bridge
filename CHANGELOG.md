@@ -7,6 +7,13 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- A1/A2 Auffindbarkeit für fremde Agenten: `ConsoleHintListener` (`ConsoleEvents::TERMINATE`) gibt nach `cache:clear`, `cache:warmup`,
+  `fos:httpcache:clear`, `contao:automator`, `about` und nach schreibendem SQL (`dbal:run-sql`, `doctrine:query:sql`, Heuristik auf
+  `tl_`-Tabellen) eine Zeile auf stderr aus (nur Exit 0, nie unter `-q`, nicht in Composer-Skripten, stdout und Exit-Code unverändert);
+  abschaltbar mit `agent_bridge.console_hint: false` (wirkt nach dem nächsten Container-Neubau). `agent:skill` beginnt in `list` mit
+  „START HERE“; `agent:skill --snippet [--lang] [--format=json]` gibt einen Absatz für `CLAUDE.md`/`AGENTS.md` aus (Projektpfad,
+  PHP-Binary, nur Operator-Etiketten). composer.json: englische Beschreibung, `keywords`. Cron-Aufrufe mit `>/dev/null` erhalten eine
+  stderr-Zeile: `-q` anhängen. Tests: `ConsoleHintListenerTest`, `SkillCommandTest`, Integrationstest `ConsoleHintTest` (5.3 und 5.7).
 - T3 Templates, Doku: SKILL DE/EN Abschnitt „Templates“ (Schalter, Ändern mit Probelauf und Prüfsumme, Neuanlage, Rückweg,
   Syntaxprüfung ist kein Sicherheitsfilter, Code-Felder nur auf ausdrücklichen Auftrag).
 - T2b Templates anlegen: `agent:template:create <pfad> --from=<name> [--dry-run]` legt eine neue Datei an (Inhalt roh über stdin,

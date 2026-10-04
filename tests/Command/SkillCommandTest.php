@@ -33,6 +33,39 @@ class SkillCommandTest extends TestCase
         $this->assertNotSame('', $json['contao_version']);
     }
 
+    public function testListDescriptionStartsWithStartHere(): void
+    {
+        $this->assertStringStartsWith('START HERE', (new SkillCommand())->getDescription());
+    }
+
+    public function testSnippetHasPathPhpBinaryAndOnlyOperatorLabels(): void
+    {
+        $command = new SkillCommand("/var/www/my site's", ['claude' => 'secret-backend-user', 'it-editor' => 'h.lewis']);
+        $tester = new CommandTester($command);
+
+        $this->assertSame(0, $tester->execute(['--snippet' => true, '--lang' => 'en']));
+        $text = $tester->getDisplay();
+        $this->assertStringContainsString('cd '.escapeshellarg("/var/www/my site's").' && '.escapeshellarg(PHP_BINARY).' vendor/bin/contao-console agent:skill', $text);
+        $this->assertStringContainsString('Operator labels: claude, it-editor', $text);
+        $this->assertStringNotContainsString('secret-backend-user', $text);
+        $this->assertStringNotContainsString('h.lewis', $text);
+
+        $this->assertSame(0, $tester->execute(['--snippet' => true, '--format' => 'json']));
+        $json = json_decode($tester->getDisplay(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['claude', 'it-editor'], $json['operators']);
+        $this->assertSame([PHP_BINARY, "/var/www/my site's", 'de'], [$json['php_binary'], $json['project_dir'], $json['lang']]);
+        $this->assertStringContainsString('Operator-Etiketten: claude, it-editor', $json['snippet']);
+        $this->assertStringNotContainsString('secret-backend-user', $tester->getDisplay());
+    }
+
+    public function testSnippetWithoutOperatorsSaysSo(): void
+    {
+        $tester = new CommandTester(new SkillCommand('/srv/c'));
+
+        $this->assertSame(0, $tester->execute(['--snippet' => true]));
+        $this->assertStringContainsString('agent_bridge.operators ist leer', $tester->getDisplay());
+    }
+
     public function testRejectsUnknownOptions(): void
     {
         $tester = new CommandTester(new SkillCommand());

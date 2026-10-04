@@ -1,7 +1,8 @@
 {
     "name": "mandrael/contao-agent-bridge",
     "type": "contao-bundle",
-    "description": "Konsolenbefehle, über die KI-Agenten Contao-Inhalte lesen und schreiben, mit JSON-Ausgabe.",
+    "description": "Console commands (agent:*) that let AI agents such as Claude Code and Codex read and write Contao 5 content, with JSON output.",
+    "keywords": ["contao", "ai", "agent", "cli", "claude", "codex", "console"],
     "license": "MIT",
     "authors": [
         {

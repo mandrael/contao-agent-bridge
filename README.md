@@ -69,7 +69,7 @@ ohne ausdrücklichen Auftrag.
 | `agent:template:put <pfad> --expect-sha256=<sha> [--dry-run] --operator=<label>` | Ersetzt ein vorhandenes Template unter `templates/` (Inhalt roh über stdin); nur Admin-Operatoren bei offenem Schalter; Lint (kein Sicherheitsfilter), Sicherung, atomarer Austausch, Twig- und HTTP-Cache geleert; `--dry-run` zeigt Diff und Lint |
 | `agent:template:restore <kennung> --operator=<label>` | Stellt den Stand vor einem `template:put` byte-gleich her (Kennung aus dessen Antwort), nur wenn die Datei noch so ist, wie die Bridge sie geschrieben hat; nur Admin-Operatoren bei offenem Schalter |
 | `agent:inventory` | Bausteine der Installation als JSON: Inhaltselemente, Module, Formularfelder, Backend-Module, Seitentypen, Hooks, DCA aller Tabellen mit Callbacks (nur lesend) |
-| `agent:skill [--lang=de\|en] [--format=text\|json]` | Anleitung für Agenten (`SKILL.md`) der installierten Version als Klartext mit Kopfzeile (Bundle- und Contao-Version); `--format=json` im üblichen Umschlag; ohne Pfad-Argument, aus dem Paketverzeichnis (nur lesend) |
+| `agent:skill [--lang=de\|en] [--format=text\|json] [--snippet]` | „START HERE“: Anleitung für Agenten (`SKILL.md`) der installierten Version als Klartext mit Kopfzeile (Bundle- und Contao-Version); `--format=json` im üblichen Umschlag; `--snippet` gibt stattdessen einen Absatz für die `CLAUDE.md`/`AGENTS.md` des Agenten aus (Projektpfad, PHP-Binary, nur Operator-Etiketten); ohne Pfad-Argument, aus dem Paketverzeichnis (nur lesend) |
 
 Positionen: `--into` hängt ans Ende der Kinder von `<pid>` an, `--after` setzt hinter, `--before` vor das Geschwister.
 Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`, `tl_form`) legen ohne Positionsangabe an; Bäume (`tl_page`,
@@ -138,6 +138,19 @@ parameters:
     agent_bridge.operators:
         claude: redaktion-agent
 ```
+
+## Für fremde Agenten auffindbar machen
+
+Nach `cache:clear`, `cache:warmup`, `fos:httpcache:clear`, `contao:automator`, `about` und nach schreibendem SQL
+(`dbal:run-sql`, `doctrine:query:sql` auf `tl_…`-Tabellen) gibt die Bridge **eine Zeile auf stderr** aus, die auf `agent:*` und
+`agent:skill` verweist (nur bei Exit 0, nie unter `-q`, nicht in Composer-Skripten; stdout und Exit-Code bleiben gleich).
+Abschalten in `config/config.yaml`: `parameters: { agent_bridge.console_hint: false }`; das wirkt erst nach dem nächsten
+Container-Neubau (zweimal `cache:clear`). **Cron und Wrapper:** Aufrufe mit `>/dev/null` erhalten die Zeile auf stderr (Cron-Mail
+möglich), deshalb `-q` anhängen oder den Hinweis abschalten.
+
+Den Absatz für die Anleitungsdatei des Agenten liefert `vendor/bin/contao-console agent:skill --snippet` (Eintragen in
+`~/.claude/CLAUDE.md` oder `~/.codex/AGENTS.md` für Agenten auf dem Server, sonst in die Projektdatei des Agenten; die Bridge
+schreibt diese Dateien nie). Grenzen: [docs/grenzen.md](docs/grenzen.md).
 
 ## Dokumentation
 

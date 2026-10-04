@@ -6,7 +6,7 @@ description: Contao 5.3/5.7 über die Konsolenbefehle agent:* lesen und schreibe
 # Contao über agent:* bedienen
 
 Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](README.md). Diese Anleitung der installierten Version gibt
-`vendor/bin/contao-console agent:skill [--lang=de|en]` aus (Kopfzeile mit Bundle- und Contao-Version).
+`vendor/bin/contao-console agent:skill [--lang=de|en]` aus (Kopfzeile mit Bundle- und Contao-Version). `agent:skill --snippet` gibt einen Absatz mit Projektpfad, PHP-Binary und Operator-Etiketten aus, den der Mensch in `CLAUDE.md`/`AGENTS.md` des Agenten einträgt.
 
 ## Grundregeln
 
