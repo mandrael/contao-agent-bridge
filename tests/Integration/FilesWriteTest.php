@@ -781,9 +781,13 @@ class FilesWriteTest extends IntegrationTestCase
             $seconds[] = $second;
         }
 
-        $this->assertLessThan(6, \count(array_unique($seconds)), 'At least two overwrites must fall into the same second');
         $this->assertSame('k{6}', $this->shell('cat '.escapeshellarg($path)));
         $this->assertSame(md5('k{6}'), $this->sqlValue("SELECT hash FROM tl_files WHERE path = '$path'"));
+
+        // Unter Last dauert ein Upload über 1 s (gemessen 05.10.2026: 1,2 s statt 0,5 s); dann ist der Fall nicht provoziert.
+        if (6 === \count(array_unique($seconds))) {
+            $this->markTestSkipped('No two overwrites fell into the same second (machine under load); same-second case not exercised.');
+        }
     }
 
     /**
