@@ -1,15 +1,15 @@
 {
   "contao": "5.3",
   "page": {
-    "regular": 127,
-    "root": 128,
-    "rootfallback": 129
+    "regular": 125,
+    "root": 126,
+    "rootfallback": 127
   },
-  "news": 40,
+  "news": 45,
   "event": 60,
-  "faq": 48,
+  "faq": 49,
   "form": 18,
-  "form_page": 130,
+  "form_page": 128,
   "lead": 1,
   "field": {
     "name": 96,
@@ -21,7 +21,7 @@
     "upload": 102
   },
   "upload": {
-    "uuid": "b5512c20-c057-11f1-8b73-4ad166a76bdc",
+    "uuid": "ebce3303-c0e8-11f1-ba65-1abb4af52fbc",
     "path": "files/leads-test/leads-upload.txt"
   }
 }
