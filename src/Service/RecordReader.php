@@ -320,13 +320,29 @@ class RecordReader
      */
     public static function simpleRows(array $config): bool
     {
-        foreach ((array) ($config['fields'] ?? []) as $column) {
+        if ([] === self::rowColumns($config)) {
+            return false;
+        }
+
+        foreach (self::rowColumns($config) as $column) {
             if (!\is_array($column) || !\in_array($column['inputType'] ?? null, self::ROW_COLUMN_INPUTS, true)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Spalten eines rowWizard: fields oder eval.fields (RowWizard::getAttributesFromDca() nimmt beide).
+     *
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, mixed>
+     */
+    public static function rowColumns(array $config): array
+    {
+        return (array) ($config['fields'] ?? $config['eval']['fields'] ?? []);
     }
 
     /**
@@ -496,6 +512,14 @@ class RecordReader
             $array = @unserialize($value, ['allowed_classes' => false]);
 
             if (\is_array($array)) {
+                if ('rowWizard' === $inputType) {
+                    // Datei-Spalten (Feld gesperrt, simpleRows()) speichern binäre UUIDs; als Text, sonst ersetzte die
+                    // JSON-Ausgabe sie durch U+FFFD (Review dsh Runde 2).
+                    array_walk_recursive($array, static function (mixed &$cell): void {
+                        $cell = \is_string($cell) && !mb_check_encoding($cell, 'UTF-8') ? self::uuid($cell) : $cell;
+                    });
+                }
+
                 return 'fileTree' === $inputType ? array_map(self::uuid(...), $array) : $array;
             }
         }

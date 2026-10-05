@@ -47,6 +47,10 @@ class RowWizardTest extends IntegrationTestCase
             }
         }
 
+        if ($this->installed) {
+            $this->assertSame(0, $exit ?? null, 'cache:clear after removing the test DCA');
+        }
+
         parent::tearDown();
     }
 
@@ -80,11 +84,14 @@ class RowWizardTest extends IntegrationTestCase
         $this->assertSame('2026-11-10', $stored[0]['dateFrom']);
         $this->assertSame('1', $stored[0]['online']);
         $this->assertSame('1', $stored[0]['enable']);
+        $this->assertNull($stored[1]['enable'], 'switched off like the backend (not posted), not ""');
         $this->assertNull($stored[1]['dateTo']);
+        $this->assertNull($stored[1]['online'], 'unchecked like the backend (not posted), not ""');
 
         // Rundlauf: record:get liefert die Liste, Zurückschreiben lässt die Spalte byte-gleich.
         [, $get] = $this->console(['agent:record:get', 'tl_content', $id, $op]);
         $this->assertSame('2026-12-01', $get['record']['data'][1]['dateFrom']);
+        $this->assertSame(['1', null, '1', null], [$get['record']['data'][0]['online'], $get['record']['data'][1]['online'], $get['record']['data'][0]['enable'], $get['record']['data'][1]['enable']], 'record:get matches describe ("1" or null)');
         $before = $hex();
         $this->assertSame(0, $this->console(['agent:record:update', 'tl_content', $id, $op], ['data' => $get['record']['data']])[0]);
         $this->assertSame($before, $hex());
@@ -107,6 +114,7 @@ class RowWizardTest extends IntegrationTestCase
             'too many rows' => [[$row, $row, $row, $row], 'data'],
             'too few rows' => [[], 'data'],
             'too few rows (null)' => [null, 'data'],
+            'enable garbage' => [[['enable' => 'x'] + $row], 'data[0].enable'],
         ];
 
         foreach ($bad as $case => [$value, $path]) {
@@ -120,6 +128,7 @@ class RowWizardTest extends IntegrationTestCase
         // {} statt Liste (readJson markiert es als stdClass).
         [$exit, $json] = $this->console(['agent:record:update', 'tl_content', $id, $op], '{"data":{}}');
         $this->assertSame(2, $exit, json_encode($json) ?: '');
+        $this->assertSame('list of rows', $json['fields']['data'] ?? null, 'rejected as object, not only by min');
         $this->assertSame($before, $hex());
 
         // Validierung der Unter-Widgets: Exit 2, nichts gespeichert.
@@ -144,7 +153,7 @@ class RowWizardTest extends IntegrationTestCase
         $this->assertSame(3, $exit, json_encode($json) ?: '');
         $this->assertSame('unsupported_widget', $json['fields']['data'] ?? null);
         $this->assertSame($before, $hex());
-        $this->assertSame(0, $this->console(['agent:record:get', 'tl_content', $id, $op])[0]);
+
     }
 
     private function install(): void

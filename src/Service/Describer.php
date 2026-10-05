@@ -536,7 +536,7 @@ class Describer
             'keyValueWizard' === $input => 'list of {key, value}',
             'optionWizard' === $input => 'list of {value, label, default, group}',
             'tableWizard' === $input => 'list of rows (list of strings)',
-            'rowWizard' === $input => 'list of rows {'.implode(', ', [...array_map(self::rowColumn(...), array_keys($config['fields'] ?? []), $config['fields'] ?? []), ...(\in_array('enable', (array) ($eval['actions'] ?? []), true) ? ['enable: "1" or null'] : [])]).'}, every column in every row'.(isset($eval['min']) || isset($eval['max']) ? ', '.($eval['min'] ?? 0).' to '.($eval['max'] ?? 'any number of').' rows' : ''),
+            'rowWizard' === $input => 'list of rows {'.implode(', ', [...array_map(self::rowColumn(...), array_keys(RecordReader::rowColumns($config)), RecordReader::rowColumns($config)), ...(\in_array('enable', (array) ($eval['actions'] ?? []), true) ? ['enable: "1" or null'] : [])]).'}, every column in every row'.(isset($eval['min']) || isset($eval['max']) ? ', '.($eval['min'] ?? 0).' to '.($eval['max'] ?? 'any number of').' rows' : ''),
             'moduleWizard' === $input => 'list of {mod, col, enable}',
             'sectionWizard' === $input => 'list of {title, id, template, position}',
             'metaWizard' === $input => 'object per language {'.implode(', ', array_keys($eval['metaFields'] ?? [])).'}',

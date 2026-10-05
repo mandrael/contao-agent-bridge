@@ -1796,7 +1796,7 @@ class RecordWriter
             throw new AgentException('invalid_input', \sprintf('Field "%s" expects a list of rows (JSON array of objects).', $field), [$field => 'list of rows']);
         }
 
-        $columns = $config['fields'] ?? [];
+        $columns = RecordReader::rowColumns($config);
         $eval = $config['eval'] ?? [];
         $keys = [...array_keys($columns), ...(\in_array('enable', (array) ($eval['actions'] ?? []), true) ? ['enable'] : [])];
         [$min, $max] = [$eval['min'] ?? null, $eval['max'] ?? null];
@@ -1822,12 +1822,37 @@ class RecordWriter
                     throw new AgentException('invalid_input', \sprintf('Field "%s" has no column "%s" (columns: %s).', $field, $column, implode(', ', $keys)), [$path => 'unknown']);
                 }
 
-                $input = 'enable' === $column ? 'checkbox' : ($columns[$column]['inputType'] ?? null);
-                $multiple = 'enable' !== $column && ($columns[$column]['eval']['multiple'] ?? false) && \in_array($input, ['select', 'checkbox'], true);
+                // Schalter „enable“: das Backend speichert "1" oder null (nicht gepostet); "" wäre eine stille Abweichung.
+                if ('enable' === $column) {
+                    if (!\in_array($cell, [null, true, false, '1', 1, '', 0, '0'], true)) {
+                        throw new AgentException('invalid_input', \sprintf('Column "enable" of field "%s" takes "1" or null.', $field), [$path => 'switch']);
+                    }
+
+                    if (!\in_array($cell, [true, '1', 1], true)) {
+                        unset($value[$i]['enable']);
+                    }
+
+                    continue;
+                }
+
+                // Einfache Checkbox wie der Schalter: aus heißt nicht posten (Backend speichert null, gepostetes "" bliebe "").
+                if ('checkbox' === ($columns[$column]['inputType'] ?? null) && !($columns[$column]['eval']['multiple'] ?? false) && \in_array($cell, [null, false, '', 0, '0'], true)) {
+                    unset($value[$i][$column]);
+
+                    continue;
+                }
+
+                // Mehrfachwerte (Auswahl, Checkbox, Text mit size) nur als Liste; eine leere Liste füllt keine Pflichtzelle, die
+                // das Unter-Widget sonst annähme (Review Codex Runde 2).
+                $multiple = (bool) ($columns[$column]['eval']['multiple'] ?? false);
                 $scalar = static fn (mixed $v): bool => null === $v || \is_scalar($v);
 
-                if (!($scalar($cell) || ($multiple && \is_array($cell) && array_is_list($cell) && array_filter($cell, $scalar) === $cell))) {
-                    throw new AgentException('invalid_input', \sprintf('Column "%s" of field "%s" takes %s.', $column, $field, $multiple ? 'a list of option values' : 'a single value'), [$path => $multiple ? 'list' : 'scalar']);
+                if ($multiple ? !(\is_array($cell) && array_is_list($cell) && array_filter($cell, $scalar) === $cell) && null !== $cell : !$scalar($cell)) {
+                    throw new AgentException('invalid_input', \sprintf('Column "%s" of field "%s" takes %s.', $column, $field, $multiple ? 'a list of values' : 'a single value'), [$path => $multiple ? 'list' : 'scalar']);
+                }
+
+                if ($multiple && [] === array_filter((array) $cell, static fn ($v): bool => null !== $v && '' !== $v) && ($columns[$column]['eval']['mandatory'] ?? false)) {
+                    throw new AgentException('invalid_input', \sprintf('Column "%s" of field "%s" is mandatory.', $column, $field), [$path => 'mandatory']);
                 }
             }
         }

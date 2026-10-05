@@ -16,6 +16,9 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   anderen als Text-, Auswahl- und Checkbox-Spalten (Datei, Seite, Picker, verschachtelt, nur Callback) sind gesperrt
   (`unsupported_widget`), weil Pfad- und Mount-Prüfung an ihnen vorbeiliefe. `describe` mit gruppierten Optionen, `"1"` für
   Checkboxen, Zeilengrenzen.
+  Runde 2: Mehrfachspalten nur als Liste (auch Text mit `size`), leere Pflicht-Mehrfachzelle abgelehnt, ausgeschaltete
+  Checkbox und `enable` werden wie im Backend nicht gepostet (gespeichert `null` statt `""`), Spalten auch aus `eval.fields`,
+  Datei-UUIDs in gesperrten Zeilenfeldern beim Lesen als Text.
 
 ### Geändert
 - Testinstanzen `acli-c53`/`acli-c57` auf neuere Paketstände (05.10.2026): `mandrael/contao-autolink` 0.5.4,
