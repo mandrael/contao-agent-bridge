@@ -536,7 +536,7 @@ class Describer
             'keyValueWizard' === $input => 'list of {key, value}',
             'optionWizard' === $input => 'list of {value, label, default, group}',
             'tableWizard' === $input => 'list of rows (list of strings)',
-            'rowWizard' === $input => 'list of rows {'.implode(', ', array_keys($config['fields'] ?? [])).'}',
+            'rowWizard' === $input => 'list of rows {'.implode(', ', array_map(self::rowColumn(...), array_keys($config['fields'] ?? []), $config['fields'] ?? [])).'}',
             'moduleWizard' === $input => 'list of {mod, col, enable}',
             'sectionWizard' === $input => 'list of {title, id, template, position}',
             'metaWizard' === $input => 'object per language {'.implode(', ', array_keys($eval['metaFields'] ?? [])).'}',
@@ -547,6 +547,21 @@ class Describer
             $multiple => 'list of '.($eval['size'] ?? 2).' strings',
             default => 'string',
         };
+    }
+
+    /**
+     * Spalte eines rowWizard: Datum und Zeit speichert das Unter-Widget als Text (kein Zeitstempel), Pflicht markiert,
+     * feste Optionen genannt.
+     *
+     * @param array<string, mixed> $column
+     */
+    private static function rowColumn(int|string $name, array $column): string
+    {
+        $rgxp = $column['eval']['rgxp'] ?? null;
+        $format = \in_array($rgxp, ['date', 'time', 'datim'], true) ? 'string "'.Config::get($rgxp.'Format').'"' : self::jsonFormat($column);
+        $options = \is_array($column['options'] ?? null) ? ' one of '.implode('|', array_is_list($column['options']) ? $column['options'] : array_keys($column['options'])) : '';
+
+        return $name.': '.$format.$options.(($column['eval']['mandatory'] ?? false) ? ' (required)' : '');
     }
 
     private static function label(mixed $label, string $fallback): string

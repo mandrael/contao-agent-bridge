@@ -6,6 +6,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+- `rowWizard` (Contao 5.7, Zielbild courseDates): strenge Vorprüfung vor Contao. Unbekannte Spalten verwarf das Widget still,
+  ein Objekt statt einer Liste wurde umgedeutet, ein String oder `null` endete mit Exit 1 (TypeError). Jetzt Exit 2
+  `invalid_input` mit Pfad (`data[0].foo`); `null` heißt keine Zeile. `describe` nennt je Spalte Format (Datum/Zeit als Text),
+  Optionen und Pflicht. `RowWizardTest` mit Rundlauf byte-gleich und Gegenprobe.
+
 ### Geändert
 - Testinstanzen `acli-c53`/`acli-c57` auf neuere Paketstände (05.10.2026): `mandrael/contao-autolink` 0.5.4,
   `mandrael/contao-member-directory` 0.10.2, `numero2/contao-opengraph3` 4.3.10 (c53) / 5.0.0 (c57), `terminal42/contao-leads`

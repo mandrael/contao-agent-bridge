@@ -1752,8 +1752,9 @@ class RecordWriter
             }
 
             // Der Zeilen-Assistent (5.7) liest die Zeilenzahl aus einem eigenen Schlüssel.
-            if (\is_array($value) && 'rowWizard' === ($config['inputType'] ?? null)) {
-                $value = array_values($value) + ['_rows' => array_fill(0, \count($value), '1')];
+            if ('rowWizard' === ($config['inputType'] ?? null)) {
+                $value = self::rowWizardRows((string) $field, $config, $value);
+                $value += ['_rows' => array_fill(0, \count($value), '1')];
             }
 
             // Leere Bildgröße: record:get liefert '', das Formular schickt drei leere Felder; '' brächte das Widget zum Absturz
@@ -1766,6 +1767,44 @@ class RecordWriter
         }
 
         return $post;
+    }
+
+    /**
+     * Zeilen eines rowWizard streng prüfen: das Widget verwirft unbekannte Spalten still, nimmt Objekte mit Schlüsseln als
+     * Zeilen und bricht bei einem String mit TypeError ab (gemessen 05.10.2026, Contao 5.7). null oder '' heißt keine Zeile
+     * (record:get liefert null für eine leere Spalte). Datum und Zeit stehen als Text im Format der Systemeinstellungen
+     * (wie im Backend gespeichert); ein Zeitstempel scheitert an der Validierung des Unter-Widgets.
+     *
+     * @param array<string, mixed> $config
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function rowWizardRows(string $field, array $config, mixed $value): array
+    {
+        if (null === $value || '' === $value) {
+            return [];
+        }
+
+        if (!\is_array($value) || !array_is_list($value)) {
+            throw new AgentException('invalid_input', \sprintf('Field "%s" expects a list of rows (JSON array of objects).', $field), [$field => 'list of rows']);
+        }
+
+        $columns = $config['fields'] ?? [];
+
+        foreach ($value as $i => $row) {
+            if (!\is_array($row) || ([] !== $row && array_is_list($row))) {
+                throw new AgentException('invalid_input', \sprintf('Row %d of field "%s" must be an object with the columns %s.', $i, $field, implode(', ', array_keys($columns))), [$field.'['.$i.']' => 'object']);
+            }
+
+            foreach (array_keys($row) as $column) {
+                if (!isset($columns[$column])) {
+                    throw new AgentException('invalid_input', \sprintf('Field "%s" has no column "%s" (columns: %s).', $field, $column, implode(', ', array_keys($columns))), [$field.'['.$i.'].'.$column => 'unknown']);
+                }
+
+            }
+        }
+
+        return $value;
     }
 
     private static function scalarToPost(mixed $value): mixed
