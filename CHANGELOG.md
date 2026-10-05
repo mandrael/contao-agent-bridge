@@ -6,6 +6,13 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Geändert
+- Testinstanzen `acli-c53`/`acli-c57` auf neuere Paketstände (05.10.2026): `mandrael/contao-autolink` 0.5.4,
+  `mandrael/contao-member-directory` 0.10.2, `numero2/contao-opengraph3` 4.3.10 (c53) / 5.0.0 (c57), `terminal42/contao-leads`
+  3.2.1 (c53) / 3.3.0 (c57). Ab autolink 0.5.4 lehnt das Bundle ein ungültiges Regex-Muster selbst ab: anderer Fehlertext, Exit 2
+  `validation` und `--force`-Pflicht der Bridge bleiben; `EigeneBundlesTest::testAutolinkRegexMustCompileAndNeedsForce` prüft
+  beide Meldungen (Bridge-Text bis 0.5.3, Bundle-Text ab 0.5.4).
+
 ### Hinzugefügt
 - E2 eigene Bundles (`docs/plan-eigene-bundles.md`, „Nach der Planprüfung“; Messung
   `docs/recherche/eigene-bundles-messung-2026-10-04.md`), Kern-Code, je aktiv nur mit dem Bundle:

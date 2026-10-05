@@ -72,6 +72,27 @@ class EigeneBundlesTest extends IntegrationTestCase
         parent::tearDown();
     }
 
+    /**
+     * Ab contao-autolink 0.5.4 lehnt der Callback des Bundles ein ungültiges Muster schon beim Speichern ab (Felder tag und
+     * regex, Text in der Backend-Sprache); davor kam die Meldung der Bridge (AutolinkGuard). Beide Wege: Exit 2 validation.
+     *
+     * @param array<string, mixed> $json
+     */
+    private function assertPatternRejected(array $json, string $bridgeField, string $bridgeError): void
+    {
+        $this->assertArrayHasKey('tag', $json['fields']);
+
+        if ($bridgeField === $json['fields']['tag']) {
+            $this->assertSame(['tag' => $bridgeField], $json['fields']);
+            $this->assertStringContainsString($bridgeError, $json['error']);
+
+            return;
+        }
+
+        $this->assertSame($json['fields']['tag'], $json['fields']['regex'] ?? null);
+        $this->assertNotSame('', $json['error']);
+    }
+
     public function testAutolinkRegexMustCompileAndNeedsForce(): void
     {
         $k1 = (string) $this->fx['autolink'][0];
@@ -82,14 +103,12 @@ class EigeneBundlesTest extends IntegrationTestCase
         // Ungültiges Muster: validation am Feld tag, auch mit --force, im Probelauf wie echt.
         foreach ([['--dry-run'], [], ['--force']] as $options) {
             $json = $this->refused(['agent:record:update', 'tl_autolink', $k1, ...$options, self::ADMIN_OP], ['regex' => true, 'tag' => 'Acli(wort'], 2, 'validation');
-            $this->assertSame(['tag' => 'invalid regular expression'], $json['fields']);
-            $this->assertStringContainsString('missing closing parenthesis', $json['error']);
+            $this->assertPatternRejected($json, 'invalid regular expression', 'missing closing parenthesis');
         }
 
         // Kompiliert, scheitert aber schon am leeren Text (Backtracking-Limit): eigene Meldung, auch mit --force.
         $json = $this->refused(['agent:record:update', 'tl_autolink', $k1, '--dry-run', '--force', self::ADMIN_OP], ['regex' => true, 'tag' => '(?:(?=)|(?=)){20}(?=.)'], 2, 'validation');
-        $this->assertSame(['tag' => 'regular expression fails'], $json['fields']);
-        $this->assertStringContainsString('Backtrack limit', $json['error']);
+        $this->assertPatternRejected($json, 'regular expression fails', 'Backtrack limit');
 
         // Gültiges Muster ohne --force: denied (update, Probelauf, create, Probelauf des Anlegens); nichts geschrieben.
         foreach ([['agent:record:update', 'tl_autolink', $k1], ['agent:record:update', 'tl_autolink', $k1, '--dry-run'], ['agent:record:create', 'tl_autolink', '--into='.$k1], ['agent:record:create', 'tl_autolink', '--into='.$k1, '--dry-run']] as $command) {

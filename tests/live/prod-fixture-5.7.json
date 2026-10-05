@@ -1,15 +1,15 @@
 {
   "contao": "5.7",
   "page": {
-    "regular": 106,
-    "root": 107,
-    "rootfallback": 108
+    "regular": 107,
+    "root": 108,
+    "rootfallback": 109
   },
-  "news": 32,
+  "news": 39,
   "event": 42,
-  "faq": 29,
+  "faq": 30,
   "form": 16,
-  "form_page": 109,
+  "form_page": 110,
   "lead": 1,
   "field": {
     "name": 82,
@@ -21,7 +21,7 @@
     "upload": 88
   },
   "upload": {
-    "uuid": "d148674f-c057-11f1-8dd8-8eff41fe051c",
+    "uuid": "9c8d2d33-c094-11f1-a869-eadf7b598ff6",
     "path": "files/leads-test/leads-upload.txt"
   }
 }
