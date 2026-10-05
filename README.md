@@ -46,7 +46,7 @@ ohne ausdrücklichen Auftrag.
 | `agent:version:list <table> <id>` | Gespeicherte Versionen eines Datensatzes (nur lesend) |
 | `agent:version:restore <table> <id> <version> [--publish] [--force] --operator=<label> [--dry-run]` | Version wiederherstellen (wie das Versionsmenü im Backend); nennt vorab `dropped_fields` (Spalten der Version, die es nicht mehr gibt), `reset_fields` (heutige Werte, die geleert würden: später ergänzte Spalten, eindeutige Felder mit inzwischen vergebenem Versionswert) und `skipped_fields` (nicht versioniert oder eindeutiges Feld schon leer); `reset_fields` nicht leer → Exit 4, `--force` stellt trotzdem her |
 | `agent:describe --types --operator=<label>` | Inhaltselement-, Modul- und Formularfeldtypen, die der Benutzer verwenden darf (nur lesend) |
-| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Paletten einer Tabelle bzw. Felder einer Palette mit JSON-Format, Pflicht, Optionen und Subpaletten (nur lesend); `writable: false` bei Feldern, die Contao nicht speichert (`readonly`, `disabled`, Passwort, Widgets ohne Übermittlung wie `dcaWizard`), mit `reason` `secret` (Name auf `token`) oder `unsupported_widget` (MultiColumnWizard, Widget ohne Klasse) bei Feldern, die Agenten nie schreiben |
+| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Paletten einer Tabelle bzw. Felder einer Palette mit JSON-Format, Pflicht, Optionen und Subpaletten (nur lesend); `writable: false` bei Feldern, die Contao nicht speichert (`readonly`, `disabled`, Passwort, Widgets ohne Übermittlung wie `dcaWizard`), mit `reason` `secret` (Name auf `token`) oder `unsupported_widget` (MultiColumnWizard, Widget ohne Klasse) bei Feldern, die Agenten nie schreiben; `properties` bei `og_properties` (erlaubte Properties je `og_type`) |
 | `agent:record:get <table> <id> [--palette --operator=<label>]` | Datensatz mit Fingerabdruck im Format, das create/update annehmen; `--palette` die bearbeitbaren Felder der aktiven Palette ohne Widgets, die nichts übermitteln (dcaWizard), dazu `not_in_payload`, `not_in_payload_empty` (leerer Text) und `not_in_payload_count` (gespeicherte Felder und Spalten außerhalb der Nutzlast, die eine Kopie nicht übernimmt; verborgene Felder nie), `do_not_copy` (`doNotCopy`- und `fallback`-Felder, die „Duplizieren“ zurücksetzt) und `locked_fields` (Felder der Palette, die Agenten nicht schreiben können; nicht in der Nutzlast) (nur lesend) |
 | `agent:record:list <table> [--where=feld=wert]… [--fields=a,b] [--limit=100]` | Datensätze mit Gleichheitsfiltern (nur lesend) |
 | `agent:file:list <ordner> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Ordnerinhalt unter `files/` oder Suche in allen Unterordnern, mit UUID, Größe und Änderungszeit (nur lesend) |
@@ -142,6 +142,13 @@ Anträge (`dirApplication`) entscheidet nur das Backend. `record:delete tl_membe
 verlangt `--force` (sonst Exit 4 mit Dateien, Bytes und Abos), weil `agent:undo` diese Daten nicht zurückbringt. Unabhängig vom
 Bundle: Würde das Speichern eines Mitglieds Newsletter-Abos ändern (Contao tut das per SQL ohne Version), Exit 4 ohne `--force`.
 Jede Antwort zählt externe HTTP-Anfragen (`http_requests`); ein Probelauf sendet nie eine (sonst Exit 2 `dry_run_network`).
+
+**OpenGraph und Formulareinsendungen** (`numero2/contao-opengraph3` 4.3/5.0, `terminal42/contao-leads` 3.2/3.3, optional):
+`og_properties` liest und schreibt die Bridge als Liste `{property, value}`; `describe` nennt unter `properties` die erlaubten
+Properties je `og_type`, alles andere ist Exit 2, ein `og_type`-Wechsel ohne passende Zeilen Exit 4. Einsendungen (`tl_lead`,
+`tl_lead_data`, `tl_lead_export`) sind nur lesbar (Schreiben Exit 3); Werte von Passwortfeldern und Feldern auf `token` erscheinen
+als `[redacted]`. Hochgeladene Dateien einer Einsendung zählen als Verwendung; `leadEnabled`, `leadMain`, `leadPeriod` und
+`leadPurgeUploads` an `tl_form` ändern verlangt `--force` (sonst Exit 4), weil die Erweiterung danach Einsendungen löscht.
 
 Schreibbefehle brauchen in der Contao-Installation eine Zuordnung Operator → Backend-Benutzer (`config/config.yaml`):
 

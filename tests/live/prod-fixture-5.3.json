@@ -1,0 +1,27 @@
+{
+  "contao": "5.3",
+  "page": {
+    "regular": 127,
+    "root": 128,
+    "rootfallback": 129
+  },
+  "news": 40,
+  "event": 60,
+  "faq": 48,
+  "form": 18,
+  "form_page": 130,
+  "lead": 1,
+  "field": {
+    "name": 96,
+    "email": 97,
+    "password": 98,
+    "token": 99,
+    "channel": 100,
+    "message": 101,
+    "upload": 102
+  },
+  "upload": {
+    "uuid": "b5512c20-c057-11f1-8b73-4ad166a76bdc",
+    "path": "files/leads-test/leads-upload.txt"
+  }
+}

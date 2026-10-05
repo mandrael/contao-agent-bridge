@@ -418,6 +418,8 @@ class Describer
             'maxlength' => $eval['maxlength'] ?? null,
             'default' => (is_scalar($default) && '' !== $default) || (\is_array($default) && [] !== $default) ? $default : null,
             'options' => 'bool' === $json || $hidden ? null : $this->options($table, $field, $config, $dc),
+            // og_properties (numero2/contao-opengraph3): erlaubte property je og_type ('' = ohne og_type).
+            'properties' => OpenGraphProperties::applies($config) && null === $reason ? (object) OpenGraphProperties::catalog($table) : null,
             'subpalettes' => $this->subpalettes($table, $field),
             // Contao speichert readonly- und disabled-Felder nicht (Widget::submitInput); record:update meldet not_in_palette.
             'readonly' => ($eval['readonly'] ?? false) ? true : null,
@@ -538,6 +540,7 @@ class Describer
             'moduleWizard' === $input => 'list of {mod, col, enable}',
             'sectionWizard' === $input => 'list of {title, id, template, position}',
             'metaWizard' === $input => 'object per language {'.implode(', ', array_keys($eval['metaFields'] ?? [])).'}',
+            OpenGraphProperties::INPUT === $input => 'list of {property, value}; property from "properties" for the og_type saved with it, value a string (date properties also a timestamp)',
             \in_array($input, ['fileTree', 'pageTree', 'picker'], true) || isset($eval['fieldType']) => $multiple ? 'list of '.('fileTree' === $input ? 'UUIDs' : 'IDs') : ('fileTree' === $input ? 'UUID string' : 'ID'),
             'listWizard' === $input => 'list of strings',
             $multiple && 'text' !== $input => 'list of option values',

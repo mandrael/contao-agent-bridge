@@ -1214,6 +1214,62 @@ templates	-	get	5.3	it-norights	verweigert	Exit 3; tl_user.admin = 0 (agent-nori
 templates	-	get-pfad-aussen	5.3	it-admin	gesperrt	templates/../composer.json: Exit 2 invalid_input, kein Inhalt ausgegeben
 templates	-	get-pfad-files	5.3	it-admin	gesperrt	files/x.html5: Exit 2 invalid_input, kein Inhalt ausgegeben
 templates	-	get-endung	5.3	it-admin	gesperrt	templates/rsce_acli_simple_config.php: Exit 2 invalid_input, kein Inhalt ausgegeben
+tl_page	og_properties (regular)	lesen	5.3	it-admin	ok	3 Zeilen als {property, value} (opengraph3 4.3.10)
+tl_page	og_properties (regular)	rundlauf	5.3	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_page	og_properties (regular)	falsche-form	5.3	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_page	og_properties (regular)	teil-update	5.3	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_page	og_properties (root)	lesen	5.3	it-admin	ok	3 Zeilen als {property, value} (opengraph3 4.3.10)
+tl_page	og_properties (root)	rundlauf	5.3	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_page	og_properties (root)	falsche-form	5.3	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_page	og_properties (root)	teil-update	5.3	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_page	og_properties (rootfallback)	lesen	5.3	it-admin	ok	3 Zeilen als {property, value} (opengraph3 4.3.10)
+tl_page	og_properties (rootfallback)	rundlauf	5.3	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_page	og_properties (rootfallback)	falsche-form	5.3	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_page	og_properties (rootfallback)	teil-update	5.3	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_news	og_properties	lesen	5.3	it-admin	ok	3 Zeilen als {property, value} (opengraph3 4.3.10)
+tl_news	og_properties	rundlauf	5.3	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_news	og_properties	falsche-form	5.3	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_news	og_properties	teil-update	5.3	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_calendar_events	og_properties	lesen	5.3	it-admin	ok	3 Zeilen als {property, value} (opengraph3 4.3.10)
+tl_calendar_events	og_properties	rundlauf	5.3	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_calendar_events	og_properties	falsche-form	5.3	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_calendar_events	og_properties	teil-update	5.3	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_faq	og_properties	lesen	5.3	it-admin	ok	4 Zeilen als {property, value} (opengraph3 4.3.10)
+tl_faq	og_properties	rundlauf	5.3	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_faq	og_properties	falsche-form	5.3	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_faq	og_properties	teil-update	5.3	it-admin	grenze	opengraph3 4.3.10 mit Datums-Property im Blob: Widget ruft specialchars() (in Contao 5 entfernt), Exit 1, nichts gespeichert; Backend-Formular HTTP 500
+tl_page	og_properties (regular)	typwechsel	5.3	it-admin	ok	og_type website → article ohne og_properties: Exit 4 outside_og_type, Zeile unverändert
+tl_lead	-	lesen	5.3	it-admin	ok	main_id, form_id, member_id lesbar; post_data verborgen
+tl_lead_data	-	schwaerzung	5.3	it-admin	ok	Passwortfeld (Typ password) und apiToken: value und label [redacted]; übrige Felder lesbar, auch Freitext (Grenze)
+tl_lead_data	-	filter-value	5.3	it-admin	gesperrt	Filter auf value: Exit 3 (verriete geschwärzte Werte)
+tl_lead	-	create	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	update	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	update-dry-run	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	loeschen	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	sichtbarkeit	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	verschieben	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	version:restore	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	undo	5.3	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
+tl_lead_data	-	create	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	update	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	update-dry-run	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	loeschen	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	sichtbarkeit	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	verschieben	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	version:restore	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	undo	5.3	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
+tl_lead_export	-	create	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	update	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	update-dry-run	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	loeschen	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	sichtbarkeit	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	verschieben	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	version:restore	5.3	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	undo	5.3	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
+tl_lead_data	upload	file-usages	5.3	it-admin	ok	files/leads-test/leads-upload.txt: Verwendung tl_lead_data.value (UUID-Text)
+tl_lead_data	upload	file-delete	5.3	it-admin	ok	ohne --force Exit 4 conflict, Datei bleibt auf der Platte
+tl_form	leads	lead-einstellungen	5.3	it-admin	ok	leadPeriod ohne --force: Exit 4 lead_purge, Zeile unverändert (PurgeCron löscht sonst Einsendungen)
+tl_form	leads	loeschen	5.3	it-admin	grenze	Probelauf: Kaskade nur tl_form_field; Einsendungen bleiben ohne Formular stehen (Backend gleich, Messung P1)
 tl_content	accordion	lesen	5.7	it-admin	ok	128 Felder
 tl_content	accordion	get	5.7	it-admin	ok	
 tl_content	accordion	create	5.7	it-admin	ok	id 3173, Version 1
@@ -2430,3 +2486,59 @@ templates	-	get	5.7	it-norights	verweigert	Exit 3; tl_user.admin = 0 (agent-nori
 templates	-	get-pfad-aussen	5.7	it-admin	gesperrt	templates/../composer.json: Exit 2 invalid_input, kein Inhalt ausgegeben
 templates	-	get-pfad-files	5.7	it-admin	gesperrt	files/x.html5: Exit 2 invalid_input, kein Inhalt ausgegeben
 templates	-	get-endung	5.7	it-admin	gesperrt	templates/rsce_acli_simple_config.php: Exit 2 invalid_input, kein Inhalt ausgegeben
+tl_page	og_properties (regular)	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
+tl_page	og_properties (regular)	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_page	og_properties (regular)	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_page	og_properties (regular)	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_page	og_properties (root)	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
+tl_page	og_properties (root)	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_page	og_properties (root)	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_page	og_properties (root)	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_page	og_properties (rootfallback)	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
+tl_page	og_properties (rootfallback)	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_page	og_properties (rootfallback)	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_page	og_properties (rootfallback)	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_news	og_properties	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
+tl_news	og_properties	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_news	og_properties	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_news	og_properties	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_calendar_events	og_properties	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
+tl_calendar_events	og_properties	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_calendar_events	og_properties	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_calendar_events	og_properties	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_faq	og_properties	lesen	5.7	it-admin	ok	4 Zeilen als {property, value} (opengraph3 5.0.0)
+tl_faq	og_properties	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
+tl_faq	og_properties	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
+tl_faq	og_properties	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
+tl_page	og_properties (regular)	typwechsel	5.7	it-admin	ok	og_type website → article ohne og_properties: Exit 4 outside_og_type, Zeile unverändert
+tl_lead	-	lesen	5.7	it-admin	ok	main_id, form_id, member_id lesbar; post_data verborgen
+tl_lead_data	-	schwaerzung	5.7	it-admin	ok	Passwortfeld (Typ password) und apiToken: value und label [redacted]; übrige Felder lesbar, auch Freitext (Grenze)
+tl_lead_data	-	filter-value	5.7	it-admin	gesperrt	Filter auf value: Exit 3 (verriete geschwärzte Werte)
+tl_lead	-	create	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	update	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	version:restore	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
+tl_lead_data	-	create	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	update	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	version:restore	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_data	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
+tl_lead_export	-	create	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	update	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	version:restore	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
+tl_lead_export	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
+tl_lead_data	upload	file-usages	5.7	it-admin	ok	files/leads-test/leads-upload.txt: Verwendung tl_lead_data.value (UUID-Text)
+tl_lead_data	upload	file-delete	5.7	it-admin	ok	ohne --force Exit 4 conflict, Datei bleibt auf der Platte
+tl_form	leads	lead-einstellungen	5.7	it-admin	ok	leadPeriod ohne --force: Exit 4 lead_purge, Zeile unverändert (PurgeCron löscht sonst Einsendungen)
+tl_form	leads	loeschen	5.7	it-admin	grenze	Probelauf: Kaskade nur tl_form_field; Einsendungen bleiben ohne Formular stehen (Backend gleich, Messung P1)

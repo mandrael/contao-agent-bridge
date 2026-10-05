@@ -236,6 +236,28 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
   that would have to send a request ends with exit 2 `dry_run_network` (also when a callback catches the blocked request;
   `http_blocked` names the host): then run it without `--dry-run` if the task covers it.
 
+### OpenGraph (`og_properties`, only with `numero2/contao-opengraph3`)
+- `og_properties` on `tl_page`, `tl_news`, `tl_calendar_events`, `tl_faq` is a list of `{property, value}`, as `record:get` returns
+  it. Always write back the whole list; order and repetitions (e.g. two `og_article_author`) are kept.
+- `agent:describe` lists the allowed `property` per `og_type` under `properties` (key `''` = no type); `tl_news` only knows
+  `article`, `tl_calendar_events` only `website`. Unknown property, wrong shape or a value that is not text → exit 2, nothing saved.
+  Date properties also take a timestamp (Contao 5.7 returns them that way).
+- *Changing og_type:* send `og_properties` in the same payload (without the rows the new type does not offer). Otherwise exit 4
+  `outside_og_type`, because the backend drops those rows on its next save.
+- An empty list or `null` clears the field. Exit 1 mentioning "specialchars()" (Contao 5.3): a bug of the extension with date
+  properties; the record's backend form fails as well. With `og_properties` in the payload the bridge saves; tell a human.
+
+### Form submissions (`tl_lead`, `tl_lead_data`, only with `terminal42/contao-leads`)
+- Read only (personal data): every write command on `tl_lead`, `tl_lead_data`, `tl_lead_export` ends with exit 3. Export and
+  deletion of submissions only in the backend.
+- `record:list tl_lead_data --where=pid=<lead>` shows `value`/`label` per field; `main_id` is the form field. Values of password
+  fields and of fields ending in `token` appear as `[redacted]`; `value`/`label` cannot be used as filters (exit 3). Other free text is
+  plain: do not pass on anything the task does not require.
+- *Form settings:* `leadEnabled`, `leadMain`, `leadPeriod`, `leadPurgeUploads` on `tl_form` control the daily deletion of
+  submissions (and files). Changing them → exit 4 `lead_purge`; `--force` only on a human's explicit instruction.
+- Files uploaded with a submission count in `file:usages`; `file:delete` ends with exit 4 without `--force`. Deleting a form keeps
+  its submissions.
+
 ## Limits
 
 Blocked: `tl_user`, `tl_user_group` (read and write); not readable through the read commands: `tl_undo`, `tl_version`,

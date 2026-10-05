@@ -46,7 +46,7 @@ without explicit instruction.
 | `agent:version:list <table> <id>` | Stored versions of a record (read only) |
 | `agent:version:restore <table> <id> <version> [--publish] [--force] --operator=<label> [--dry-run]` | Restore a version (like the backend version menu); reports beforehand `dropped_fields` (columns of the version that no longer exist), `reset_fields` (current values that would be emptied: columns added later, unique fields whose version value is now taken) and `skipped_fields` (not versioned or unique field already empty); non-empty `reset_fields` → exit 4, `--force` restores anyway |
 | `agent:describe --types --operator=<label>` | Content element, module and form field types the user may use (read only) |
-| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only); `writable: false` for fields Contao does not save (`readonly`, `disabled`, password, widgets that submit nothing such as `dcaWizard`), with `reason` `secret` (name ending in `token`) or `unsupported_widget` (MultiColumnWizard, widget without class) for fields agents never write |
+| `agent:describe <table> [--type=<palette>] [--ptable=] --operator=<label>` | Palettes of a table or fields of a palette with JSON format, mandatory flag, options and subpalettes (read only); `writable: false` for fields Contao does not save (`readonly`, `disabled`, password, widgets that submit nothing such as `dcaWizard`), with `reason` `secret` (name ending in `token`) or `unsupported_widget` (MultiColumnWizard, widget without class) for fields agents never write; `properties` for `og_properties` (allowed properties per `og_type`) |
 | `agent:record:get <table> <id> [--palette --operator=<label>]` | Record with fingerprint in the format create/update accept; `--palette` the editable fields of the active palette without widgets that submit nothing (dcaWizard), plus `not_in_payload`, `not_in_payload_empty` (empty text) and `not_in_payload_count` (stored fields and columns outside the payload that a copy does not take over; never hidden fields), `do_not_copy` (`doNotCopy` and `fallback` fields that “Duplicate” resets) and `locked_fields` (palette fields agents cannot write; not in the payload) (read only) |
 | `agent:record:list <table> [--where=field=value]… [--fields=a,b] [--limit=100]` | Records with equality filters (read only) |
 | `agent:file:list <folder> [--deep] [--name=] [--ext=] [--type=file\|folder] [--limit=100] [--operator=<label>]` | Folder contents below `files/` or search through all subfolders, with UUID, size and modification time (read only) |
@@ -142,6 +142,13 @@ needs `--force` (exit 4 otherwise, with files, bytes and subscriptions), because
 Independent of the bundle: if saving a member would change newsletter subscriptions (Contao does that by SQL without a version),
 exit 4 without `--force`. Every response counts external HTTP requests (`http_requests`); a dry run never sends one (exit 2
 `dry_run_network` otherwise).
+
+**OpenGraph and form submissions** (`numero2/contao-opengraph3` 4.3/5.0, `terminal42/contao-leads` 3.2/3.3, optional): the bridge
+reads and writes `og_properties` as a list of `{property, value}`; `describe` lists the allowed properties per `og_type` under
+`properties`, anything else is exit 2, an `og_type` change without matching rows exit 4. Submissions (`tl_lead`, `tl_lead_data`,
+`tl_lead_export`) are read only (writing: exit 3); values of password fields and of fields ending in `token` appear as
+`[redacted]`. Files uploaded with a submission count as usages; changing `leadEnabled`, `leadMain`, `leadPeriod` or
+`leadPurgeUploads` on `tl_form` needs `--force` (exit 4 otherwise), because the extension deletes submissions afterwards.
 
 Write commands need a mapping operator → backend user in the Contao installation (`config/config.yaml`):
 
