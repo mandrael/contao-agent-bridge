@@ -2446,3 +2446,135 @@ if (null === $only || str_starts_with('templates', $only)) {
     fwrite(STDERR, "$version Templates lesen\n");
     templateMatrix();
 }
+
+/*
+ * P1 Prod-Lücken (docs/plan-prod-luecken.md): numero2/contao-opengraph3 (og_properties) und terminal42/contao-leads, nur im
+ * dritten Instanzpaar (acli-c53c/acli-c57c) mit tests/live/prod-testdaten.sh. Nachweise an der DB-Spalte (HEX) und mit
+ * CHECKSUM TABLE; was eine Zeile ändert, stellt sie selbst zurück.
+ */
+function prodMatrix(): void
+{
+    $admin = '--operator=it-admin';
+    $id = static fn (string $query): int => (int) (sql($query)[0][0] ?? 0);
+    $hex = static fn (string $table, int $record): string => (string) (sql("SELECT IFNULL(HEX(og_properties), 'NULL') FROM $table WHERE id = $record")[0][0] ?? '');
+    $records = [
+        ['tl_page', 'og_properties (regular)', $id("SELECT id FROM tl_page WHERE alias = 'og-test'")],
+        ['tl_page', 'og_properties (root)', $id("SELECT id FROM tl_page WHERE dns = 'og-root.test'")],
+        ['tl_page', 'og_properties (rootfallback)', $id("SELECT id FROM tl_page WHERE dns = 'og-fallback.test'")],
+        ['tl_news', 'og_properties', $id("SELECT id FROM tl_news WHERE alias = 'og-test-nachricht'")],
+        ['tl_calendar_events', 'og_properties', $id("SELECT id FROM tl_calendar_events WHERE alias = 'og-test-termin'")],
+        ['tl_faq', 'og_properties', $id("SELECT id FROM tl_faq WHERE alias = 'og-test-frage'")],
+    ];
+    $form = $id("SELECT id FROM tl_form WHERE alias = 'leads-test'");
+    $lead = $id("SELECT MAX(id) FROM tl_lead WHERE form_id = $form");
+
+    if (in_array(0, array_column($records, 2), true) || 0 === $lead) {
+        row('tl_lead', '-', 'testdaten', 'it-admin', 'fehler', 'Testdaten fehlen (tests/live/prod-testdaten.sh)');
+
+        return;
+    }
+
+    $og = preg_match('/^versions\s*:\s*\*?\s*v?(\S+)/m', run(['ddev', 'composer', 'show', 'numero2/contao-opengraph3'])[1], $m) ? $m[1] : '?';
+
+    foreach ($records as [$table, $type, $record]) {
+        $before = $hex($table, $record);
+        [$exit, $json] = console(['agent:record:get', $table, (string) $record]);
+        $read = $json['record']['og_properties'] ?? null;
+        $list = 0 === $exit && is_array($read) && [] !== $read && [] === array_filter($read, static fn ($row): bool => !is_array($row) || ['property', 'value'] !== array_keys($row));
+        row($table, $type, 'lesen', 'it-admin', $list ? 'ok' : 'fehler', $list ? count($read)." Zeilen als {property, value} (opengraph3 $og)" : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+        [$exit, $json] = console(['agent:record:update', $table, (string) $record, $admin], ['og_properties' => $read]);
+        $ok = 0 === $exit && [] === ($json['changed'] ?? null) && $hex($table, $record) === $before;
+        row($table, $type, 'rundlauf', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'get → update: Spalte byte-gleich (HEX), changed leer' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+        [$exit, $json] = console(['agent:record:update', $table, (string) $record, $admin], ['og_properties' => [['property' => 'og_acli_unbekannt', 'value' => 'x']]]);
+        $ok = 2 === $exit && 'invalid_input' === ($json['code'] ?? null) && $hex($table, $record) === $before;
+        row($table, $type, 'falsche-form', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'unbekannte Property: Exit 2 invalid_input, Spalte unverändert' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+        // 4.3.10: eine Datums-Property im Blob lässt das Widget beim Anzeigen specialchars() rufen (in Contao 5 entfernt).
+        [$title, $tstamp] = sql("SELECT og_title, tstamp FROM $table WHERE id = $record")[0] ?? ['', '0'];
+        [$exit, $json] = console(['agent:record:update', $table, (string) $record, $admin], ['og_title' => $title.' M']);
+        $broken = 1 === $exit && str_contains((string) ($json['error'] ?? ''), 'specialchars()') && $hex($table, $record) === $before;
+        $ok = 0 === $exit && ['og_title'] === ($json['changed'] ?? null) && $hex($table, $record) === $before;
+        sql(sprintf("UPDATE %s SET og_title = '%s', tstamp = %d WHERE id = %d", $table, addslashes($title), (int) $tstamp, $record));
+        row($table, $type, 'teil-update', 'it-admin', $ok ? 'ok' : ($broken ? 'grenze' : 'fehler'), $ok ? 'nur og_title: og_properties byte-gleich' : ($broken ? "opengraph3 $og mit Datums-Property im Blob: Widget ruft specialchars() (in Contao 5 entfernt), Exit 1, nichts gespeichert; Backend-Formular HTTP 500" : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE)));
+    }
+
+    // og_type-Wechsel, der gespeicherte Zeilen außerhalb des neuen Typs ließe: Konflikt.
+    [$table, $type, $record] = $records[0];
+    $state = static fn (): array => [$hex($table, $record), sql("SELECT og_type FROM $table WHERE id = $record")[0][0] ?? ''];
+    $before = $state();
+    [$exit, $json] = console(['agent:record:update', $table, (string) $record, $admin], ['og_type' => 'article']);
+    $ok = 4 === $exit && ['og_properties' => 'outside_og_type'] === ($json['fields'] ?? null) && $state() === $before;
+    row($table, $type, 'typwechsel', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'og_type website → article ohne og_properties: Exit 4 outside_og_type, Zeile unverändert' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    // Leads: Tabellen nur lesbar, Einsendungen geschwärzt, Uploads als Verwendung, Lead-Einstellungen nur mit --force.
+    $leadSum = static fn (): string => md5(serialize([sql('CHECKSUM TABLE tl_lead, tl_lead_data, tl_lead_export'), sql("SELECT TABLE_NAME, AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'tl\\_lead%'")]));
+
+    [$exit, $json] = console(['agent:record:get', 'tl_lead', (string) $lead]);
+    $ok = 0 === $exit && $form === ($json['record']['form_id'] ?? null) && !array_key_exists('post_data', $json['record'] ?? []);
+    row('tl_lead', '-', 'lesen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'main_id, form_id, member_id lesbar; post_data verborgen' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    [$exit, $json] = console(['agent:record:list', 'tl_lead_data', '--where=pid='.$lead, '--fields=main_id,value,label']);
+    $names = array_column(sql("SELECT id, name FROM tl_form_field WHERE pid = $form"), 1, 0);
+    $by = [];
+
+    foreach ($json['rows'] ?? [] as $entry) {
+        $by[$names[$entry['main_id']] ?? '?'] = $entry['value'];
+    }
+
+    $ok = 0 === $exit && ['[redacted]', '[redacted]', 'Erika Test'] === [$by['passwort'] ?? null, $by['apiToken'] ?? null, $by['name'] ?? null];
+    row('tl_lead_data', '-', 'schwaerzung', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Passwortfeld (Typ password) und apiToken: value und label [redacted]; übrige Felder lesbar, auch Freitext (Grenze)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    $sum = $leadSum();
+    [$exit, $json] = console(['agent:record:list', 'tl_lead_data', '--where=value=Erika Test']);
+    $ok = 3 === $exit && $leadSum() === $sum;
+    row('tl_lead_data', '-', 'filter-value', 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? 'Filter auf value: Exit 3 (verriete geschwärzte Werte)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    foreach (['tl_lead' => $lead, 'tl_lead_data' => $id("SELECT MIN(id) FROM tl_lead_data WHERE pid = $lead"), 'tl_lead_export' => 1] as $T => $record) {
+        foreach ([
+            'create' => [['agent:record:create', $T, ...('tl_lead' === $T ? [] : ['--into='.$lead])], ['value' => 'x']],
+            'update' => [['agent:record:update', $T, (string) $record], ['value' => 'x']],
+            'update-dry-run' => [['agent:record:update', $T, (string) $record, '--dry-run'], ['value' => 'x']],
+            'loeschen' => [['agent:record:delete', $T, (string) $record], null],
+            'sichtbarkeit' => [['agent:record:visibility', $T, (string) $record, '--hide'], null],
+            'verschieben' => [['agent:record:move', $T, (string) $record, '--into=1'], null],
+            'version:restore' => [['agent:version:restore', $T, (string) $record, '1'], null],
+        ] as $operation => [$args, $stdin]) {
+            $sum = $leadSum();
+            [$exit, $json] = console([...$args, $admin], $stdin);
+            $ok = 3 === $exit && str_contains((string) ($json['error'] ?? ''), 'read-only') && $leadSum() === $sum;
+            row($T, '-', $operation, 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? 'Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+        }
+
+        $undo = (int) (sql(sprintf("INSERT INTO tl_undo (pid, tstamp, fromTable, data) VALUES ((SELECT id FROM tl_user WHERE username = 'agent'), UNIX_TIMESTAMP(), '%s', '%s'); SELECT LAST_INSERT_ID()", $T, addslashes(serialize([$T => [['id' => 999999, 'pid' => $lead, 'tstamp' => 1]]]))))[0][0] ?? 0);
+        $sum = $leadSum();
+        [$exit, $json] = console(['agent:undo', (string) $undo, $admin]);
+        $ok = 3 === $exit && $leadSum() === $sum && '1' === (sql("SELECT COUNT(*) FROM tl_undo WHERE id = $undo")[0][0] ?? '');
+        sql("DELETE FROM tl_undo WHERE id = $undo");
+        row($T, '-', 'undo', 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? 'Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    }
+
+    $path = (string) (sql("SELECT label FROM tl_lead_data WHERE pid = $lead AND name = 'datei'")[0][0] ?? '');
+    [$exit, $json] = console(['agent:file:usages', $path, $admin]);
+    $ok = 0 === $exit && in_array('tl_lead_data', array_column($json['usages'] ?? [], 'table'), true);
+    row('tl_lead_data', 'upload', 'file-usages', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "$path: Verwendung tl_lead_data.value (UUID-Text)" : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    [$exit, $json] = console(['agent:file:delete', $path, $admin]);
+    $ok = 4 === $exit && ['tl_lead_data' => '1'] === ($json['fields'] ?? null) && onDisk($path);
+    row('tl_lead_data', 'upload', 'file-delete', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'ohne --force Exit 4 conflict, Datei bleibt auf der Platte' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    $settings = static fn (): array => sql("SELECT leadEnabled, leadMain, leadPeriod, leadPurgeUploads, tstamp FROM tl_form WHERE id = $form")[0] ?? [];
+    $before = $settings();
+    [$exit, $json] = console(['agent:record:update', 'tl_form', (string) $form, $admin], ['leadPeriod' => ['value' => '1', 'unit' => 'days']]);
+    $ok = 4 === $exit && ['leadPeriod' => 'lead_purge'] === ($json['fields'] ?? null) && $settings() === $before;
+    row('tl_form', 'leads', 'lead-einstellungen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'leadPeriod ohne --force: Exit 4 lead_purge, Zeile unverändert (PurgeCron löscht sonst Einsendungen)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    [$exit, $json] = console(['agent:record:delete', 'tl_form', (string) $form, '--dry-run', $admin]);
+    $ok = 0 === $exit && ['tl_form_field'] === array_keys((array) ($json['cascade'] ?? []));
+    row('tl_form', 'leads', 'loeschen', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Probelauf: Kaskade nur tl_form_field; Einsendungen bleiben ohne Formular stehen (Backend gleich, Messung P1)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+}
+
+if ([] !== sql("SHOW TABLES LIKE 'tl_lead'") && [] !== sql("SHOW COLUMNS FROM tl_page LIKE 'og_properties'") && (null === $only || str_starts_with('prod', $only))) {
+    fwrite(STDERR, "$version Prod-Lücken (opengraph3, Leads)\n");
+    prodMatrix();
+}

@@ -33,8 +33,15 @@ class RecordReader
     private const STRUCTURE_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 
     // Spalten ohne Eingabefeld, einzeln geprüft und freigegeben (lesbar, nie schreibbar): Antragsstatus von
-    // contao-member-directory (unconfirmed, pending), damit Agenten Antragsteller nicht für Mitglieder halten.
-    private const READABLE_WITHOUT_INPUT = ['tl_member' => ['dirApplication']];
+    // contao-member-directory (unconfirmed, pending), damit Agenten Antragsteller nicht für Mitglieder halten; terminal42/
+    // contao-leads: Bezug einer Einsendung auf Hauptformular, Formular, Mitglied und Hauptformularfeld (Struktur, kein Geheimnis).
+    private const READABLE_WITHOUT_INPUT = ['tl_member' => ['dirApplication'], 'tl_lead' => ['main_id', 'form_id', 'member_id'], 'tl_lead_data' => ['main_id']];
+
+    // Einsendungen von terminal42/contao-leads: je Formularfeld eine Zeile (name, value, label).
+    private const LEAD_DATA = 'tl_lead_data';
+
+    /** @var array<int, bool> secretLeadRows() je ID */
+    private array $leadSecrets = [];
 
     // Die uuid einer Anmeldung (inspiredminds/contao-event-registration) ist der Schlüssel der Bestätigungs- und
     // Storno-Links. Hat ein Formular zugleich reg_form und ein Feld vom Typ event_registration, schreibt die Erweiterung
@@ -44,7 +51,8 @@ class RecordReader
     // ponytail: feste Übersicht statt DCA-Labelkonfiguration; --fields wählt beliebige Spalten.
     private const LIST_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'type', 'title', 'name', 'headline', 'alias', 'invisible', 'published', 'tstamp'];
 
-    // MultiColumnWizard (menatwork/contao-multicolumnwizard-bundle) und Unterklassen; als Text, das Paket ist nicht installiert.
+    // MultiColumnWizard (menatwork/contao-multicolumnwizard-bundle) und Unterklassen; als Text, weil das Paket nicht überall
+    // installiert ist (mitgebracht von terminal42/contao-leads).
     private const MULTI_COLUMN_WIDGET = 'MenAtWork\\MultiColumnWizardBundle\\Contao\\Widgets\\MultiColumnWizard';
 
     public function __construct(
@@ -113,8 +121,14 @@ class RecordReader
             $params[] = $isUuid ? str_replace('-', '', strtolower($value)) : $value;
         }
 
-        // rsce_data dekodiert nur mit dem Typ der Zeile: intern mitlesen, nicht ausgeben.
+        // Einsendungen: value und label sind je Zeile geschwärzt (redactLeadData()); als Filter verrieten sie die Werte.
+        if (self::LEAD_DATA === $table && [] !== ($probed = array_values(array_intersect(array_keys($where), ['value', 'label'])))) {
+            throw new AgentException('denied', \sprintf('Columns of %s cannot be used as filters (values of secret form fields are redacted): %s', $table, implode(', ', $probed)), array_fill_keys($probed, 'hidden'));
+        }
+
+        // rsce_data dekodiert nur mit dem Typ der Zeile, Einsendungswerte nur mit der ID: intern mitlesen, nicht ausgeben.
         $extra = \in_array('rsce_data', $fields, true) && !\in_array('type', $fields, true) && \in_array('type', $columns, true) ? ['type'] : [];
+        $extra = [...$extra, ...(self::LEAD_DATA === $table && !\in_array('id', $fields, true) ? ['id'] : [])];
 
         $rows = $this->connection->fetchAllAssociative(
             'SELECT '.implode(', ', array_map($quote, [...$fields, ...$extra])).' FROM '.$quote($table)
@@ -122,6 +136,10 @@ class RecordReader
             .' ORDER BY '.implode(', ', array_map($quote, $order)).' LIMIT '.($limit + 1),
             $params,
         );
+
+        if (self::LEAD_DATA === $table) {
+            $this->secretLeadRows(array_map(static fn (array $row): int => (int) $row['id'], \array_slice($rows, 0, $limit)));
+        }
 
         return [
             'table' => $table,
@@ -192,6 +210,63 @@ class RecordReader
     }
 
     /**
+     * Einsendung (terminal42/contao-leads): value und label als [redacted], wenn die Zeile ein Geheimnis tragen kann
+     * (secretLeadRows()). Ohne ID fail-closed geschwärzt. Freitext in anderen Feldern bleibt lesbar (docs/grenzen.md).
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function redactLeadData(array $row): array
+    {
+        $shown = array_intersect_key($row, ['value' => true, 'label' => true]);
+
+        if ([] === $shown) {
+            return $row;
+        }
+
+        $secret = !isset($row['id']) || ($this->leadSecrets[(int) $row['id']] ?? $this->secretLeadRows([(int) $row['id']])[(int) $row['id']] ?? true);
+
+        return $secret ? array_map(static fn ($value) => null === $value ? null : '[redacted]', $shown) + $row : $row;
+    }
+
+    /**
+     * Zeilen von tl_lead_data, deren value/label geschwärzt werden (fail-closed): Name auf „token“; ein zugehöriges
+     * Formularfeld (field_id, main_id oder Name im Formular bzw. Hauptformular) vom Typ password oder mit Namen auf „token“;
+     * Einsendung oder Formular gibt es nicht mehr oder kein Formularfeld ist mehr zuzuordnen (Typ nicht mehr feststellbar);
+     * value oder label ist ein Passwort-Hash (password_get_info(), z. B. nach Umstellen des Felds auf text). Eine Abfrage für
+     * alle IDs; das Ergebnis bleibt für decodeRow() im Prozess gemerkt.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, bool> ID => geschwärzt (nicht vorhandene IDs fehlen)
+     */
+    public function secretLeadRows(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $match = '(f.id IN (d.field_id, d.main_id) OR (f.name = d.name AND f.pid IN (l.form_id, l.main_id)))';
+        $rows = $this->connection->fetchAllAssociative(
+            "SELECT d.id, d.value, d.label, (LOWER(d.name) LIKE '%token' OR l.id IS NULL
+                OR NOT EXISTS (SELECT 1 FROM tl_form fm WHERE fm.id = l.form_id)
+                OR NOT EXISTS (SELECT 1 FROM tl_form_field f WHERE $match)
+                OR EXISTS (SELECT 1 FROM tl_form_field f WHERE $match AND (f.type = 'password' OR LOWER(f.name) LIKE '%token'))) AS secret
+            FROM tl_lead_data d LEFT JOIN tl_lead l ON l.id = d.pid WHERE d.id IN (?)",
+            [array_values(array_unique($ids))],
+            [ArrayParameterType::INTEGER],
+        );
+        $hash = static fn (mixed $value): bool => \is_string($value) && null !== password_get_info($value)['algo'];
+
+        foreach ($rows as $row) {
+            $this->leadSecrets[(int) $row['id']] = (bool) $row['secret'] || $hash($row['value']) || $hash($row['label']);
+        }
+
+        return array_intersect_key($this->leadSecrets, array_flip($ids));
+    }
+
+    /**
      * Zugangsmerkmal nach Namen (Groß-/Kleinschreibung egal): nie lesbar, nie schreibbar, Werte nur als [redacted].
      */
     public static function isSecretName(string $field): bool
@@ -229,7 +304,8 @@ class RecordReader
 
         $class = $GLOBALS['BE_FFL'][$input] ?? null;
 
-        return self::isMultiColumn($config) || !\is_string($class) || '' === $class || !class_exists($class);
+        // og_properties (numero2/contao-opengraph3) nur mit einer gemessenen Widget-Klasse (OpenGraphProperties::post()).
+        return self::isMultiColumn($config) || !\is_string($class) || '' === $class || !class_exists($class) || (OpenGraphProperties::applies($config) && !OpenGraphProperties::supported($class));
     }
 
     /**
@@ -330,6 +406,10 @@ class RecordReader
     {
         $decoded = [];
 
+        if (self::LEAD_DATA === $table) {
+            $row = $this->redactLeadData($row);
+        }
+
         foreach ($this->expandVirtual($table, $row) as $field => $value) {
             if (!$this->isHidden($table, (string) $field)) {
                 $decoded[$field] = $this->decodeField($table, (string) $field, $value, $row);
@@ -372,6 +452,10 @@ class RecordReader
         // Einfache Checkbox: die Datenbank liefert 0/1 oder ''/'1', ein virtuelles Feld (5.7) true oder nichts.
         if ('checkbox' === $inputType && !$multiple && !isset($config['options']) && !isset($config['options_callback']) && !isset($config['foreignKey']) && (null === $value || \is_scalar($value))) {
             return \in_array($value, [1, '1', true], true);
+        }
+
+        if (OpenGraphProperties::applies($config)) {
+            return OpenGraphProperties::decode($value);
         }
 
         if (!\is_string($value)) {

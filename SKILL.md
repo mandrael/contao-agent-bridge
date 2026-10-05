@@ -270,6 +270,30 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
   `filter_event_tags` an Modulen, `maplibre_locations` an Karten, per `record:get`).
 - *Nachprüfen per `curl`:* Seiten mit Formular sind mit `mandrael/contao-form-csrf-fix` nie `fresh` (privat).
 
+### OpenGraph (`og_properties`, nur mit `numero2/contao-opengraph3`)
+- `og_properties` an `tl_page`, `tl_news`, `tl_calendar_events`, `tl_faq` ist eine Liste `{property, value}`, wie `record:get` sie
+  liefert. Zurückschreiben immer als ganze Liste; Reihenfolge und Wiederholungen (z. B. zwei `og_article_author`) bleiben.
+- Erlaubte `property` je `og_type` nennt `agent:describe` unter `properties` (Schlüssel `''` = ohne Typ); `tl_news` kennt nur
+  `article`, `tl_calendar_events` nur `website`. Unbekannte Property, falsche Form oder ein Wert, der kein Text ist → Exit 2,
+  nichts gespeichert. Datums-Properties nehmen auch einen Zeitstempel (Contao 5.7 liefert sie so).
+- *og_type wechseln:* `og_properties` in derselben Nutzlast mitschicken (ohne die Zeilen, die der neue Typ nicht kennt). Sonst
+  Exit 4 `outside_og_type`, weil das Backend diese Zeilen beim nächsten Speichern verwirft.
+- Leere Liste oder `null` leert das Feld. Exit 1 mit „specialchars()“ (Contao 5.3): Fehler der Erweiterung bei Datums-Properties;
+  das Backend-Formular des Datensatzes geht dann auch nicht. Mit `og_properties` in der Nutzlast speichert die Bridge; Menschen melden.
+
+### Formulareinsendungen (`tl_lead`, `tl_lead_data`, nur mit `terminal42/contao-leads`)
+- Nur lesen (Personendaten): jeder Schreibbefehl an `tl_lead`, `tl_lead_data`, `tl_lead_export` endet mit Exit 3. Export und
+  Löschen von Einsendungen nur im Backend. Fehlt das Formularfeld (gelöscht, Typ geändert), bleiben Werte vorsichtshalber
+  geschwärzt.
+- `record:list tl_lead_data --where=pid=<lead>` zeigt `value`/`label` je Feld; `main_id` ist das Formularfeld. Werte von
+  Passwortfeldern und Feldern auf `token` erscheinen als `[redacted]`; als Filter sind `value`/`label` gesperrt (Exit 3). Andere
+  Freitexte stehen im Klartext: nichts daraus weitergeben, was der Auftrag nicht verlangt.
+- *Formular-Einstellungen:* `leadEnabled`, `leadMain`, `leadPeriod`, `leadPurgeUploads` an `tl_form` steuern das tägliche Löschen von
+  Einsendungen (und Dateien). Ändern, ein Formular mit Frist anlegen oder kopieren und `agent:undo` eines solchen Formulars →
+  Exit 4 `lead_purge`; `--force` nur auf ausdrücklichen Auftrag eines Menschen.
+- Hochgeladene Dateien einer Einsendung zählen in `file:usages`; `file:delete` endet ohne `--force` mit Exit 4. Ein gelöschtes
+  Formular lässt seine Einsendungen stehen.
+
 ## Grenzen
 
 Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,

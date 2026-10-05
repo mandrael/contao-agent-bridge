@@ -25,7 +25,7 @@ class VersionRestoreCommand extends AbstractAgentCommand
             ->addArgument('id', InputArgument::OPTIONAL, 'Record ID')
             ->addArgument('version', InputArgument::OPTIONAL, 'Version number from version:list')
             ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'Restore even if columns added after the version would be reset to empty (reset_fields); tl_member: even with an open e-mail change link')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'Restore even if columns added after the version would be reset to empty (reset_fields); tl_member: even with an open e-mail change link; tl_form: restore other lead settings')
             ->addWriteOptions(ifMatch: false);
     }
 

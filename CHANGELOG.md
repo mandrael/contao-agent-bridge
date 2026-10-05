@@ -28,6 +28,26 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   speichernden Werte. Integrationstest `EigeneBundlesTest` (c53, c57, Gegenproben); Matrix `eigeneMatrix()` nachgezogen (Regex
   `gesperrt`, Seitencache maplibre `ok`, neue Zeile `rundlauf-leere-liste`). SKILL DE/EN, README DE/EN, `docs/grenzen.md`
   (auch Filemounts bei Dateifeldern mit Backend-Parität, autolink-Cache, Waisen, Wurzel, Inline-Marker, form-csrf-fix).
+- P1 Prod-Lücken (`docs/plan-prod-luecken.md`, „Nach der Planprüfung“; Messung `docs/recherche/prod-luecken-messung-2026-10-05.md`,
+  gemessen im dritten Instanzpaar mit opengraph3 4.3.10/Leads 3.2.1 unter 5.3 und opengraph3 5.0.0/Leads 3.3.0 unter 5.7).
+  `og_properties` (`numero2/contao-opengraph3`): Lesen als Liste `{property, value}`, Schreiben in die POST-Form des Widgets
+  (`src/Service/OpenGraphProperties.php`), strenge Vorprüfung gegen den Katalog des `og_type` (Exit 2), `og_type`-Wechsel, der
+  gespeicherte Zeilen außerhalb des neuen Typs ließe, Exit 4 `outside_og_type`; `describe` mit Format und `properties` je Typ; nur
+  die beiden gemessenen Widget-Klassen, jede andere `unsupported_widget`. Vorher speicherte ein Rundlauf unter 5.7 still `NULL`.
+  Leads (`terminal42/contao-leads`): `tl_lead`, `tl_lead_data`, `tl_lead_export` nur lesbar (`READ_ONLY_TABLES` jetzt mit Grund je
+  Tabelle), `value`/`label` von Passwortfeldern und Feldern auf `token` geschwärzt, als Filter Exit 3; `main_id`, `form_id`,
+  `member_id` lesbar; Upload-UUIDs in `tl_lead_data.value` zählen in `file:usages` und im Löschschutz; `tl_form.leadEnabled`,
+  `leadMain`, `leadPeriod`, `leadPurgeUploads` ändern (auch `version:restore`) nur mit `--force` (Exit 4 `lead_purge`).
+  Kommentar zum MultiColumnWizard korrigiert. Testdaten `tests/live/prod-testdaten.sh`, Integrationstest
+  `ProdLueckenTest` mit Gegenproben, Unit-Test `OpenGraphPropertiesTest`, Matrixzeilen `prodMatrix()` in `tests/live/coverage.php`.
+  SKILL DE/EN, README DE/EN, `docs/grenzen.md` (auch `group`-Widget, Leads-Grenzen, Fehler von opengraph3 4.3.10 mit
+  Datums-Properties unter Contao 5). `tests/live/settings-switch/aufbauen.sh` lässt auch `acli-c53c`/`acli-c57c` zu
+  (`TemplateSwitchTest` scheiterte dort sonst mit Exit 2). Nach Review (Codex, dsh, Grok): Schwärzung von Einsendungen
+  fail-closed auch nach gelöschtem oder umgestelltem Formularfeld, gelöschtem Formular und bei Passwort-Hashes (eine Abfrage je
+  Liste); `file:usages` nennt geschwärzte Einsendungszeilen nicht; `create` (auch Kopie) und `agent:undo` von Formularen mit
+  aktiver Lead-Frist nur mit `--force`; `{}` als `og_properties` Exit 2 (`readJson()` markiert leere Objekte); numerische
+  Entities im 5.0.0-Unterfeld `og_description` byte-gleich; Widget-Klasse mit führendem Backslash einheitlich erkannt;
+  `ProdLueckenTest` räumt `tl_version` auf und schlägt bei fehlenden Testdaten fehl statt zu überspringen.
 - Phasen 5 und 6a (`docs/plan-token-und-mcw.md`, „Nach der Planprüfung“). Felder, deren Name auf `token` endet (Groß-/Kleinschreibung
   egal, auch virtuelle Felder und Spalten ohne DCA): nie lesbar (`record:get/list`, als Filter Exit 3, `--palette`, Schreibantworten
   nur als Name, `file:usages` ohne Zeile und Anzahl, Löschschutz zählt weiter), nie schreibbar (Exit 3, `fields`: `secret`, bei

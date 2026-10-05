@@ -51,8 +51,21 @@ class RecordWriter
     // einen Komma-String (explode), ein Array wäre ein TypeError.
     private const LIST_AS_STRING_WIDGETS = ['fileTree', 'pageTree', 'picker', 'cfgTags'];
 
-    // Lesbar, aber für Agenten nie schreibbar (auch nicht über undo): Gateways tragen die Transport-Einstellungen jeder Mail.
-    public const READ_ONLY_TABLES = ['tl_nc_gateway'];
+    // Lesbar, aber für Agenten nie schreibbar (auch nicht über undo), mit Grund: Gateways tragen die Transport-Einstellungen
+    // jeder Mail; Einsendungen (terminal42/contao-leads) sind Personendaten, ihr Export bleibt im Backend (strenger als dort).
+    public const READ_ONLY_TABLES = [
+        'tl_nc_gateway' => 'transport settings of every mail',
+        'tl_lead' => 'form submissions are personal data',
+        'tl_lead_data' => 'form submissions are personal data',
+        'tl_lead_export' => 'exports of form submissions run in the backend',
+    ];
+
+    // terminal42/contao-leads: PurgeCron löscht täglich Einsendungen (und mit leadPurgeUploads deren Dateien) aller Formulare
+    // mit leadEnabled, leadMain=0 und leadPeriod; jede Änderung daran nur mit --force.
+    private const LEAD_PURGE_FIELDS = ['leadEnabled', 'leadMain', 'leadPeriod', 'leadPurgeUploads'];
+
+    /** @var list<string> Felder, die als leeres JSON-Objekt ({}) kamen (withoutEmptyObjects()) */
+    private array $emptyObjects = [];
 
     /** @var list<string> Tabellen mit wirksamer Änderung; MaplibreCache invalidiert erst nach dem Commit (inBackend()). */
     private array $written = [];
@@ -80,6 +93,7 @@ class RecordWriter
      */
     public function update(string $table, int $id, array $values, string $operator, bool $dryRun = false, string|null $ifMatch = null, bool $publish = false, bool $force = false): array
     {
+        $values = $this->withoutEmptyObjects($values);
         $before = $this->prepare($operator, $table, $id);
 
         if ([] === $values) {
@@ -127,6 +141,7 @@ class RecordWriter
      */
     public function create(string $table, array $values, array $position, string|null $ptable, string $operator, bool $dryRun = false, bool $publish = false, bool $force = false): array
     {
+        $values = $this->withoutEmptyObjects($values);
         $this->backend->assertOperator($operator);
         $this->reader->assertTable($table);
         $this->assertWritable($table);
@@ -146,6 +161,7 @@ class RecordWriter
             // Früh (DCA ist geladen); nach den onload_callbacks noch einmal, vor INSERT und oncreate_callback.
             $this->assertWritableFields($table, $values);
             $this->assertForceApplies($table, $force);
+            $this->assertLeadCreate($table, $values, $force);
             // Vor INSERT und oncreate_callback: Veröffentlichung nur mit --publish, keine Standorte an Anträgen.
             $this->members->assertWrite($table, null, $values, $publish, $parentId);
 
@@ -400,9 +416,90 @@ class RecordWriter
      */
     private function assertForceApplies(string $table, bool $force): void
     {
-        if ($force && MemberGuard::MEMBER !== $table && !$this->autolink->active($table) && [] === $this->virtualTargets($table)) {
-            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions, pending e-mail change, login name), to %s (regular expressions) and to tables with virtual fields (stored JSON keys without a field definition are dropped).', MemberGuard::MEMBER, AutolinkGuard::TABLE));
+        if ($force && MemberGuard::MEMBER !== $table && !$this->autolink->active($table) && [] === $this->virtualTargets($table) && [] === $this->leadPurgeFields($table)) {
+            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions, pending e-mail change, login name), to %s (regular expressions), to tables with virtual fields (stored JSON keys without a field definition are dropped) and to the lead settings of tl_form.', MemberGuard::MEMBER, AutolinkGuard::TABLE));
         }
+    }
+
+    /**
+     * @return list<string> Felder von tl_form, die den Lösch-Cron von terminal42/contao-leads steuern (ohne Leads: keine)
+     */
+    private function leadPurgeFields(string $table): array
+    {
+        return 'tl_form' === $table ? array_values(array_filter(self::LEAD_PURGE_FIELDS, static fn (string $field): bool => isset($GLOBALS['TL_DCA']['tl_form']['fields'][$field]))) : [];
+    }
+
+    /**
+     * Geänderte Lead-Einstellungen eines Formulars nur mit --force: der tägliche PurgeCron löscht danach Einsendungen (und
+     * mit leadPurgeUploads ihre Dateien) ohne Undo; auch das Abschalten ist eine Entscheidung über Personendaten.
+     *
+     * @param list<string> $changed
+     */
+    private function assertLeadSettings(string $table, int $id, array $changed, bool $force): void
+    {
+        $fields = array_values(array_intersect($changed, $this->leadPurgeFields($table)));
+
+        if ([] !== $fields && !$force) {
+            throw new AgentException('conflict', \sprintf('Changing %s of %s.id=%d decides which form submissions terminal42/contao-leads deletes (daily purge, with uploads if leadPurgeUploads is set; no undo). Pass --force only if a human explicitly accepts it.', implode(', ', $fields), $table, $id), array_fill_keys($fields, 'lead_purge'));
+        }
+    }
+
+    /**
+     * Anlegen (auch als Kopie aus record:get --palette) mit aktiver Löschfrist nur mit --force, vor INSERT: PurgeCron löscht
+     * Einsendungen aller Formulare mit leadEnabled, leadMain=0 und leadPeriod (PurgeCron.php:30).
+     *
+     * @param array<string, mixed> $values
+     */
+    private function assertLeadCreate(string $table, array $values, bool $force): void
+    {
+        if ([] === $this->leadPurgeFields($table) || $force || !self::leadPurgeActive($values)) {
+            return;
+        }
+
+        throw new AgentException('conflict', \sprintf('Creating a record of %s with leadEnabled and leadPeriod sets a retention period: terminal42/contao-leads deletes its form submissions daily (with uploads if leadPurgeUploads is set; no undo). Pass --force only if a human explicitly accepts it.', $table), ['leadPeriod' => 'lead_purge']);
+    }
+
+    /**
+     * Undo eines Formulars mit aktiver Löschfrist nur mit --force: seine Einsendungen sind beim Löschen stehen geblieben und
+     * fielen nach der Wiederherstellung sofort unter den nächsten PurgeCron.
+     *
+     * @param array<mixed> $data
+     */
+    private function assertLeadUndo(int $undoId, array $data, bool $force): void
+    {
+        $active = array_filter((array) ($data['tl_form'] ?? []), static fn ($row): bool => \is_array($row) && isset($row['leadEnabled']) && self::leadPurgeActive($row));
+
+        if ([] !== $active && !$force) {
+            throw new AgentException('conflict', \sprintf('Undo entry %d restores form(s) %s with a lead retention period: terminal42/contao-leads would then delete their remaining form submissions (and uploads if leadPurgeUploads is set) on its next daily run. Pass --force only if a human explicitly accepts it.', $undoId, implode(', ', array_map(static fn (array $row): string => (string) ($row['id'] ?? '?'), $active))), ['leadPeriod' => 'lead_purge']);
+        }
+    }
+
+    /**
+     * Wie PurgeCron: leadEnabled gesetzt, kein Hauptformular, Frist mit Wert (Array {value, unit} oder serialisiert).
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function leadPurgeActive(array $row): bool
+    {
+        $period = \is_string($row['leadPeriod'] ?? null) ? StringUtil::deserialize($row['leadPeriod']) : ($row['leadPeriod'] ?? null);
+
+        // Fail-closed: alles, was die Checkbox als gesetzt annähme (auch 1.0, 'on'), zählt als aktiv.
+        return !\in_array($row['leadEnabled'] ?? null, [null, false, 0, 0.0, '0', ''], true) && 0 === (int) ($row['leadMain'] ?? 0) && \is_array($period) && !empty($period['value']);
+    }
+
+    /**
+     * Leere JSON-Objekte ({}, von readJson() als stdClass markiert) wie bisher als [] weitergeben und merken: og_properties
+     * lehnt sie ab (eine Objektform ist keine Liste und leerte das Feld sonst still).
+     *
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, mixed>
+     */
+    private function withoutEmptyObjects(array $values): array
+    {
+        $this->emptyObjects = array_map('strval', array_keys(array_filter($values, static fn ($value): bool => $value instanceof \stdClass)));
+
+        return array_map(static fn ($value) => $value instanceof \stdClass ? [] : $value, $values);
     }
 
     /**
@@ -543,6 +640,7 @@ class RecordWriter
             $this->assertUndoModules($data);
             $this->members->assertUndo($data, $publish);
             $dropped = $this->assertNoUndoLoss($undoId, $data, $force);
+            $this->assertLeadUndo($undoId, $data, $force);
 
             // Regex-Begriffe (contao-autolink) wie beim Schreiben: kompilierbar und nur mit --force; vor dem Undo, der Eintrag bleibt.
             if (isset($data[AutolinkGuard::TABLE])) {
@@ -615,6 +713,7 @@ class RecordWriter
             }
 
             $plan = $this->restorePlan($table, $id, $version, $before);
+            $this->assertLeadSettings($table, $id, $this->versionChanges($table, $id, $version, $before), $force);
 
             if ([] !== $plan['reset_fields'] && !$force) {
                 throw new AgentException('conflict', \sprintf('Restoring version %d of %s.id=%d would reset the current values of %s to empty (columns added after the version, or unique values now taken by another record), and the restore does not save the current state as a version. Pass --force (here: accept the reset) only if a human explicitly accepts it; --dry-run --force shows the full report.', $version, $table, $id, implode(', ', $plan['reset_fields'])), array_fill_keys($plan['reset_fields'], 'reset') + array_fill_keys($plan['dropped_fields'], 'dropped'));
@@ -747,6 +846,22 @@ class RecordWriter
         return $plan;
     }
 
+    /**
+     * Lead-Einstellungen (tl_form), die die Version anders gespeichert hat als der aktuelle Stand; fehlende Spalten meldet
+     * restorePlan() als reset_fields.
+     *
+     * @param array<string, mixed> $before
+     *
+     * @return list<string>
+     */
+    private function versionChanges(string $table, int $id, int $version, array $before): array
+    {
+        $fields = $this->leadPurgeFields($table);
+        $data = [] === $fields ? null : StringUtil::deserialize($this->connection->fetchOne('SELECT data FROM tl_version WHERE fromTable = ? AND pid = ? AND version = ?', [$table, $id, $version]));
+
+        return \is_array($data) ? array_values(array_filter($fields, static fn (string $field): bool => \array_key_exists($field, $data) && (string) $data[$field] !== (string) ($before[$field] ?? ''))) : [];
+    }
+
     private static function sameValue(mixed $stored, mixed $empty): bool
     {
         if (null === $stored || null === $empty) {
@@ -854,7 +969,7 @@ class RecordWriter
         $type = $this->assertCustomElementWrite($values, $before, $forceSave);
         $orphans = $this->assertNoVirtualLoss($table, $id, $force);
         $lost = [] === $orphans ? [] : ['dropped_fields' => $orphans];
-        $plain = array_diff_key($values, ['rsce_data' => true]);
+        $plain = $this->openGraphPost($table, $id, array_diff_key($values, ['rsce_data' => true]), $before);
         $extra = $this->memberPost($table, $before, $values, $forceSave);
         $post = ['FORM_SUBMIT' => $table] + $this->toPost($table, $plain) + $extra;
         $plan = null;
@@ -927,6 +1042,10 @@ class RecordWriter
             // disable geht unverändert mit (memberPost()); Contao vergleicht '' mit 0 als Text und hielte es für geändert.
             $changed = array_values(array_diff(array_keys($dc->pendingValues), ['tstamp'], \array_key_exists('disable', $extra) ? ['disable'] : []));
 
+            if (!$forceSave) {
+                $this->assertLeadSettings($table, $id, $changed, $force);
+            }
+
             // Virtuelle Felder (5.7) zuerst aus der alten JSON-Spalte auflösen, dann die neuen Werte darüberlegen.
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $dc->pendingValues['rsce_data'] ?? $stored)];
             $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
@@ -947,6 +1066,12 @@ class RecordWriter
             // Vor dem Protokoll: ohne --force rollt der Konflikt alles zurück.
             $username = $this->memberEmail->usernameEffect($table, $id, $before, $submit, $after, $forceSave, $force);
             $changed = $this->changedFields($table, $before, $after);
+
+            // Nach dem Speichern, in der Transaktion: der Konflikt rollt das UPDATE zurück (Neuanlage ausgenommen).
+            if (!$forceSave) {
+                $this->assertLeadSettings($table, $id, $changed, $force);
+            }
+
             $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed, [] === $orphans ? '' : ' dropping stored keys '.implode(', ', $orphans).' (--force)');
             // Was RSCE nicht gespeichert hat, obwohl es einen Wert hatte (dependsOn, Altschlüssel ohne Konfiguration).
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $after['rsce_data'] ?? null)];
@@ -962,6 +1087,38 @@ class RecordWriter
     }
 
 
+
+    /**
+     * og_properties (numero2/contao-opengraph3): gelesene Liste {property, value} in die POST-Form des Widgets, geprüft gegen
+     * den og_type, mit dem gespeichert wird (gesendet oder gespeichert). Ein og_type-Wechsel ohne og_properties, der
+     * gespeicherte Zeilen außerhalb des neuen Typs ließe, ist ein Konflikt: das Backend verwirft sie beim nächsten Speichern.
+     *
+     * @param array<string, mixed> $values
+     * @param array<string, mixed> $before
+     *
+     * @return array<string, mixed>
+     */
+    private function openGraphPost(string $table, int $id, array $values, array $before): array
+    {
+        $fields = array_keys(array_filter($GLOBALS['TL_DCA'][$table]['fields'] ?? [], static fn ($config): bool => \is_array($config) && OpenGraphProperties::applies($config)));
+
+        if ([] === $fields) {
+            return $values;
+        }
+
+        $sent = $values['og_type'] ?? null;
+        $type = \array_key_exists('og_type', $values) ? (\is_scalar($sent) ? trim((string) self::browserValue((string) $sent)) : '') : (string) ($before['og_type'] ?? '');
+
+        foreach ($fields as $field) {
+            if (\array_key_exists($field, $values)) {
+                $values[$field] = OpenGraphProperties::post($table, (string) $field, \in_array($field, $this->emptyObjects, true) ? new \stdClass() : $values[$field], $type, self::browserValue(...));
+            } elseif (\array_key_exists('og_type', $values) && [] !== ($outside = OpenGraphProperties::outside($before[$field] ?? null, $type))) {
+                throw new AgentException('conflict', \sprintf('%s.id=%d stores %s rows that og_type "%s" does not offer (%s); the backend would drop them on its next save. Send %s in the same update (as record:get returns it, without or with changed rows).', $table, $id, $field, $type, implode(', ', $outside), $field), [$field => 'outside_og_type']);
+            }
+        }
+
+        return $values;
+    }
 
     /**
      * Felder, die kein Agent schreibt, vor jedem Speichern (auch im Probelauf): Namen auf „token“ (Zugangsmerkmale setzt
@@ -1371,7 +1528,7 @@ class RecordWriter
      */
     private function assertUndoAllowed(string $fromTable, array $data): void
     {
-        $blocked = array_intersect(array_keys($data), [...RecordReader::BLOCKED_TABLES, ...self::READ_ONLY_TABLES]);
+        $blocked = array_intersect(array_keys($data), [...RecordReader::BLOCKED_TABLES, ...array_keys(self::READ_ONLY_TABLES)]);
 
         if ([] !== $blocked) {
             throw new AgentException('denied', \sprintf('Records of table "%s" cannot be restored by agents.', implode('", "', $blocked)));
@@ -1417,8 +1574,8 @@ class RecordWriter
 
     private function assertWritable(string $table): void
     {
-        if (\in_array($table, self::READ_ONLY_TABLES, true)) {
-            throw new AgentException('denied', \sprintf('Table "%s" is read-only for agents (transport settings of every mail); change it in the backend.', $table));
+        if (isset(self::READ_ONLY_TABLES[$table])) {
+            throw new AgentException('denied', \sprintf('Table "%s" is read-only for agents (%s); change it in the backend.', $table, self::READ_ONLY_TABLES[$table]));
         }
     }
 
@@ -1567,7 +1724,8 @@ class RecordWriter
             // idempotent: aus &#34; würde &&#35;34;). Das Formular gibt den Wert so aus, dass der Browser genau diese
             // Entitäten auflöst und alle anderen (&amp; &copy; …) wörtlich zurückschickt; dasselbe hier. Felder mit
             // useRawRequestData liest Contao ungefiltert aus dem Request: dort nie auflösen (sonst würde &lt;script&gt; zu Markup).
-            if (!self::usesRawRequestData($table, $config)) {
+            // og_properties kodiert OpenGraphProperties::post() schon je Unterfeld.
+            if (!self::usesRawRequestData($table, $config) && !OpenGraphProperties::applies($config)) {
                 $value = self::browserValue($value);
             }
 

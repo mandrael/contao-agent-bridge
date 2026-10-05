@@ -26,8 +26,10 @@ class FileUsages
     // Treffer je Abfrage; mehr meldet die Antwort als truncated.
     private const LIMIT = 1000;
 
-    // Das Protokoll nennt Pfade ständig und wäre nur Rauschen.
-    private const NO_HINTS = ['tl_log'];
+    // Das Protokoll nennt Pfade ständig und wäre nur Rauschen; Einsendungen zählen schon als Verwendung (LEAD_UPLOADS).
+    private const NO_HINTS = ['tl_log', self::LEAD_UPLOADS];
+
+    private const LEAD_UPLOADS = 'tl_lead_data';
 
     public function __construct(
         private readonly Connection $connection,
@@ -67,10 +69,18 @@ class FileUsages
             return $visible[$table] ??= $this->access->canSeeTable($table);
         };
 
-        foreach ($this->collect($targets, $truncated, true) as $usage) {
+        $found = $this->collect($targets, $truncated, true);
+        // Einsendungen, deren value geschwärzt wird (Token, Passwort, nicht mehr zuzuordnen): wie verborgene Felder.
+        $secretLeads = $this->reader->secretLeadRows(array_values(array_map(static fn (array $usage): int => $usage['id'], array_filter($found, static fn (array $usage): bool => self::LEAD_UPLOADS === $usage['table']))));
+
+        foreach ($found as $usage) {
             // Verborgene Felder (Token, doNotShow …) nie nennen, auch nicht als Anzahl: Datensatz, Feld und Datei verrieten
             // den Wert. references() (Löschschutz, Cache) zählt sie weiter.
             if (isset($GLOBALS['TL_DCA'][$usage['table']]['fields'][$usage['field']]) && $this->reader->isHidden($usage['table'], $usage['field'])) {
+                continue;
+            }
+
+            if (self::LEAD_UPLOADS === $usage['table'] && ($secretLeads[$usage['id']] ?? true)) {
                 continue;
             }
 
@@ -160,6 +170,12 @@ class FileUsages
             if (isset($columns['rsce_data'])) {
                 $verify = $public ? static fn (string $value, string $needle): bool => str_contains((string) RecordReader::redactSecretJson($value), $needle) : null;
                 array_push($found, ...$this->locate($table, 'rsce_data', $uuids, false, $truncated, 50, null, $verify));
+            }
+
+            // terminal42/contao-leads: Uploads einer Einsendung als UUID-Text in value (mehrere serialisiert); PurgeCron löscht
+            // sie mit leadPurgeUploads selbst. Verwendung wie ein fileTree, auch für den Löschschutz.
+            if (self::LEAD_UPLOADS === $table && isset($columns['value'])) {
+                array_push($found, ...$this->locate($table, 'value', $uuids, false, $truncated, 50));
             }
 
             foreach ($found as [$id, $key, $field]) {
