@@ -1,186 +1,186 @@
 tabelle	typ	operation	version	rolle	status	nachweis
 tl_content	accordion	lesen	5.3	it-admin	ok	118 Felder
 tl_content	accordion	get	5.3	it-admin	ok	
-tl_content	accordion	create	5.3	it-admin	ok	id 17282, Version 1
+tl_content	accordion	create	5.3	it-admin	ok	id 18330, Version 1
 tl_content	accordion	rundlauf	5.3	it-admin	ok	9 Felder gleich
 tl_content	accordion	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	accordion	verschieben	5.3	it-admin	ok	sorting 367 vor 478
 tl_content	accordion	loeschen	5.3	it-admin	ok	
-tl_content	accordion	undo	5.3	it-admin	ok	Original-ID 17282
+tl_content	accordion	undo	5.3	it-admin	ok	Original-ID 18330
 tl_content	accordion	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=377.
 tl_content	alias	lesen	5.3	it-admin	ok	118 Felder
 tl_content	alias	get	5.3	it-admin	ok	
-tl_content	alias	create	5.3	it-admin	ok	id 17283, Version 1
+tl_content	alias	create	5.3	it-admin	ok	id 18331, Version 1
 tl_content	alias	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	alias	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	alias	verschieben	5.3	it-admin	ok	sorting 704 vor 768
 tl_content	alias	loeschen	5.3	it-admin	ok	
-tl_content	alias	undo	5.3	it-admin	ok	Original-ID 17283
+tl_content	alias	undo	5.3	it-admin	ok	Original-ID 18331
 tl_content	alias	get	5.3	it-editor	ok	
-tl_content	alias	create	5.3	it-editor	ok	id 17284, Version 1
+tl_content	alias	create	5.3	it-editor	ok	id 18332, Version 1
 tl_content	alias	rundlauf	5.3	it-editor	ok	4 Felder gleich
 tl_content	alias	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	alias	verschieben	5.3	it-editor	ok	sorting 704 vor 768
 tl_content	alias	loeschen	5.3	it-editor	ok	
-tl_content	alias	undo	5.3	it-editor	ok	Original-ID 17284
+tl_content	alias	undo	5.3	it-editor	ok	Original-ID 18332
 tl_content	article	lesen	5.3	it-admin	ok	118 Felder
 tl_content	article	get	5.3	it-admin	ok	
-tl_content	article	create	5.3	it-admin	ok	id 17285, Version 1
+tl_content	article	create	5.3	it-admin	ok	id 18333, Version 1
 tl_content	article	rundlauf	5.3	it-admin	ok	6 Felder gleich
 tl_content	article	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	article	verschieben	5.3	it-admin	ok	sorting 96 vor 128
 tl_content	article	loeschen	5.3	it-admin	ok	
-tl_content	article	undo	5.3	it-admin	ok	Original-ID 17285
+tl_content	article	undo	5.3	it-admin	ok	Original-ID 18333
 tl_content	article	get	5.3	it-editor	ok	
-tl_content	article	create	5.3	it-editor	ok	id 17286, Version 1
+tl_content	article	create	5.3	it-editor	ok	id 18334, Version 1
 tl_content	article	rundlauf	5.3	it-editor	ok	3 Felder gleich
 tl_content	article	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	article	verschieben	5.3	it-editor	ok	sorting 96 vor 128
 tl_content	article	loeschen	5.3	it-editor	ok	
-tl_content	article	undo	5.3	it-editor	ok	Original-ID 17286
+tl_content	article	undo	5.3	it-editor	ok	Original-ID 18334
 tl_content	code	lesen	5.3	it-admin	ok	118 Felder
 tl_content	code	get	5.3	it-admin	ok	
-tl_content	code	create	5.3	it-admin	ok	id 17287, Version 1
+tl_content	code	create	5.3	it-admin	ok	id 18335, Version 1
 tl_content	code	rundlauf	5.3	it-admin	ok	10 Felder gleich
 tl_content	code	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	code	verschieben	5.3	it-admin	ok	sorting 960 vor 1024
 tl_content	code	loeschen	5.3	it-admin	ok	
-tl_content	code	undo	5.3	it-admin	ok	Original-ID 17287
+tl_content	code	undo	5.3	it-admin	ok	Original-ID 18335
 tl_content	code	get	5.3	it-editor	ok	
-tl_content	code	create	5.3	it-editor	ok	id 17288, Version 1
+tl_content	code	create	5.3	it-editor	ok	id 18336, Version 1
 tl_content	code	rundlauf	5.3	it-editor	ok	6 Felder gleich
 tl_content	code	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	code	verschieben	5.3	it-editor	ok	sorting 960 vor 1024
 tl_content	code	loeschen	5.3	it-editor	ok	
-tl_content	code	undo	5.3	it-editor	ok	Original-ID 17288
+tl_content	code	undo	5.3	it-editor	ok	Original-ID 18336
 tl_content	comments	lesen	5.3	it-admin	ok	118 Felder
 tl_content	comments	get	5.3	it-admin	ok	
-tl_content	comments	create	5.3	it-admin	ok	id 17289, Version 1
+tl_content	comments	create	5.3	it-admin	ok	id 18337, Version 1
 tl_content	comments	rundlauf	5.3	it-admin	ok	15 Felder gleich
 tl_content	comments	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	comments	verschieben	5.3	it-admin	ok	sorting 672 vor 704
 tl_content	comments	loeschen	5.3	it-admin	ok	
-tl_content	comments	undo	5.3	it-admin	ok	Original-ID 17289
+tl_content	comments	undo	5.3	it-admin	ok	Original-ID 18337
 tl_content	comments	get	5.3	it-editor	ok	
-tl_content	comments	create	5.3	it-editor	ok	id 17290, Version 1
+tl_content	comments	create	5.3	it-editor	ok	id 18338, Version 1
 tl_content	comments	rundlauf	5.3	it-editor	ok	11 Felder gleich
 tl_content	comments	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	comments	verschieben	5.3	it-editor	ok	sorting 672 vor 704
 tl_content	comments	loeschen	5.3	it-editor	ok	
-tl_content	comments	undo	5.3	it-editor	ok	Original-ID 17290
+tl_content	comments	undo	5.3	it-editor	ok	Original-ID 18338
 tl_content	description_list	lesen	5.3	it-admin	ok	118 Felder
 tl_content	description_list	get	5.3	it-admin	ok	
-tl_content	description_list	create	5.3	it-admin	ok	id 17291, Version 1
+tl_content	description_list	create	5.3	it-admin	ok	id 18339, Version 1
 tl_content	description_list	rundlauf	5.3	it-admin	ok	9 Felder gleich
 tl_content	description_list	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	description_list	verschieben	5.3	it-admin	ok	sorting 756 vor 760
 tl_content	description_list	loeschen	5.3	it-admin	ok	
-tl_content	description_list	undo	5.3	it-admin	ok	Original-ID 17291
+tl_content	description_list	undo	5.3	it-admin	ok	Original-ID 18339
 tl_content	description_list	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=384.
 tl_content	download	lesen	5.3	it-admin	ok	118 Felder
 tl_content	download	get	5.3	it-admin	ok	
-tl_content	download	create	5.3	it-admin	ok	id 17292, Version 1
+tl_content	download	create	5.3	it-admin	ok	id 18340, Version 1
 tl_content	download	rundlauf	5.3	it-admin	ok	12 Felder gleich
 tl_content	download	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	download	verschieben	5.3	it-admin	ok	sorting 288 vor 320
 tl_content	download	loeschen	5.3	it-admin	ok	
-tl_content	download	undo	5.3	it-admin	ok	Original-ID 17292
+tl_content	download	undo	5.3	it-admin	ok	Original-ID 18340
 tl_content	download	get	5.3	it-editor	ok	
-tl_content	download	create	5.3	it-editor	ok	id 17293, Version 1
+tl_content	download	create	5.3	it-editor	ok	id 18341, Version 1
 tl_content	download	rundlauf	5.3	it-editor	ok	5 Felder gleich
 tl_content	download	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	download	verschieben	5.3	it-editor	ok	sorting 288 vor 320
 tl_content	download	loeschen	5.3	it-editor	ok	
-tl_content	download	undo	5.3	it-editor	ok	Original-ID 17293
+tl_content	download	undo	5.3	it-editor	ok	Original-ID 18341
 tl_content	downloads	lesen	5.3	it-admin	ok	118 Felder
 tl_content	downloads	get	5.3	it-admin	ok	
-tl_content	downloads	create	5.3	it-admin	ok	id 17294, Version 1
+tl_content	downloads	create	5.3	it-admin	ok	id 18342, Version 1
 tl_content	downloads	rundlauf	5.3	it-admin	ok	14 Felder gleich
 tl_content	downloads	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	downloads	verschieben	5.3	it-admin	ok	sorting 336 vor 352
 tl_content	downloads	loeschen	5.3	it-admin	ok	
-tl_content	downloads	undo	5.3	it-admin	ok	Original-ID 17294
+tl_content	downloads	undo	5.3	it-admin	ok	Original-ID 18342
 tl_content	downloads	get	5.3	it-editor	ok	
-tl_content	downloads	create	5.3	it-editor	ok	id 17295, Version 1
+tl_content	downloads	create	5.3	it-editor	ok	id 18343, Version 1
 tl_content	downloads	rundlauf	5.3	it-editor	ok	7 Felder gleich
 tl_content	downloads	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	downloads	verschieben	5.3	it-editor	ok	sorting 336 vor 352
 tl_content	downloads	loeschen	5.3	it-editor	ok	
-tl_content	downloads	undo	5.3	it-editor	ok	Original-ID 17295
+tl_content	downloads	undo	5.3	it-editor	ok	Original-ID 18343
 tl_content	element_group	lesen	5.3	it-admin	ok	118 Felder
 tl_content	element_group	get	5.3	it-admin	ok	
-tl_content	element_group	create	5.3	it-admin	ok	id 17296, Version 1
+tl_content	element_group	create	5.3	it-admin	ok	id 18344, Version 1
 tl_content	element_group	rundlauf	5.3	it-admin	ok	8 Felder gleich
 tl_content	element_group	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	element_group	verschieben	5.3	it-admin	ok	sorting 784 vor 1152
 tl_content	element_group	loeschen	5.3	it-admin	ok	
-tl_content	element_group	undo	5.3	it-admin	ok	Original-ID 17296
+tl_content	element_group	undo	5.3	it-admin	ok	Original-ID 18344
 tl_content	element_group	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=344.
 tl_content	form	lesen	5.3	it-admin	ok	118 Felder
 tl_content	form	get	5.3	it-admin	ok	
-tl_content	form	create	5.3	it-admin	ok	id 17297, Version 1
+tl_content	form	create	5.3	it-admin	ok	id 18345, Version 1
 tl_content	form	rundlauf	5.3	it-admin	ok	8 Felder gleich
 tl_content	form	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	form	verschieben	5.3	it-admin	ok	sorting 7 vor 8
 tl_content	form	loeschen	5.3	it-admin	ok	
-tl_content	form	undo	5.3	it-admin	ok	Original-ID 17297
+tl_content	form	undo	5.3	it-admin	ok	Original-ID 18345
 tl_content	form	get	5.3	it-editor	ok	
 tl_content	form	create	5.3	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: invisible, start, stop; validation: The record was not saved. {"form":"Invalid option value!"}
 tl_content	gallery	lesen	5.3	it-admin	ok	118 Felder
 tl_content	gallery	get	5.3	it-admin	ok	
-tl_content	gallery	create	5.3	it-admin	ok	id 17299, Version 1
+tl_content	gallery	create	5.3	it-admin	ok	id 18347, Version 1
 tl_content	gallery	rundlauf	5.3	it-admin	ok	17 Felder gleich
 tl_content	gallery	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	gallery	verschieben	5.3	it-admin	ok	sorting 288 vor 320
 tl_content	gallery	loeschen	5.3	it-admin	ok	
-tl_content	gallery	undo	5.3	it-admin	ok	Original-ID 17299
+tl_content	gallery	undo	5.3	it-admin	ok	Original-ID 18347
 tl_content	gallery	get	5.3	it-editor	ok	
 tl_content	gallery	create	5.3	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: metaIgnore, customTpl, invisible, start, stop; validation: The record was not saved. {"size":"Invalid option value!"}
 tl_content	headline	lesen	5.3	it-admin	ok	118 Felder
 tl_content	headline	get	5.3	it-admin	ok	
-tl_content	headline	create	5.3	it-admin	ok	id 17301, Version 1
+tl_content	headline	create	5.3	it-admin	ok	id 18349, Version 1
 tl_content	headline	rundlauf	5.3	it-admin	ok	8 Felder gleich
 tl_content	headline	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	headline	verschieben	5.3	it-admin	ok	sorting 32 vor 64
 tl_content	headline	loeschen	5.3	it-admin	ok	
-tl_content	headline	undo	5.3	it-admin	ok	Original-ID 17301
+tl_content	headline	undo	5.3	it-admin	ok	Original-ID 18349
 tl_content	headline	get	5.3	it-editor	ok	
-tl_content	headline	create	5.3	it-editor	ok	id 17302, Version 1
+tl_content	headline	create	5.3	it-editor	ok	id 18350, Version 1
 tl_content	headline	rundlauf	5.3	it-editor	ok	4 Felder gleich
 tl_content	headline	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	headline	verschieben	5.3	it-editor	ok	sorting 32 vor 64
 tl_content	headline	loeschen	5.3	it-editor	ok	
-tl_content	headline	undo	5.3	it-editor	ok	Original-ID 17302
+tl_content	headline	undo	5.3	it-editor	ok	Original-ID 18350
 tl_content	html	lesen	5.3	it-admin	ok	118 Felder
 tl_content	html	get	5.3	it-admin	ok	
-tl_content	html	create	5.3	it-admin	ok	id 17303, Version 1
+tl_content	html	create	5.3	it-admin	ok	id 18351, Version 1
 tl_content	html	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	html	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	html	verschieben	5.3	it-admin	ok	sorting 544 vor 576
 tl_content	html	loeschen	5.3	it-admin	ok	
-tl_content	html	undo	5.3	it-admin	ok	Original-ID 17303
+tl_content	html	undo	5.3	it-admin	ok	Original-ID 18351
 tl_content	html	get	5.3	it-editor	ok	
-tl_content	html	create	5.3	it-editor	ok	id 17304, Version 1
+tl_content	html	create	5.3	it-editor	ok	id 18352, Version 1
 tl_content	html	rundlauf	5.3	it-editor	ok	3 Felder gleich
 tl_content	html	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	html	verschieben	5.3	it-editor	ok	sorting 544 vor 576
 tl_content	html	loeschen	5.3	it-editor	ok	
-tl_content	html	undo	5.3	it-editor	ok	Original-ID 17304
+tl_content	html	undo	5.3	it-editor	ok	Original-ID 18352
 tl_content	hyperlink	lesen	5.3	it-admin	ok	118 Felder
 tl_content	hyperlink	get	5.3	it-admin	ok	
-tl_content	hyperlink	create	5.3	it-admin	ok	id 17305, Version 1
+tl_content	hyperlink	create	5.3	it-admin	ok	id 18353, Version 1
 tl_content	hyperlink	rundlauf	5.3	it-admin	ok	15 Felder gleich
 tl_content	hyperlink	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	hyperlink	verschieben	5.3	it-admin	ok	sorting 416 vor 448
 tl_content	hyperlink	loeschen	5.3	it-admin	ok	
-tl_content	hyperlink	undo	5.3	it-admin	ok	Original-ID 17305
+tl_content	hyperlink	undo	5.3	it-admin	ok	Original-ID 18353
 tl_content	hyperlink	get	5.3	it-editor	ok	
-tl_content	hyperlink	create	5.3	it-editor	ok	id 17306, Version 1
+tl_content	hyperlink	create	5.3	it-editor	ok	id 18354, Version 1
 tl_content	hyperlink	rundlauf	5.3	it-editor	ok	10 Felder gleich
 tl_content	hyperlink	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	hyperlink	verschieben	5.3	it-editor	ok	sorting 416 vor 448
 tl_content	hyperlink	loeschen	5.3	it-editor	ok	
-tl_content	hyperlink	undo	5.3	it-editor	ok	Original-ID 17306
+tl_content	hyperlink	undo	5.3	it-editor	ok	Original-ID 18354
 tl_content	image	lesen	5.3	it-admin	ok	118 Felder
 tl_content	image	get	5.3	it-admin	ok	
 tl_content	image	create	5.3	it-admin	grenze	Beispiel ungültig, Contao lehnt schon das Original ab (Pflichtfeld leer): singleSRC, size
@@ -188,142 +188,142 @@ tl_content	image	get	5.3	it-editor	ok
 tl_content	image	create	5.3	it-editor	grenze	Beispiel ungültig, Contao lehnt schon das Original ab (Pflichtfeld leer): singleSRC, size
 tl_content	list	lesen	5.3	it-admin	ok	118 Felder
 tl_content	list	get	5.3	it-admin	ok	
-tl_content	list	create	5.3	it-admin	ok	id 17309, Version 1
+tl_content	list	create	5.3	it-admin	ok	id 18357, Version 1
 tl_content	list	rundlauf	5.3	it-admin	ok	10 Felder gleich
 tl_content	list	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	list	verschieben	5.3	it-admin	ok	sorting 672 vor 704
 tl_content	list	loeschen	5.3	it-admin	ok	
-tl_content	list	undo	5.3	it-admin	ok	Original-ID 17309
+tl_content	list	undo	5.3	it-admin	ok	Original-ID 18357
 tl_content	list	get	5.3	it-editor	ok	
-tl_content	list	create	5.3	it-editor	ok	id 17310, Version 1
+tl_content	list	create	5.3	it-editor	ok	id 18358, Version 1
 tl_content	list	rundlauf	5.3	it-editor	ok	6 Felder gleich
 tl_content	list	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	list	verschieben	5.3	it-editor	ok	sorting 672 vor 704
 tl_content	list	loeschen	5.3	it-editor	ok	
-tl_content	list	undo	5.3	it-editor	ok	Original-ID 17310
+tl_content	list	undo	5.3	it-editor	ok	Original-ID 18358
 tl_content	maplibre_map	lesen	5.3	it-admin	ok	118 Felder
 tl_content	maplibre_map	get	5.3	it-admin	ok	
-tl_content	maplibre_map	create	5.3	it-admin	ok	id 17311, Version 1
+tl_content	maplibre_map	create	5.3	it-admin	ok	id 18359, Version 1
 tl_content	maplibre_map	rundlauf	5.3	it-admin	ok	24 Felder gleich
 tl_content	maplibre_map	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	maplibre_map	verschieben	5.3	it-admin	ok	sorting 192 vor 256
 tl_content	maplibre_map	loeschen	5.3	it-admin	ok	
-tl_content	maplibre_map	undo	5.3	it-admin	ok	Original-ID 17311
+tl_content	maplibre_map	undo	5.3	it-admin	ok	Original-ID 18359
 tl_content	maplibre_map	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=17278.
 tl_content	markdown	lesen	5.3	it-admin	ok	118 Felder
 tl_content	markdown	get	5.3	it-admin	ok	
-tl_content	markdown	create	5.3	it-admin	ok	id 17312, Version 1
+tl_content	markdown	create	5.3	it-admin	ok	id 18360, Version 1
 tl_content	markdown	rundlauf	5.3	it-admin	ok	10 Felder gleich
 tl_content	markdown	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	markdown	verschieben	5.3	it-admin	ok	sorting 1056 vor 1088
 tl_content	markdown	loeschen	5.3	it-admin	ok	
-tl_content	markdown	undo	5.3	it-admin	ok	Original-ID 17312
+tl_content	markdown	undo	5.3	it-admin	ok	Original-ID 18360
 tl_content	markdown	get	5.3	it-editor	ok	
-tl_content	markdown	create	5.3	it-editor	ok	id 17313, Version 1
+tl_content	markdown	create	5.3	it-editor	ok	id 18361, Version 1
 tl_content	markdown	rundlauf	5.3	it-editor	ok	5 Felder gleich
 tl_content	markdown	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	markdown	verschieben	5.3	it-editor	ok	sorting 1056 vor 1088
 tl_content	markdown	loeschen	5.3	it-editor	ok	
-tl_content	markdown	undo	5.3	it-editor	ok	Original-ID 17313
+tl_content	markdown	undo	5.3	it-editor	ok	Original-ID 18361
 tl_content	module	lesen	5.3	it-admin	ok	118 Felder
 tl_content	module	get	5.3	it-admin	ok	
-tl_content	module	create	5.3	it-admin	ok	id 17314, Version 1
+tl_content	module	create	5.3	it-admin	ok	id 18362, Version 1
 tl_content	module	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	module	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	module	verschieben	5.3	it-admin	ok	sorting 224 vor 384
 tl_content	module	loeschen	5.3	it-admin	ok	
-tl_content	module	undo	5.3	it-admin	ok	Original-ID 17314
+tl_content	module	undo	5.3	it-admin	ok	Original-ID 18362
 tl_content	module	get	5.3	it-editor	ok	
-tl_content	module	create	5.3	it-editor	ok	id 17315, Version 1
+tl_content	module	create	5.3	it-editor	ok	id 18363, Version 1
 tl_content	module	rundlauf	5.3	it-editor	ok	4 Felder gleich
 tl_content	module	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	module	verschieben	5.3	it-editor	ok	sorting 224 vor 384
 tl_content	module	loeschen	5.3	it-editor	ok	
-tl_content	module	undo	5.3	it-editor	ok	Original-ID 17315
+tl_content	module	undo	5.3	it-editor	ok	Original-ID 18363
 tl_content	rsce_acli_depends	lesen	5.3	it-admin	ok	118 Felder
 tl_content	rsce_acli_depends	get	5.3	it-admin	ok	
-tl_content	rsce_acli_depends	create	5.3	it-admin	ok	id 17316, Version 1
+tl_content	rsce_acli_depends	create	5.3	it-admin	ok	id 18364, Version 1
 tl_content	rsce_acli_depends	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	rsce_acli_depends	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_depends	verschieben	5.3	it-admin	ok	sorting 4 vor 8
 tl_content	rsce_acli_depends	loeschen	5.3	it-admin	ok	
-tl_content	rsce_acli_depends	undo	5.3	it-admin	ok	Original-ID 17316
+tl_content	rsce_acli_depends	undo	5.3	it-admin	ok	Original-ID 18364
 tl_content	rsce_acli_depends	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=14099.
 tl_content	rsce_acli_list	lesen	5.3	it-admin	ok	118 Felder
 tl_content	rsce_acli_list	get	5.3	it-admin	ok	
-tl_content	rsce_acli_list	create	5.3	it-admin	ok	id 17317, Version 1
+tl_content	rsce_acli_list	create	5.3	it-admin	ok	id 18365, Version 1
 tl_content	rsce_acli_list	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	rsce_acli_list	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_list	verschieben	5.3	it-admin	ok	sorting 24 vor 32
 tl_content	rsce_acli_list	loeschen	5.3	it-admin	ok	
-tl_content	rsce_acli_list	undo	5.3	it-admin	ok	Original-ID 17317
+tl_content	rsce_acli_list	undo	5.3	it-admin	ok	Original-ID 18365
 tl_content	rsce_acli_list	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=14097.
 tl_content	rsce_acli_media	lesen	5.3	it-admin	ok	118 Felder
 tl_content	rsce_acli_media	get	5.3	it-admin	ok	
-tl_content	rsce_acli_media	create	5.3	it-admin	ok	id 17318, Version 1
+tl_content	rsce_acli_media	create	5.3	it-admin	ok	id 18366, Version 1
 tl_content	rsce_acli_media	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	rsce_acli_media	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_media	verschieben	5.3	it-admin	ok	sorting 104 vor 128
 tl_content	rsce_acli_media	loeschen	5.3	it-admin	ok	
-tl_content	rsce_acli_media	undo	5.3	it-admin	ok	Original-ID 17318
+tl_content	rsce_acli_media	undo	5.3	it-admin	ok	Original-ID 18366
 tl_content	rsce_acli_media	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=14095.
 tl_content	rsce_acli_nested	lesen	5.3	it-admin	ok	118 Felder
 tl_content	rsce_acli_nested	get	5.3	it-admin	ok	
-tl_content	rsce_acli_nested	create	5.3	it-admin	ok	id 17319, Version 1
+tl_content	rsce_acli_nested	create	5.3	it-admin	ok	id 18367, Version 1
 tl_content	rsce_acli_nested	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	rsce_acli_nested	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_nested	verschieben	5.3	it-admin	ok	sorting 12 vor 16
 tl_content	rsce_acli_nested	loeschen	5.3	it-admin	ok	
-tl_content	rsce_acli_nested	undo	5.3	it-admin	ok	Original-ID 17319
+tl_content	rsce_acli_nested	undo	5.3	it-admin	ok	Original-ID 18367
 tl_content	rsce_acli_nested	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=14098.
 tl_content	rsce_acli_simple	lesen	5.3	it-admin	ok	118 Felder
 tl_content	rsce_acli_simple	get	5.3	it-admin	ok	
-tl_content	rsce_acli_simple	create	5.3	it-admin	ok	id 17320, Version 1
+tl_content	rsce_acli_simple	create	5.3	it-admin	ok	id 18368, Version 1
 tl_content	rsce_acli_simple	rundlauf	5.3	it-admin	ok	9 Felder gleich
 tl_content	rsce_acli_simple	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_simple	verschieben	5.3	it-admin	ok	sorting 56 vor 80
 tl_content	rsce_acli_simple	loeschen	5.3	it-admin	ok	
-tl_content	rsce_acli_simple	undo	5.3	it-admin	ok	Original-ID 17320
+tl_content	rsce_acli_simple	undo	5.3	it-admin	ok	Original-ID 18368
 tl_content	rsce_acli_simple	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=14096.
 tl_content	swiper	lesen	5.3	it-admin	ok	118 Felder
 tl_content	swiper	get	5.3	it-admin	ok	
-tl_content	swiper	create	5.3	it-admin	ok	id 17321, Version 1
+tl_content	swiper	create	5.3	it-admin	ok	id 18369, Version 1
 tl_content	swiper	rundlauf	5.3	it-admin	ok	12 Felder gleich
 tl_content	swiper	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	swiper	verschieben	5.3	it-admin	ok	sorting 32 vor 64
 tl_content	swiper	loeschen	5.3	it-admin	ok	
-tl_content	swiper	undo	5.3	it-admin	ok	Original-ID 17321
+tl_content	swiper	undo	5.3	it-admin	ok	Original-ID 18369
 tl_content	swiper	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=158.
 tl_content	table	lesen	5.3	it-admin	ok	118 Felder
 tl_content	table	get	5.3	it-admin	ok	
-tl_content	table	create	5.3	it-admin	ok	id 17322, Version 1
+tl_content	table	create	5.3	it-admin	ok	id 18370, Version 1
 tl_content	table	rundlauf	5.3	it-admin	ok	14 Felder gleich
 tl_content	table	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	table	verschieben	5.3	it-admin	ok	sorting 192 vor 256
 tl_content	table	loeschen	5.3	it-admin	ok	
-tl_content	table	undo	5.3	it-admin	ok	Original-ID 17322
+tl_content	table	undo	5.3	it-admin	ok	Original-ID 18370
 tl_content	table	get	5.3	it-editor	ok	
-tl_content	table	create	5.3	it-editor	ok	id 17323, Version 1
+tl_content	table	create	5.3	it-editor	ok	id 18371, Version 1
 tl_content	table	rundlauf	5.3	it-editor	ok	10 Felder gleich
 tl_content	table	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	table	verschieben	5.3	it-editor	ok	sorting 192 vor 256
 tl_content	table	loeschen	5.3	it-editor	ok	
-tl_content	table	undo	5.3	it-editor	ok	Original-ID 17323
+tl_content	table	undo	5.3	it-editor	ok	Original-ID 18371
 tl_content	teaser	lesen	5.3	it-admin	ok	118 Felder
 tl_content	teaser	get	5.3	it-admin	ok	
-tl_content	teaser	create	5.3	it-admin	ok	id 17324, Version 1
+tl_content	teaser	create	5.3	it-admin	ok	id 18372, Version 1
 tl_content	teaser	rundlauf	5.3	it-admin	ok	8 Felder gleich
 tl_content	teaser	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	teaser	verschieben	5.3	it-admin	ok	sorting 1396 vor 1400
 tl_content	teaser	loeschen	5.3	it-admin	ok	
-tl_content	teaser	undo	5.3	it-admin	ok	Original-ID 17324
+tl_content	teaser	undo	5.3	it-admin	ok	Original-ID 18372
 tl_content	teaser	get	5.3	it-editor	ok	
-tl_content	teaser	create	5.3	it-editor	ok	id 17325, Version 1
+tl_content	teaser	create	5.3	it-editor	ok	id 18373, Version 1
 tl_content	teaser	rundlauf	5.3	it-editor	ok	4 Felder gleich
 tl_content	teaser	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	teaser	verschieben	5.3	it-editor	ok	sorting 1396 vor 1400
 tl_content	teaser	loeschen	5.3	it-editor	ok	
-tl_content	teaser	undo	5.3	it-editor	ok	Original-ID 17325
+tl_content	teaser	undo	5.3	it-editor	ok	Original-ID 18373
 tl_content	text	lesen	5.3	it-admin	ok	118 Felder
 tl_content	text	get	5.3	it-admin	ok	
 tl_content	text	create	5.3	it-admin	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_content.id=174 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 174,177,179
@@ -331,98 +331,98 @@ tl_content	text	get	5.3	it-editor	ok
 tl_content	text	create	5.3	it-editor	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_content.id=174 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 174,177,179
 tl_content	toplink	lesen	5.3	it-admin	ok	118 Felder
 tl_content	toplink	get	5.3	it-admin	ok	
-tl_content	toplink	create	5.3	it-admin	ok	id 17328, Version 1
+tl_content	toplink	create	5.3	it-admin	ok	id 18376, Version 1
 tl_content	toplink	rundlauf	5.3	it-admin	ok	8 Felder gleich
 tl_content	toplink	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	toplink	verschieben	5.3	it-admin	ok	sorting 1088 vor 1152
 tl_content	toplink	loeschen	5.3	it-admin	ok	
-tl_content	toplink	undo	5.3	it-admin	ok	Original-ID 17328
+tl_content	toplink	undo	5.3	it-admin	ok	Original-ID 18376
 tl_content	toplink	get	5.3	it-editor	ok	
-tl_content	toplink	create	5.3	it-editor	ok	id 17329, Version 1
+tl_content	toplink	create	5.3	it-editor	ok	id 18377, Version 1
 tl_content	toplink	rundlauf	5.3	it-editor	ok	4 Felder gleich
 tl_content	toplink	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	toplink	verschieben	5.3	it-editor	ok	sorting 1088 vor 1152
 tl_content	toplink	loeschen	5.3	it-editor	ok	
-tl_content	toplink	undo	5.3	it-editor	ok	Original-ID 17329
+tl_content	toplink	undo	5.3	it-editor	ok	Original-ID 18377
 tl_content	youtube	lesen	5.3	it-admin	ok	118 Felder
 tl_content	youtube	get	5.3	it-admin	ok	
-tl_content	youtube	create	5.3	it-admin	ok	id 17330, Version 1
+tl_content	youtube	create	5.3	it-admin	ok	id 18378, Version 1
 tl_content	youtube	rundlauf	5.3	it-admin	ok	18 Felder gleich
 tl_content	youtube	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	youtube	verschieben	5.3	it-admin	ok	sorting 352 vor 384
 tl_content	youtube	loeschen	5.3	it-admin	ok	
-tl_content	youtube	undo	5.3	it-admin	ok	Original-ID 17330
+tl_content	youtube	undo	5.3	it-admin	ok	Original-ID 18378
 tl_content	youtube	get	5.3	it-editor	ok	
 tl_content	youtube	create	5.3	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: customTpl, youtube, playerSize, playerStart, playerStop, playerCaption, playerAspect, splashImage, youtubeOptions, invisible, start, stop; not_in_palette: Fields were not processed (not in the active palette or read-only): singleSRC, size {"
 tl_content	alias (tl_content)	lesen	5.3	it-admin	ok	118 Felder
 tl_content	alias (tl_content)	get	5.3	it-admin	ok	
-tl_content	alias (tl_content)	create	5.3	it-admin	ok	id 17332, Version 1
+tl_content	alias (tl_content)	create	5.3	it-admin	ok	id 18380, Version 1
 tl_content	alias (tl_content)	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	alias (tl_content)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	alias (tl_content)	verschieben	5.3	it-admin	ok	sorting 192 vor 256
 tl_content	alias (tl_content)	loeschen	5.3	it-admin	ok	
-tl_content	alias (tl_content)	undo	5.3	it-admin	ok	Original-ID 17332
+tl_content	alias (tl_content)	undo	5.3	it-admin	ok	Original-ID 18380
 tl_content	alias (tl_content)	get	5.3	it-editor	ok	
-tl_content	alias (tl_content)	create	5.3	it-editor	ok	id 17333, Version 1
+tl_content	alias (tl_content)	create	5.3	it-editor	ok	id 18381, Version 1
 tl_content	alias (tl_content)	rundlauf	5.3	it-editor	ok	4 Felder gleich
 tl_content	alias (tl_content)	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	alias (tl_content)	verschieben	5.3	it-editor	ok	sorting 192 vor 256
 tl_content	alias (tl_content)	loeschen	5.3	it-editor	ok	
-tl_content	alias (tl_content)	undo	5.3	it-editor	ok	Original-ID 17333
+tl_content	alias (tl_content)	undo	5.3	it-editor	ok	Original-ID 18381
 tl_content	element_group (tl_content)	lesen	5.3	it-admin	ok	118 Felder
 tl_content	element_group (tl_content)	get	5.3	it-admin	ok	
-tl_content	element_group (tl_content)	create	5.3	it-admin	ok	id 17334, Version 1
+tl_content	element_group (tl_content)	create	5.3	it-admin	ok	id 18382, Version 1
 tl_content	element_group (tl_content)	rundlauf	5.3	it-admin	ok	8 Felder gleich
 tl_content	element_group (tl_content)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	element_group (tl_content)	verschieben	5.3	it-admin	ok	sorting 192 vor 256
 tl_content	element_group (tl_content)	loeschen	5.3	it-admin	ok	
-tl_content	element_group (tl_content)	undo	5.3	it-admin	ok	Original-ID 17334
+tl_content	element_group (tl_content)	undo	5.3	it-admin	ok	Original-ID 18382
 tl_content	element_group (tl_content)	get	5.3	it-editor	verweigert	The backend user may not edit tl_content.id=351.
 tl_content	module (tl_content)	lesen	5.3	it-admin	ok	118 Felder
 tl_content	module (tl_content)	get	5.3	it-admin	ok	
-tl_content	module (tl_content)	create	5.3	it-admin	ok	id 17335, Version 1
+tl_content	module (tl_content)	create	5.3	it-admin	ok	id 18383, Version 1
 tl_content	module (tl_content)	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_content	module (tl_content)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	module (tl_content)	verschieben	5.3	it-admin	ok	sorting 320 vor 384
 tl_content	module (tl_content)	loeschen	5.3	it-admin	ok	
-tl_content	module (tl_content)	undo	5.3	it-admin	ok	Original-ID 17335
+tl_content	module (tl_content)	undo	5.3	it-admin	ok	Original-ID 18383
 tl_content	module (tl_content)	get	5.3	it-editor	ok	
-tl_content	module (tl_content)	create	5.3	it-editor	ok	id 17336, Version 1
+tl_content	module (tl_content)	create	5.3	it-editor	ok	id 18384, Version 1
 tl_content	module (tl_content)	rundlauf	5.3	it-editor	ok	4 Felder gleich
 tl_content	module (tl_content)	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	module (tl_content)	verschieben	5.3	it-editor	ok	sorting 320 vor 384
 tl_content	module (tl_content)	loeschen	5.3	it-editor	ok	
-tl_content	module (tl_content)	undo	5.3	it-editor	ok	Original-ID 17336
+tl_content	module (tl_content)	undo	5.3	it-editor	ok	Original-ID 18384
 tl_content	text (tl_content)	lesen	5.3	it-admin	ok	118 Felder
 tl_content	text (tl_content)	get	5.3	it-admin	ok	
-tl_content	text (tl_content)	create	5.3	it-admin	ok	id 17337, Version 1
+tl_content	text (tl_content)	create	5.3	it-admin	ok	id 18385, Version 1
 tl_content	text (tl_content)	rundlauf	5.3	it-admin	ok	10 Felder gleich
 tl_content	text (tl_content)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	text (tl_content)	verschieben	5.3	it-admin	ok	sorting 64 vor 128
 tl_content	text (tl_content)	loeschen	5.3	it-admin	ok	
-tl_content	text (tl_content)	undo	5.3	it-admin	ok	Original-ID 17337
+tl_content	text (tl_content)	undo	5.3	it-admin	ok	Original-ID 18385
 tl_content	text (tl_content)	get	5.3	it-editor	ok	
-tl_content	text (tl_content)	create	5.3	it-editor	ok	id 17338, Version 1
+tl_content	text (tl_content)	create	5.3	it-editor	ok	id 18386, Version 1
 tl_content	text (tl_content)	rundlauf	5.3	it-editor	ok	6 Felder gleich
 tl_content	text (tl_content)	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	text (tl_content)	verschieben	5.3	it-editor	ok	sorting 64 vor 128
 tl_content	text (tl_content)	loeschen	5.3	it-editor	ok	
-tl_content	text (tl_content)	undo	5.3	it-editor	ok	Original-ID 17338
+tl_content	text (tl_content)	undo	5.3	it-editor	ok	Original-ID 18386
 tl_content	text (tl_news)	lesen	5.3	it-admin	ok	118 Felder
 tl_content	text (tl_news)	get	5.3	it-admin	ok	
-tl_content	text (tl_news)	create	5.3	it-admin	ok	id 17339, Version 1
+tl_content	text (tl_news)	create	5.3	it-admin	ok	id 18387, Version 1
 tl_content	text (tl_news)	rundlauf	5.3	it-admin	ok	10 Felder gleich
 tl_content	text (tl_news)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_content	text (tl_news)	verschieben	5.3	it-admin	ok	sorting 64 vor 128
 tl_content	text (tl_news)	loeschen	5.3	it-admin	ok	
-tl_content	text (tl_news)	undo	5.3	it-admin	ok	Original-ID 17339
+tl_content	text (tl_news)	undo	5.3	it-admin	ok	Original-ID 18387
 tl_content	text (tl_news)	get	5.3	it-editor	ok	
-tl_content	text (tl_news)	create	5.3	it-editor	ok	id 17340, Version 1
+tl_content	text (tl_news)	create	5.3	it-editor	ok	id 18388, Version 1
 tl_content	text (tl_news)	rundlauf	5.3	it-editor	ok	6 Felder gleich
 tl_content	text (tl_news)	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	text (tl_news)	verschieben	5.3	it-editor	ok	sorting 64 vor 128
 tl_content	text (tl_news)	loeschen	5.3	it-editor	ok	
-tl_content	text (tl_news)	undo	5.3	it-editor	ok	Original-ID 17340
+tl_content	text (tl_news)	undo	5.3	it-editor	ok	Original-ID 18388
 tl_module	articlelist	lesen	5.3	it-admin	ok	142 Felder
 tl_module	articlelist	get	5.3	it-admin	ok	
 tl_module	articlelist	create	5.3	it-admin	ok	id 410, Version 1
@@ -706,76 +706,100 @@ tl_module	unsubscribe	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_module	unsubscribe	verschieben	5.3	it-admin	-	nicht manuell sortiert
 tl_module	unsubscribe	loeschen	5.3	it-admin	ok	
 tl_module	unsubscribe	undo	5.3	it-admin	ok	Original-ID 445
-tl_form_field	captcha	lesen	5.3	it-admin	ok	41 Felder
+tl_form_field	captcha	lesen	5.3	it-admin	ok	42 Felder
 tl_form_field	captcha	get	5.3	it-admin	ok	
-tl_form_field	captcha	create	5.3	it-admin	ok	id 96, Version 1
+tl_form_field	captcha	create	5.3	it-admin	ok	id 104, Version 1
 tl_form_field	captcha	rundlauf	5.3	it-admin	ok	7 Felder gleich
 tl_form_field	captcha	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_form_field	captcha	verschieben	5.3	it-admin	ok	sorting 752 vor 768
 tl_form_field	captcha	loeschen	5.3	it-admin	ok	
-tl_form_field	captcha	undo	5.3	it-admin	ok	Original-ID 96
-tl_form_field	explanation	lesen	5.3	it-admin	ok	41 Felder
+tl_form_field	captcha	undo	5.3	it-admin	ok	Original-ID 104
+tl_form_field	checkbox	lesen	5.3	it-admin	ok	42 Felder
+tl_form_field	checkbox	get	5.3	it-admin	ok	
+tl_form_field	checkbox	create	5.3	it-admin	ok	id 105, Version 1
+tl_form_field	checkbox	rundlauf	5.3	it-admin	ok	9 Felder gleich
+tl_form_field	checkbox	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	checkbox	verschieben	5.3	it-admin	ok	sorting 576 vor 640
+tl_form_field	checkbox	loeschen	5.3	it-admin	ok	
+tl_form_field	checkbox	undo	5.3	it-admin	ok	Original-ID 105
+tl_form_field	explanation	lesen	5.3	it-admin	ok	42 Felder
 tl_form_field	explanation	get	5.3	it-admin	ok	
-tl_form_field	explanation	create	5.3	it-admin	ok	id 97, Version 1
+tl_form_field	explanation	create	5.3	it-admin	ok	id 106, Version 1
 tl_form_field	explanation	rundlauf	5.3	it-admin	ok	5 Felder gleich
 tl_form_field	explanation	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_form_field	explanation	verschieben	5.3	it-admin	ok	sorting 720 vor 736
 tl_form_field	explanation	loeschen	5.3	it-admin	ok	
-tl_form_field	explanation	undo	5.3	it-admin	ok	Original-ID 97
-tl_form_field	select	lesen	5.3	it-admin	ok	41 Felder
+tl_form_field	explanation	undo	5.3	it-admin	ok	Original-ID 106
+tl_form_field	password	lesen	5.3	it-admin	ok	42 Felder
+tl_form_field	password	get	5.3	it-admin	ok	
+tl_form_field	password	create	5.3	it-admin	ok	id 107, Version 1
+tl_form_field	password	rundlauf	5.3	it-admin	ok	13 Felder gleich
+tl_form_field	password	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	password	verschieben	5.3	it-admin	ok	sorting 320 vor 384
+tl_form_field	password	loeschen	5.3	it-admin	ok	
+tl_form_field	password	undo	5.3	it-admin	ok	Original-ID 107
+tl_form_field	select	lesen	5.3	it-admin	ok	42 Felder
 tl_form_field	select	get	5.3	it-admin	ok	
-tl_form_field	select	create	5.3	it-admin	ok	id 98, Version 1
+tl_form_field	select	create	5.3	it-admin	ok	id 108, Version 1
 tl_form_field	select	rundlauf	5.3	it-admin	ok	10 Felder gleich
 tl_form_field	select	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_form_field	select	verschieben	5.3	it-admin	ok	sorting 64 vor 128
 tl_form_field	select	loeschen	5.3	it-admin	ok	
-tl_form_field	select	undo	5.3	it-admin	ok	Original-ID 98
-tl_form_field	submit	lesen	5.3	it-admin	ok	41 Felder
+tl_form_field	select	undo	5.3	it-admin	ok	Original-ID 108
+tl_form_field	submit	lesen	5.3	it-admin	ok	42 Felder
 tl_form_field	submit	get	5.3	it-admin	ok	
 tl_form_field	submit	create	5.3	it-admin	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_form_field.id=13 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 13
-tl_form_field	text	lesen	5.3	it-admin	ok	41 Felder
+tl_form_field	text	lesen	5.3	it-admin	ok	42 Felder
 tl_form_field	text	get	5.3	it-admin	ok	
-tl_form_field	text	create	5.3	it-admin	ok	id 100, Version 1
+tl_form_field	text	create	5.3	it-admin	ok	id 110, Version 1
 tl_form_field	text	rundlauf	5.3	it-admin	ok	13 Felder gleich
 tl_form_field	text	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_form_field	text	verschieben	5.3	it-admin	ok	sorting 64 vor 128
 tl_form_field	text	loeschen	5.3	it-admin	ok	
-tl_form_field	text	undo	5.3	it-admin	ok	Original-ID 100
-tl_form_field	textarea	lesen	5.3	it-admin	ok	41 Felder
+tl_form_field	text	undo	5.3	it-admin	ok	Original-ID 110
+tl_form_field	textarea	lesen	5.3	it-admin	ok	42 Felder
 tl_form_field	textarea	get	5.3	it-admin	ok	
-tl_form_field	textarea	create	5.3	it-admin	ok	id 101, Version 1
+tl_form_field	textarea	create	5.3	it-admin	ok	id 111, Version 1
 tl_form_field	textarea	rundlauf	5.3	it-admin	ok	14 Felder gleich
 tl_form_field	textarea	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
 tl_form_field	textarea	verschieben	5.3	it-admin	ok	sorting 576 vor 640
 tl_form_field	textarea	loeschen	5.3	it-admin	ok	
-tl_form_field	textarea	undo	5.3	it-admin	ok	Original-ID 101
+tl_form_field	textarea	undo	5.3	it-admin	ok	Original-ID 111
+tl_form_field	upload	lesen	5.3	it-admin	ok	42 Felder
+tl_form_field	upload	get	5.3	it-admin	ok	
+tl_form_field	upload	create	5.3	it-admin	ok	id 112, Version 1
+tl_form_field	upload	rundlauf	5.3	it-admin	ok	19 Felder gleich
+tl_form_field	upload	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	upload	verschieben	5.3	it-admin	ok	sorting 832 vor 896
+tl_form_field	upload	loeschen	5.3	it-admin	ok	
+tl_form_field	upload	undo	5.3	it-admin	ok	Original-ID 112
 tl_article	-	lesen	5.3	it-admin	ok	19 Felder
 tl_article	-	get	5.3	it-admin	ok	
-tl_article	-	create	5.3	it-admin	ok	id 156, Version 1
+tl_article	-	create	5.3	it-admin	ok	id 160, Version 1
 tl_article	-	rundlauf	5.3	it-admin	ok	14 Felder gleich
 tl_article	-	sichtbarkeit	5.3	it-admin	ok	geschaltet: published
 tl_article	-	verschieben	5.3	it-admin	ok	sorting 96 vor 128
 tl_article	-	loeschen	5.3	it-admin	ok	
-tl_article	-	undo	5.3	it-admin	ok	Original-ID 156
-tl_page	-	lesen	5.3	it-admin	ok	76 Felder
+tl_article	-	undo	5.3	it-admin	ok	Original-ID 160
+tl_page	-	lesen	5.3	it-admin	ok	86 Felder
 tl_page	-	get	5.3	it-admin	ok	
-tl_page	-	create	5.3	it-admin	ok	id 124, Version 1
-tl_page	-	rundlauf	5.3	it-admin	ok	25 Felder gleich
+tl_page	-	create	5.3	it-admin	ok	id 129, Version 1
+tl_page	-	rundlauf	5.3	it-admin	ok	35 Felder gleich
 tl_page	-	auto-artikel	5.3	it-admin	ok	1 Artikel
 tl_page	-	sichtbarkeit	5.3	it-admin	ok	geschaltet: published
 tl_page	-	verschieben	5.3	it-admin	ok	sorting 248 vor 256
 tl_page	-	loeschen	5.3	it-admin	ok	
-tl_page	-	undo	5.3	it-admin	ok	Original-ID 124
-tl_news	-	lesen	5.3	it-admin	ok	38 Felder
+tl_page	-	undo	5.3	it-admin	ok	Original-ID 129
+tl_news	-	lesen	5.3	it-admin	ok	48 Felder
 tl_news	-	get	5.3	it-admin	ok	
-tl_news	-	create	5.3	it-admin	ok	id 39, Version 1
-tl_news	-	rundlauf	5.3	it-admin	ok	27 Felder gleich
+tl_news	-	create	5.3	it-admin	ok	id 46, Version 1
+tl_news	-	rundlauf	5.3	it-admin	ok	37 Felder gleich
 tl_news	-	sichtbarkeit	5.3	it-admin	ok	geschaltet: published
 tl_news	-	verschieben	5.3	it-admin	-	nicht manuell sortiert
 tl_news	-	loeschen	5.3	it-admin	ok	
-tl_news	-	undo	5.3	it-admin	ok	Original-ID 39
+tl_news	-	undo	5.3	it-admin	ok	Original-ID 46
 tl_news	-	get	5.3	it-editor	ok	
-tl_news	-	create	5.3	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: pageTitle, robots, description, overwriteMeta, published, start, stop, linkText, canonicalLink; validation: The record was not saved. {"size":"Invalid option value!"}
+tl_news	-	create	5.3	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: pageTitle, robots, description, overwriteMeta, published, start, stop, linkText, canonicalLink, og_title, og_type, og_image, og_properties, twitter_site, twitter_creator, twitter_card, twitter_title, twitter_description, twitter_image; valid
 tl_news_archive	-	lesen	5.3	it-admin	ok	14 Felder
 tl_news_archive	-	get	5.3	it-admin	ok	
 tl_news_archive	-	create	5.3	it-admin	ok	id 14, Version 1
@@ -784,21 +808,21 @@ tl_news_archive	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_news_archive	-	verschieben	5.3	it-admin	-	keine Elterntabelle
 tl_news_archive	-	loeschen	5.3	it-admin	ok	
 tl_news_archive	-	undo	5.3	it-admin	ok	Original-ID 14
-tl_calendar_events	-	lesen	5.3	it-admin	ok	55 Felder
+tl_calendar_events	-	lesen	5.3	it-admin	ok	65 Felder
 tl_calendar_events	-	get	5.3	it-admin	ok	
-tl_calendar_events	-	create	5.3	it-admin	ok	id 60, Version 1
-tl_calendar_events	-	rundlauf	5.3	it-admin	ok	30 Felder gleich, davon 1 reg_*, von Contao normalisiert: startDate (Datum in Contao-Zeitzone), endDate (Datum in Contao-Zeitzone)
+tl_calendar_events	-	create	5.3	it-admin	ok	id 61, Version 1
+tl_calendar_events	-	rundlauf	5.3	it-admin	ok	40 Felder gleich, davon 1 reg_*, von Contao normalisiert: startDate (Datum in Contao-Zeitzone), endDate (Datum in Contao-Zeitzone)
 tl_calendar_events	-	sichtbarkeit	5.3	it-admin	ok	geschaltet: published
 tl_calendar_events	-	verschieben	5.3	it-admin	-	nicht manuell sortiert
 tl_calendar_events	-	loeschen	5.3	it-admin	ok	
-tl_calendar_events	-	undo	5.3	it-admin	ok	Original-ID 60
+tl_calendar_events	-	undo	5.3	it-admin	ok	Original-ID 61
 tl_calendar_events	-	get	5.3	it-editor	ok	
-tl_calendar_events	-	create	5.3	it-editor	ok	id 61, Version 1
+tl_calendar_events	-	create	5.3	it-editor	ok	id 62, Version 1
 tl_calendar_events	-	rundlauf	5.3	it-editor	ok	17 Felder gleich, von Contao normalisiert: startDate (Datum in Contao-Zeitzone), endDate (Datum in Contao-Zeitzone)
 tl_calendar_events	-	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: published
 tl_calendar_events	-	verschieben	5.3	it-editor	-	nicht manuell sortiert
 tl_calendar_events	-	loeschen	5.3	it-editor	ok	
-tl_calendar_events	-	undo	5.3	it-editor	ok	Original-ID 61
+tl_calendar_events	-	undo	5.3	it-editor	ok	Original-ID 62
 tl_calendar	-	lesen	5.3	it-admin	ok	16 Felder
 tl_calendar	-	get	5.3	it-admin	ok	
 tl_calendar	-	create	5.3	it-admin	ok	id 16, Version 1
@@ -807,31 +831,31 @@ tl_calendar	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_calendar	-	verschieben	5.3	it-admin	-	keine Elterntabelle
 tl_calendar	-	loeschen	5.3	it-admin	ok	
 tl_calendar	-	undo	5.3	it-admin	ok	Original-ID 16
-tl_faq	-	lesen	5.3	it-admin	ok	25 Felder
+tl_faq	-	lesen	5.3	it-admin	ok	35 Felder
 tl_faq	-	get	5.3	it-admin	ok	
-tl_faq	-	create	5.3	it-admin	ok	id 48, Version 1
-tl_faq	-	rundlauf	5.3	it-admin	ok	11 Felder gleich
+tl_faq	-	create	5.3	it-admin	ok	id 50, Version 1
+tl_faq	-	rundlauf	5.3	it-admin	ok	21 Felder gleich
 tl_faq	-	sichtbarkeit	5.3	it-admin	ok	geschaltet: published
 tl_faq	-	verschieben	5.3	it-admin	ok	sorting 16 vor 32
 tl_faq	-	loeschen	5.3	it-admin	ok	
-tl_faq	-	undo	5.3	it-admin	ok	Original-ID 48
+tl_faq	-	undo	5.3	it-admin	ok	Original-ID 50
 tl_faq	-	get	5.3	it-editor	verweigert	The backend user may not access module "faq".
 tl_faq_category	-	lesen	5.3	it-admin	ok	13 Felder
 tl_faq_category	-	get	5.3	it-admin	ok	
-tl_faq_category	-	create	5.3	it-admin	ok	id 47, Version 1
+tl_faq_category	-	create	5.3	it-admin	ok	id 48, Version 1
 tl_faq_category	-	rundlauf	5.3	it-admin	ok	11 Felder gleich
 tl_faq_category	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_faq_category	-	verschieben	5.3	it-admin	-	keine Elterntabelle
 tl_faq_category	-	loeschen	5.3	it-admin	ok	
-tl_faq_category	-	undo	5.3	it-admin	ok	Original-ID 47
-tl_form	-	lesen	5.3	it-admin	ok	22 Felder
+tl_faq_category	-	undo	5.3	it-admin	ok	Original-ID 48
+tl_form	-	lesen	5.3	it-admin	ok	28 Felder
 tl_form	-	get	5.3	it-admin	ok	
-tl_form	-	create	5.3	it-admin	ok	id 18, Version 1
-tl_form	-	rundlauf	5.3	it-admin	ok	14 Felder gleich
+tl_form	-	create	5.3	it-admin	ok	id 19, Version 1
+tl_form	-	rundlauf	5.3	it-admin	ok	15 Felder gleich
 tl_form	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_form	-	verschieben	5.3	it-admin	-	keine Elterntabelle
 tl_form	-	loeschen	5.3	it-admin	ok	
-tl_form	-	undo	5.3	it-admin	ok	Original-ID 18
+tl_form	-	undo	5.3	it-admin	ok	Original-ID 19
 tl_layout	-	lesen	5.3	it-admin	ok	38 Felder
 tl_layout	-	get	5.3	it-admin	ok	
 tl_layout	-	create	5.3	it-admin	ok	id 38, Version 1
@@ -874,14 +898,14 @@ tl_image_size	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_image_size	-	verschieben	5.3	it-admin	-	nicht manuell sortiert
 tl_image_size	-	loeschen	5.3	it-admin	ok	
 tl_image_size	-	undo	5.3	it-admin	ok	Original-ID 6
-tl_calendar_events	reg_* (Termin B)	lesen	5.3	it-admin	ok	55 Felder
+tl_calendar_events	reg_* (Termin B)	lesen	5.3	it-admin	ok	65 Felder
 tl_calendar_events	reg_* (Termin B)	get	5.3	it-admin	ok	
-tl_calendar_events	reg_* (Termin B)	create	5.3	it-admin	ok	id 62, Version 1
-tl_calendar_events	reg_* (Termin B)	rundlauf	5.3	it-admin	ok	34 Felder gleich, davon 9 reg_*
+tl_calendar_events	reg_* (Termin B)	create	5.3	it-admin	ok	id 63, Version 1
+tl_calendar_events	reg_* (Termin B)	rundlauf	5.3	it-admin	ok	44 Felder gleich, davon 9 reg_*
 tl_calendar_events	reg_* (Termin B)	sichtbarkeit	5.3	it-admin	ok	geschaltet: published
 tl_calendar_events	reg_* (Termin B)	verschieben	5.3	it-admin	-	nicht manuell sortiert
 tl_calendar_events	reg_* (Termin B)	loeschen	5.3	it-admin	ok	
-tl_calendar_events	reg_* (Termin B)	undo	5.3	it-admin	ok	Original-ID 62
+tl_calendar_events	reg_* (Termin B)	undo	5.3	it-admin	ok	Original-ID 63
 tl_calendar_events	reg_* (Termin B)	get	5.3	it-editor	verweigert	Not enough permissions to read [Subject: Source: tl_calendar_events; ID: 56].
 tl_calendar	reg_* (Booking Test)	lesen	5.3	it-admin	ok	16 Felder
 tl_calendar	reg_* (Booking Test)	get	5.3	it-admin	ok	
@@ -945,21 +969,21 @@ tl_event_tags	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_event_tags	-	verschieben	5.3	it-admin	-	keine Elterntabelle
 tl_event_tags	-	loeschen	5.3	it-admin	ok	
 tl_event_tags	-	undo	5.3	it-admin	ok	Original-ID 3
-tl_calendar_events	event_tags	lesen	5.3	it-admin	ok	55 Felder
+tl_calendar_events	event_tags	lesen	5.3	it-admin	ok	65 Felder
 tl_calendar_events	event_tags	get	5.3	it-admin	ok	
-tl_calendar_events	event_tags	create	5.3	it-admin	ok	id 63, Version 1
-tl_calendar_events	event_tags	rundlauf	5.3	it-admin	ok	26 Felder gleich, davon 1 reg_*
+tl_calendar_events	event_tags	create	5.3	it-admin	ok	id 64, Version 1
+tl_calendar_events	event_tags	rundlauf	5.3	it-admin	ok	36 Felder gleich, davon 1 reg_*
 tl_calendar_events	event_tags	sichtbarkeit	5.3	it-admin	ok	geschaltet: published
 tl_calendar_events	event_tags	verschieben	5.3	it-admin	-	nicht manuell sortiert
 tl_calendar_events	event_tags	loeschen	5.3	it-admin	ok	
-tl_calendar_events	event_tags	undo	5.3	it-admin	ok	Original-ID 63
+tl_calendar_events	event_tags	undo	5.3	it-admin	ok	Original-ID 64
 tl_calendar_events	event_tags	get	5.3	it-editor	ok	
-tl_calendar_events	event_tags	create	5.3	it-editor	ok	id 64, Version 1
+tl_calendar_events	event_tags	create	5.3	it-editor	ok	id 65, Version 1
 tl_calendar_events	event_tags	rundlauf	5.3	it-editor	ok	13 Felder gleich
 tl_calendar_events	event_tags	sichtbarkeit	5.3	it-editor	verweigert	The backend user may not edit these fields: published
 tl_calendar_events	event_tags	verschieben	5.3	it-editor	-	nicht manuell sortiert
 tl_calendar_events	event_tags	loeschen	5.3	it-editor	ok	
-tl_calendar_events	event_tags	undo	5.3	it-editor	ok	Original-ID 64
+tl_calendar_events	event_tags	undo	5.3	it-editor	ok	Original-ID 65
 tl_module	eventlist (filter_event_tags)	lesen	5.3	it-admin	ok	142 Felder
 tl_module	eventlist (filter_event_tags)	get	5.3	it-admin	ok	
 tl_module	eventlist (filter_event_tags)	create	5.3	it-admin	ok	id 446, Version 1
@@ -1007,7 +1031,7 @@ tl_settings	-	get	5.3	it-admin	grenze	not_found: Table "tl_settings" does not ex
 tl_files	ordner verschachtelt	mkdir	5.3	it-admin	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.3	it-admin	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.3	it-admin	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-3f1fc3/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-e4c781/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.3	it-admin	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.3	it-admin	gesperrt	Exit 2 invalid_input: Active content (".html") cannot be uploaded through the bridge. | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.3	it-admin	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -1019,18 +1043,18 @@ tl_files	--name --type	list	5.3	it-admin	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.3	it-admin	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.3	it-admin	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.3	it-admin	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.3	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-3f1fc3/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.3	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-e4c781/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.3	it-admin	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.3	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-3f1fc3/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-3f1fc3/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.3	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-e4c781/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-e4c781/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.3	it-admin	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.3	it-admin	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-3f1fc3/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-e4c781/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
 tl_files	ordner rekursiv	delete	5.3	it-admin	ok	Zeilen und Ordner weg; Protokoll mit Operator
 tl_files	ordner verschachtelt	mkdir	5.3	it-editor	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.3	it-editor	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.3	it-editor	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-3f1fc3/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-e4c781/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.3	it-editor	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.3	it-editor	gesperrt	Exit 2 invalid_input: Active content (".html") cannot be uploaded through the bridge. | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.3	it-editor	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -1042,18 +1066,18 @@ tl_files	--name --type	list	5.3	it-editor	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.3	it-editor	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.3	it-editor	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.3	it-editor	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.3	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-3f1fc3/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.3	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-e4c781/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.3	it-editor	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.3	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-3f1fc3/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-3f1fc3/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.3	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-e4c781/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-e4c781/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.3	it-editor	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.3	it-editor	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-3f1fc3/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
-tl_files	ordner rekursiv	delete	5.3	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-3f1fc3/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-e4c781/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner rekursiv	delete	5.3	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-e4c781/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
 tl_files	außerhalb Mount	list	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	get	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	usages	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
-tl_files	außerhalb Mount	mkdir	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-3f1fc3". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
+tl_files	außerhalb Mount	mkdir	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-e4c781". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	upload	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	meta	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	move	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
@@ -1184,13 +1208,13 @@ tl_content	rsce_acli_simple	rsce-dropped-probelauf	5.3	it-admin	ok	--dry-run nen
 tl_content	rsce_acli_simple	rsce-dropped	5.3	it-admin	ok	gespeichert ohne linktext (Bytes gleich Referenz ohne diese Schlüssel, SQL); dropped wie im Probelauf
 tl_content	rsce_acli_simple	update-rsce-data	5.3	it-admin	gesperrt	Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); Field "rsce_data" of RockSolid Custom Elements takes an object (as record:get returns it), not a JSON string; a string would be saved empty.
 tl_content	rsce_acli_simple	typwechsel	5.3	it-admin	gesperrt	Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); Changing the type to or from RockSolid Custom Elements types (rsce_acli_simple → text) is not supported for agents; create a new element instead.
-tl_autolink	wurzel	create	5.3	it-admin	grenze	Exit 3, keine Zeile: mode 5 ohne rootPaste, auch das Backend legt auf der Wurzel nicht an (nur unter einem Begriff)
+tl_autolink	wurzel	create	5.3	it-admin	ok	Exit 0 auf der Wurzel (rootPaste wie im Backend, autolink ab 0.5.4); Zeile danach gelöscht
 tl_autolink	regex	update-ungueltig	5.3	it-admin	gesperrt	tag „Acli(wort“, regex an: Exit 2 validation (kompiliert nicht); „Acli(wort)“ ohne --force Exit 3; CHECKSUM unverändert
 tl_maplibre_location	-	icon-unbekannt	5.3	it-admin	grenze	Exit 0, values.icon „“, warnings.emptied_fields [icon]: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich)
 tl_content	maplibre_map	rundlauf-leere-liste	5.3	it-admin	ok	Karte 17279: maplibre_category_colors null aus get --palette, Probelauf Exit 0 (vorher Exit 1 TypeError)
 tl_maplibre_location	-	loeschen-verwendet	5.3	it-admin	grenze	Probelauf Exit 0, cascade leer, 1 Verweis(e) in tl_content.maplibre_locations bleiben als Waise (Backend gleich, undo stellt her)
 tl_event_tags	-	loeschen-verwendet	5.3	it-admin	grenze	Probelauf Exit 0, cascade leer, 2 Verweis(e) in tl_calendar_events.event_tags, tl_module.filter_event_tags bleiben als Waise (Backend gleich, undo stellt her)
-tl_autolink	-	seitencache	5.3	it-admin	grenze	vorher fresh, nach update weiter fresh ohne „acli-matrix“: keine Invalidierung (Bundle ohne Cache-Tags); zurückgesetzt, HTTP-Cache geleert
+tl_autolink	-	seitencache	5.3	it-admin	ok	Seite eigene-test-a.html zeigt die Änderung sofort
 tl_maplibre_location	-	seitencache	5.3	it-admin	ok	Seite eigene-test-a.html zeigt die Änderung sofort
 tl_maplibre_location	-	geocoding-fehler	5.3	it-admin	grenze	Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten wie im Backend, warnings.contao_messages „Geocoding fehlgeschlagen …“
 tl_member	member-directory	veroeffentlichen-ohne-option	5.3	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
@@ -1273,324 +1297,324 @@ tl_form	leads	lead-einstellungen	5.3	it-admin	ok	leadPeriod ohne --force: Exit 4
 tl_form	leads	loeschen	5.3	it-admin	grenze	Probelauf: Kaskade nur tl_form_field; Einsendungen bleiben ohne Formular stehen (Backend gleich, Messung P1)
 tl_content	accordion	lesen	5.7	it-admin	ok	128 Felder
 tl_content	accordion	get	5.7	it-admin	ok	
-tl_content	accordion	create	5.7	it-admin	ok	id 3173, Version 1
+tl_content	accordion	create	5.7	it-admin	ok	id 4223, Version 1
 tl_content	accordion	rundlauf	5.7	it-admin	ok	10 Felder gleich
 tl_content	accordion	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	accordion	verschieben	5.7	it-admin	ok	sorting 367 vor 478
 tl_content	accordion	loeschen	5.7	it-admin	ok	
-tl_content	accordion	undo	5.7	it-admin	ok	Original-ID 3173
+tl_content	accordion	undo	5.7	it-admin	ok	Original-ID 4223
 tl_content	accordion	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=377.
 tl_content	alias	lesen	5.7	it-admin	ok	128 Felder
 tl_content	alias	get	5.7	it-admin	ok	
-tl_content	alias	create	5.7	it-admin	ok	id 3174, Version 1
+tl_content	alias	create	5.7	it-admin	ok	id 4224, Version 1
 tl_content	alias	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	alias	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	alias	verschieben	5.7	it-admin	ok	sorting 704 vor 768
 tl_content	alias	loeschen	5.7	it-admin	ok	
-tl_content	alias	undo	5.7	it-admin	ok	Original-ID 3174
+tl_content	alias	undo	5.7	it-admin	ok	Original-ID 4224
 tl_content	alias	get	5.7	it-editor	ok	
-tl_content	alias	create	5.7	it-editor	ok	id 3175, Version 1
+tl_content	alias	create	5.7	it-editor	ok	id 4225, Version 1
 tl_content	alias	rundlauf	5.7	it-editor	ok	4 Felder gleich
 tl_content	alias	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	alias	verschieben	5.7	it-editor	ok	sorting 704 vor 768
 tl_content	alias	loeschen	5.7	it-editor	ok	
-tl_content	alias	undo	5.7	it-editor	ok	Original-ID 3175
+tl_content	alias	undo	5.7	it-editor	ok	Original-ID 4225
 tl_content	article	lesen	5.7	it-admin	ok	128 Felder
 tl_content	article	get	5.7	it-admin	ok	
-tl_content	article	create	5.7	it-admin	ok	id 3176, Version 1
+tl_content	article	create	5.7	it-admin	ok	id 4226, Version 1
 tl_content	article	rundlauf	5.7	it-admin	ok	7 Felder gleich
 tl_content	article	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	article	verschieben	5.7	it-admin	ok	sorting 96 vor 128
 tl_content	article	loeschen	5.7	it-admin	ok	
-tl_content	article	undo	5.7	it-admin	ok	Original-ID 3176
+tl_content	article	undo	5.7	it-admin	ok	Original-ID 4226
 tl_content	article	get	5.7	it-editor	ok	
-tl_content	article	create	5.7	it-editor	ok	id 3177, Version 1
+tl_content	article	create	5.7	it-editor	ok	id 4227, Version 1
 tl_content	article	rundlauf	5.7	it-editor	ok	3 Felder gleich
 tl_content	article	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	article	verschieben	5.7	it-editor	ok	sorting 96 vor 128
 tl_content	article	loeschen	5.7	it-editor	ok	
-tl_content	article	undo	5.7	it-editor	ok	Original-ID 3177
+tl_content	article	undo	5.7	it-editor	ok	Original-ID 4227
 tl_content	code	lesen	5.7	it-admin	ok	128 Felder
 tl_content	code	get	5.7	it-admin	ok	
-tl_content	code	create	5.7	it-admin	ok	id 3178, Version 1
+tl_content	code	create	5.7	it-admin	ok	id 4228, Version 1
 tl_content	code	rundlauf	5.7	it-admin	ok	11 Felder gleich
 tl_content	code	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	code	verschieben	5.7	it-admin	ok	sorting 960 vor 1024
 tl_content	code	loeschen	5.7	it-admin	ok	
-tl_content	code	undo	5.7	it-admin	ok	Original-ID 3178
+tl_content	code	undo	5.7	it-admin	ok	Original-ID 4228
 tl_content	code	get	5.7	it-editor	ok	
-tl_content	code	create	5.7	it-editor	ok	id 3179, Version 1
+tl_content	code	create	5.7	it-editor	ok	id 4229, Version 1
 tl_content	code	rundlauf	5.7	it-editor	ok	6 Felder gleich
 tl_content	code	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	code	verschieben	5.7	it-editor	ok	sorting 960 vor 1024
 tl_content	code	loeschen	5.7	it-editor	ok	
-tl_content	code	undo	5.7	it-editor	ok	Original-ID 3179
+tl_content	code	undo	5.7	it-editor	ok	Original-ID 4229
 tl_content	comments	lesen	5.7	it-admin	ok	128 Felder
 tl_content	comments	get	5.7	it-admin	ok	
-tl_content	comments	create	5.7	it-admin	ok	id 3180, Version 1
+tl_content	comments	create	5.7	it-admin	ok	id 4230, Version 1
 tl_content	comments	rundlauf	5.7	it-admin	ok	16 Felder gleich
 tl_content	comments	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	comments	verschieben	5.7	it-admin	ok	sorting 672 vor 704
 tl_content	comments	loeschen	5.7	it-admin	ok	
-tl_content	comments	undo	5.7	it-admin	ok	Original-ID 3180
+tl_content	comments	undo	5.7	it-admin	ok	Original-ID 4230
 tl_content	comments	get	5.7	it-editor	ok	
-tl_content	comments	create	5.7	it-editor	ok	id 3181, Version 1
+tl_content	comments	create	5.7	it-editor	ok	id 4231, Version 1
 tl_content	comments	rundlauf	5.7	it-editor	ok	11 Felder gleich
 tl_content	comments	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	comments	verschieben	5.7	it-editor	ok	sorting 672 vor 704
 tl_content	comments	loeschen	5.7	it-editor	ok	
-tl_content	comments	undo	5.7	it-editor	ok	Original-ID 3181
+tl_content	comments	undo	5.7	it-editor	ok	Original-ID 4231
 tl_content	description_list	lesen	5.7	it-admin	ok	128 Felder
 tl_content	description_list	get	5.7	it-admin	ok	
-tl_content	description_list	create	5.7	it-admin	ok	id 3182, Version 1
+tl_content	description_list	create	5.7	it-admin	ok	id 4232, Version 1
 tl_content	description_list	rundlauf	5.7	it-admin	ok	10 Felder gleich
 tl_content	description_list	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	description_list	verschieben	5.7	it-admin	ok	sorting 756 vor 760
 tl_content	description_list	loeschen	5.7	it-admin	ok	
-tl_content	description_list	undo	5.7	it-admin	ok	Original-ID 3182
+tl_content	description_list	undo	5.7	it-admin	ok	Original-ID 4232
 tl_content	description_list	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=384.
 tl_content	download	lesen	5.7	it-admin	ok	128 Felder
 tl_content	download	get	5.7	it-admin	ok	
-tl_content	download	create	5.7	it-admin	ok	id 3183, Version 1
+tl_content	download	create	5.7	it-admin	ok	id 4233, Version 1
 tl_content	download	rundlauf	5.7	it-admin	ok	13 Felder gleich
 tl_content	download	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	download	verschieben	5.7	it-admin	ok	sorting 288 vor 320
 tl_content	download	loeschen	5.7	it-admin	ok	
-tl_content	download	undo	5.7	it-admin	ok	Original-ID 3183
+tl_content	download	undo	5.7	it-admin	ok	Original-ID 4233
 tl_content	download	get	5.7	it-editor	ok	
-tl_content	download	create	5.7	it-editor	ok	id 3184, Version 1
+tl_content	download	create	5.7	it-editor	ok	id 4234, Version 1
 tl_content	download	rundlauf	5.7	it-editor	ok	5 Felder gleich
 tl_content	download	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	download	verschieben	5.7	it-editor	ok	sorting 288 vor 320
 tl_content	download	loeschen	5.7	it-editor	ok	
-tl_content	download	undo	5.7	it-editor	ok	Original-ID 3184
+tl_content	download	undo	5.7	it-editor	ok	Original-ID 4234
 tl_content	downloads	lesen	5.7	it-admin	ok	128 Felder
 tl_content	downloads	get	5.7	it-admin	ok	
-tl_content	downloads	create	5.7	it-admin	ok	id 3185, Version 1
+tl_content	downloads	create	5.7	it-admin	ok	id 4235, Version 1
 tl_content	downloads	rundlauf	5.7	it-admin	ok	15 Felder gleich
 tl_content	downloads	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	downloads	verschieben	5.7	it-admin	ok	sorting 336 vor 352
 tl_content	downloads	loeschen	5.7	it-admin	ok	
-tl_content	downloads	undo	5.7	it-admin	ok	Original-ID 3185
+tl_content	downloads	undo	5.7	it-admin	ok	Original-ID 4235
 tl_content	downloads	get	5.7	it-editor	ok	
-tl_content	downloads	create	5.7	it-editor	ok	id 3186, Version 1
+tl_content	downloads	create	5.7	it-editor	ok	id 4236, Version 1
 tl_content	downloads	rundlauf	5.7	it-editor	ok	7 Felder gleich
 tl_content	downloads	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	downloads	verschieben	5.7	it-editor	ok	sorting 336 vor 352
 tl_content	downloads	loeschen	5.7	it-editor	ok	
-tl_content	downloads	undo	5.7	it-editor	ok	Original-ID 3186
+tl_content	downloads	undo	5.7	it-editor	ok	Original-ID 4236
 tl_content	element_group	lesen	5.7	it-admin	ok	128 Felder
 tl_content	element_group	get	5.7	it-admin	ok	
-tl_content	element_group	create	5.7	it-admin	ok	id 3187, Version 1
+tl_content	element_group	create	5.7	it-admin	ok	id 4237, Version 1
 tl_content	element_group	rundlauf	5.7	it-admin	ok	9 Felder gleich
 tl_content	element_group	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	element_group	verschieben	5.7	it-admin	ok	sorting 784 vor 1152
 tl_content	element_group	loeschen	5.7	it-admin	ok	
-tl_content	element_group	undo	5.7	it-admin	ok	Original-ID 3187
+tl_content	element_group	undo	5.7	it-admin	ok	Original-ID 4237
 tl_content	element_group	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=344.
 tl_content	form	lesen	5.7	it-admin	ok	128 Felder
 tl_content	form	get	5.7	it-admin	ok	
-tl_content	form	create	5.7	it-admin	ok	id 3188, Version 1
+tl_content	form	create	5.7	it-admin	ok	id 4238, Version 1
 tl_content	form	rundlauf	5.7	it-admin	ok	9 Felder gleich
 tl_content	form	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	form	verschieben	5.7	it-admin	ok	sorting 7 vor 8
 tl_content	form	loeschen	5.7	it-admin	ok	
-tl_content	form	undo	5.7	it-admin	ok	Original-ID 3188
+tl_content	form	undo	5.7	it-admin	ok	Original-ID 4238
 tl_content	form	get	5.7	it-editor	ok	
 tl_content	form	create	5.7	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: invisible, start, stop, title; validation: The record was not saved. {"form":"Invalid option value!"}
 tl_content	gallery	lesen	5.7	it-admin	ok	128 Felder
 tl_content	gallery	get	5.7	it-admin	ok	
-tl_content	gallery	create	5.7	it-admin	ok	id 3190, Version 1
+tl_content	gallery	create	5.7	it-admin	ok	id 4240, Version 1
 tl_content	gallery	rundlauf	5.7	it-admin	ok	19 Felder gleich
 tl_content	gallery	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	gallery	verschieben	5.7	it-admin	ok	sorting 288 vor 320
 tl_content	gallery	loeschen	5.7	it-admin	ok	
-tl_content	gallery	undo	5.7	it-admin	ok	Original-ID 3190
+tl_content	gallery	undo	5.7	it-admin	ok	Original-ID 4240
 tl_content	gallery	get	5.7	it-editor	ok	
 tl_content	gallery	create	5.7	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: metaIgnore, customTpl, invisible, start, stop, title, serverPagination; validation: The record was not saved. {"size":"Invalid option value!"}
 tl_content	headline	lesen	5.7	it-admin	ok	128 Felder
 tl_content	headline	get	5.7	it-admin	ok	
-tl_content	headline	create	5.7	it-admin	ok	id 3192, Version 1
+tl_content	headline	create	5.7	it-admin	ok	id 4242, Version 1
 tl_content	headline	rundlauf	5.7	it-admin	ok	9 Felder gleich
 tl_content	headline	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	headline	verschieben	5.7	it-admin	ok	sorting 32 vor 64
 tl_content	headline	loeschen	5.7	it-admin	ok	
-tl_content	headline	undo	5.7	it-admin	ok	Original-ID 3192
+tl_content	headline	undo	5.7	it-admin	ok	Original-ID 4242
 tl_content	headline	get	5.7	it-editor	ok	
-tl_content	headline	create	5.7	it-editor	ok	id 3193, Version 1
+tl_content	headline	create	5.7	it-editor	ok	id 4243, Version 1
 tl_content	headline	rundlauf	5.7	it-editor	ok	4 Felder gleich
 tl_content	headline	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	headline	verschieben	5.7	it-editor	ok	sorting 32 vor 64
 tl_content	headline	loeschen	5.7	it-editor	ok	
-tl_content	headline	undo	5.7	it-editor	ok	Original-ID 3193
+tl_content	headline	undo	5.7	it-editor	ok	Original-ID 4243
 tl_content	html	lesen	5.7	it-admin	ok	128 Felder
 tl_content	html	get	5.7	it-admin	ok	
-tl_content	html	create	5.7	it-admin	ok	id 3194, Version 1
+tl_content	html	create	5.7	it-admin	ok	id 4244, Version 1
 tl_content	html	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	html	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	html	verschieben	5.7	it-admin	ok	sorting 544 vor 576
 tl_content	html	loeschen	5.7	it-admin	ok	
-tl_content	html	undo	5.7	it-admin	ok	Original-ID 3194
+tl_content	html	undo	5.7	it-admin	ok	Original-ID 4244
 tl_content	html	get	5.7	it-editor	ok	
-tl_content	html	create	5.7	it-editor	ok	id 3195, Version 1
+tl_content	html	create	5.7	it-editor	ok	id 4245, Version 1
 tl_content	html	rundlauf	5.7	it-editor	ok	3 Felder gleich
 tl_content	html	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	html	verschieben	5.7	it-editor	ok	sorting 544 vor 576
 tl_content	html	loeschen	5.7	it-editor	ok	
-tl_content	html	undo	5.7	it-editor	ok	Original-ID 3195
+tl_content	html	undo	5.7	it-editor	ok	Original-ID 4245
 tl_content	hyperlink	lesen	5.7	it-admin	ok	128 Felder
 tl_content	hyperlink	get	5.7	it-admin	ok	
-tl_content	hyperlink	create	5.7	it-admin	ok	id 3196, Version 1
+tl_content	hyperlink	create	5.7	it-admin	ok	id 4246, Version 1
 tl_content	hyperlink	rundlauf	5.7	it-admin	ok	16 Felder gleich
 tl_content	hyperlink	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	hyperlink	verschieben	5.7	it-admin	ok	sorting 416 vor 448
 tl_content	hyperlink	loeschen	5.7	it-admin	ok	
-tl_content	hyperlink	undo	5.7	it-admin	ok	Original-ID 3196
+tl_content	hyperlink	undo	5.7	it-admin	ok	Original-ID 4246
 tl_content	hyperlink	get	5.7	it-editor	ok	
-tl_content	hyperlink	create	5.7	it-editor	ok	id 3197, Version 1
+tl_content	hyperlink	create	5.7	it-editor	ok	id 4247, Version 1
 tl_content	hyperlink	rundlauf	5.7	it-editor	ok	10 Felder gleich
 tl_content	hyperlink	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	hyperlink	verschieben	5.7	it-editor	ok	sorting 416 vor 448
 tl_content	hyperlink	loeschen	5.7	it-editor	ok	
-tl_content	hyperlink	undo	5.7	it-editor	ok	Original-ID 3197
+tl_content	hyperlink	undo	5.7	it-editor	ok	Original-ID 4247
 tl_content	list	lesen	5.7	it-admin	ok	128 Felder
 tl_content	list	get	5.7	it-admin	ok	
-tl_content	list	create	5.7	it-admin	ok	id 3198, Version 1
+tl_content	list	create	5.7	it-admin	ok	id 4248, Version 1
 tl_content	list	rundlauf	5.7	it-admin	ok	11 Felder gleich
 tl_content	list	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	list	verschieben	5.7	it-admin	ok	sorting 672 vor 704
 tl_content	list	loeschen	5.7	it-admin	ok	
-tl_content	list	undo	5.7	it-admin	ok	Original-ID 3198
+tl_content	list	undo	5.7	it-admin	ok	Original-ID 4248
 tl_content	list	get	5.7	it-editor	ok	
-tl_content	list	create	5.7	it-editor	ok	id 3199, Version 1
+tl_content	list	create	5.7	it-editor	ok	id 4249, Version 1
 tl_content	list	rundlauf	5.7	it-editor	ok	6 Felder gleich
 tl_content	list	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	list	verschieben	5.7	it-editor	ok	sorting 672 vor 704
 tl_content	list	loeschen	5.7	it-editor	ok	
-tl_content	list	undo	5.7	it-editor	ok	Original-ID 3199
+tl_content	list	undo	5.7	it-editor	ok	Original-ID 4249
 tl_content	maplibre_map	lesen	5.7	it-admin	ok	128 Felder
 tl_content	maplibre_map	get	5.7	it-admin	ok	
-tl_content	maplibre_map	create	5.7	it-admin	ok	id 3200, Version 1
+tl_content	maplibre_map	create	5.7	it-admin	ok	id 4250, Version 1
 tl_content	maplibre_map	rundlauf	5.7	it-admin	ok	24 Felder gleich
 tl_content	maplibre_map	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	maplibre_map	verschieben	5.7	it-admin	ok	sorting 192 vor 256
 tl_content	maplibre_map	loeschen	5.7	it-admin	ok	
-tl_content	maplibre_map	undo	5.7	it-admin	ok	Original-ID 3200
+tl_content	maplibre_map	undo	5.7	it-admin	ok	Original-ID 4250
 tl_content	maplibre_map	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=3169.
 tl_content	markdown	lesen	5.7	it-admin	ok	128 Felder
 tl_content	markdown	get	5.7	it-admin	ok	
-tl_content	markdown	create	5.7	it-admin	ok	id 3201, Version 1
+tl_content	markdown	create	5.7	it-admin	ok	id 4251, Version 1
 tl_content	markdown	rundlauf	5.7	it-admin	ok	11 Felder gleich
 tl_content	markdown	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	markdown	verschieben	5.7	it-admin	ok	sorting 1056 vor 1088
 tl_content	markdown	loeschen	5.7	it-admin	ok	
-tl_content	markdown	undo	5.7	it-admin	ok	Original-ID 3201
+tl_content	markdown	undo	5.7	it-admin	ok	Original-ID 4251
 tl_content	markdown	get	5.7	it-editor	ok	
-tl_content	markdown	create	5.7	it-editor	ok	id 3202, Version 1
+tl_content	markdown	create	5.7	it-editor	ok	id 4252, Version 1
 tl_content	markdown	rundlauf	5.7	it-editor	ok	5 Felder gleich
 tl_content	markdown	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	markdown	verschieben	5.7	it-editor	ok	sorting 1056 vor 1088
 tl_content	markdown	loeschen	5.7	it-editor	ok	
-tl_content	markdown	undo	5.7	it-editor	ok	Original-ID 3202
+tl_content	markdown	undo	5.7	it-editor	ok	Original-ID 4252
 tl_content	module	lesen	5.7	it-admin	ok	128 Felder
 tl_content	module	get	5.7	it-admin	ok	
-tl_content	module	create	5.7	it-admin	ok	id 3203, Version 1
+tl_content	module	create	5.7	it-admin	ok	id 4253, Version 1
 tl_content	module	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	module	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	module	verschieben	5.7	it-admin	ok	sorting 224 vor 384
 tl_content	module	loeschen	5.7	it-admin	ok	
-tl_content	module	undo	5.7	it-admin	ok	Original-ID 3203
+tl_content	module	undo	5.7	it-admin	ok	Original-ID 4253
 tl_content	module	get	5.7	it-editor	ok	
-tl_content	module	create	5.7	it-editor	ok	id 3204, Version 1
+tl_content	module	create	5.7	it-editor	ok	id 4254, Version 1
 tl_content	module	rundlauf	5.7	it-editor	ok	4 Felder gleich
 tl_content	module	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	module	verschieben	5.7	it-editor	ok	sorting 224 vor 384
 tl_content	module	loeschen	5.7	it-editor	ok	
-tl_content	module	undo	5.7	it-editor	ok	Original-ID 3204
+tl_content	module	undo	5.7	it-editor	ok	Original-ID 4254
 tl_content	rsce_acli_depends	lesen	5.7	it-admin	ok	128 Felder
 tl_content	rsce_acli_depends	get	5.7	it-admin	ok	
-tl_content	rsce_acli_depends	create	5.7	it-admin	ok	id 3205, Version 1
+tl_content	rsce_acli_depends	create	5.7	it-admin	ok	id 4255, Version 1
 tl_content	rsce_acli_depends	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	rsce_acli_depends	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_depends	verschieben	5.7	it-admin	ok	sorting 4 vor 8
 tl_content	rsce_acli_depends	loeschen	5.7	it-admin	ok	
-tl_content	rsce_acli_depends	undo	5.7	it-admin	ok	Original-ID 3205
+tl_content	rsce_acli_depends	undo	5.7	it-admin	ok	Original-ID 4255
 tl_content	rsce_acli_depends	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=1064.
 tl_content	rsce_acli_list	lesen	5.7	it-admin	ok	128 Felder
 tl_content	rsce_acli_list	get	5.7	it-admin	ok	
-tl_content	rsce_acli_list	create	5.7	it-admin	ok	id 3206, Version 1
+tl_content	rsce_acli_list	create	5.7	it-admin	ok	id 4256, Version 1
 tl_content	rsce_acli_list	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	rsce_acli_list	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_list	verschieben	5.7	it-admin	ok	sorting 24 vor 32
 tl_content	rsce_acli_list	loeschen	5.7	it-admin	ok	
-tl_content	rsce_acli_list	undo	5.7	it-admin	ok	Original-ID 3206
+tl_content	rsce_acli_list	undo	5.7	it-admin	ok	Original-ID 4256
 tl_content	rsce_acli_list	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=1062.
 tl_content	rsce_acli_media	lesen	5.7	it-admin	ok	128 Felder
 tl_content	rsce_acli_media	get	5.7	it-admin	ok	
-tl_content	rsce_acli_media	create	5.7	it-admin	ok	id 3207, Version 1
+tl_content	rsce_acli_media	create	5.7	it-admin	ok	id 4257, Version 1
 tl_content	rsce_acli_media	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	rsce_acli_media	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_media	verschieben	5.7	it-admin	ok	sorting 104 vor 128
 tl_content	rsce_acli_media	loeschen	5.7	it-admin	ok	
-tl_content	rsce_acli_media	undo	5.7	it-admin	ok	Original-ID 3207
+tl_content	rsce_acli_media	undo	5.7	it-admin	ok	Original-ID 4257
 tl_content	rsce_acli_media	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=1060.
 tl_content	rsce_acli_nested	lesen	5.7	it-admin	ok	128 Felder
 tl_content	rsce_acli_nested	get	5.7	it-admin	ok	
-tl_content	rsce_acli_nested	create	5.7	it-admin	ok	id 3208, Version 1
+tl_content	rsce_acli_nested	create	5.7	it-admin	ok	id 4258, Version 1
 tl_content	rsce_acli_nested	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	rsce_acli_nested	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_nested	verschieben	5.7	it-admin	ok	sorting 12 vor 16
 tl_content	rsce_acli_nested	loeschen	5.7	it-admin	ok	
-tl_content	rsce_acli_nested	undo	5.7	it-admin	ok	Original-ID 3208
+tl_content	rsce_acli_nested	undo	5.7	it-admin	ok	Original-ID 4258
 tl_content	rsce_acli_nested	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=1063.
 tl_content	rsce_acli_simple	lesen	5.7	it-admin	ok	128 Felder
 tl_content	rsce_acli_simple	get	5.7	it-admin	ok	
-tl_content	rsce_acli_simple	create	5.7	it-admin	ok	id 3209, Version 1
+tl_content	rsce_acli_simple	create	5.7	it-admin	ok	id 4259, Version 1
 tl_content	rsce_acli_simple	rundlauf	5.7	it-admin	ok	10 Felder gleich
 tl_content	rsce_acli_simple	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	rsce_acli_simple	verschieben	5.7	it-admin	ok	sorting 56 vor 80
 tl_content	rsce_acli_simple	loeschen	5.7	it-admin	ok	
-tl_content	rsce_acli_simple	undo	5.7	it-admin	ok	Original-ID 3209
+tl_content	rsce_acli_simple	undo	5.7	it-admin	ok	Original-ID 4259
 tl_content	rsce_acli_simple	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=1061.
 tl_content	swiper	lesen	5.7	it-admin	ok	128 Felder
 tl_content	swiper	get	5.7	it-admin	ok	
-tl_content	swiper	create	5.7	it-admin	ok	id 3210, Version 1
+tl_content	swiper	create	5.7	it-admin	ok	id 4260, Version 1
 tl_content	swiper	rundlauf	5.7	it-admin	ok	13 Felder gleich
 tl_content	swiper	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	swiper	verschieben	5.7	it-admin	ok	sorting 32 vor 64
 tl_content	swiper	loeschen	5.7	it-admin	ok	
-tl_content	swiper	undo	5.7	it-admin	ok	Original-ID 3210
+tl_content	swiper	undo	5.7	it-admin	ok	Original-ID 4260
 tl_content	swiper	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=158.
 tl_content	table	lesen	5.7	it-admin	ok	128 Felder
 tl_content	table	get	5.7	it-admin	ok	
-tl_content	table	create	5.7	it-admin	ok	id 3211, Version 1
+tl_content	table	create	5.7	it-admin	ok	id 4261, Version 1
 tl_content	table	rundlauf	5.7	it-admin	ok	15 Felder gleich
 tl_content	table	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	table	verschieben	5.7	it-admin	ok	sorting 192 vor 256
 tl_content	table	loeschen	5.7	it-admin	ok	
-tl_content	table	undo	5.7	it-admin	ok	Original-ID 3211
+tl_content	table	undo	5.7	it-admin	ok	Original-ID 4261
 tl_content	table	get	5.7	it-editor	ok	
-tl_content	table	create	5.7	it-editor	ok	id 3212, Version 1
+tl_content	table	create	5.7	it-editor	ok	id 4262, Version 1
 tl_content	table	rundlauf	5.7	it-editor	ok	10 Felder gleich
 tl_content	table	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	table	verschieben	5.7	it-editor	ok	sorting 192 vor 256
 tl_content	table	loeschen	5.7	it-editor	ok	
-tl_content	table	undo	5.7	it-editor	ok	Original-ID 3212
+tl_content	table	undo	5.7	it-editor	ok	Original-ID 4262
 tl_content	teaser	lesen	5.7	it-admin	ok	128 Felder
 tl_content	teaser	get	5.7	it-admin	ok	
-tl_content	teaser	create	5.7	it-admin	ok	id 3213, Version 1
+tl_content	teaser	create	5.7	it-admin	ok	id 4263, Version 1
 tl_content	teaser	rundlauf	5.7	it-admin	ok	9 Felder gleich
 tl_content	teaser	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	teaser	verschieben	5.7	it-admin	ok	sorting 1396 vor 1400
 tl_content	teaser	loeschen	5.7	it-admin	ok	
-tl_content	teaser	undo	5.7	it-admin	ok	Original-ID 3213
+tl_content	teaser	undo	5.7	it-admin	ok	Original-ID 4263
 tl_content	teaser	get	5.7	it-editor	ok	
-tl_content	teaser	create	5.7	it-editor	ok	id 3214, Version 1
+tl_content	teaser	create	5.7	it-editor	ok	id 4264, Version 1
 tl_content	teaser	rundlauf	5.7	it-editor	ok	4 Felder gleich
 tl_content	teaser	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	teaser	verschieben	5.7	it-editor	ok	sorting 1396 vor 1400
 tl_content	teaser	loeschen	5.7	it-editor	ok	
-tl_content	teaser	undo	5.7	it-editor	ok	Original-ID 3214
+tl_content	teaser	undo	5.7	it-editor	ok	Original-ID 4264
 tl_content	text	lesen	5.7	it-admin	ok	128 Felder
 tl_content	text	get	5.7	it-admin	ok	
 tl_content	text	create	5.7	it-admin	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_content.id=174 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 174,177,179
@@ -1598,98 +1622,98 @@ tl_content	text	get	5.7	it-editor	ok
 tl_content	text	create	5.7	it-editor	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_content.id=174 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 174,177,179
 tl_content	toplink	lesen	5.7	it-admin	ok	128 Felder
 tl_content	toplink	get	5.7	it-admin	ok	
-tl_content	toplink	create	5.7	it-admin	ok	id 3217, Version 1
+tl_content	toplink	create	5.7	it-admin	ok	id 4267, Version 1
 tl_content	toplink	rundlauf	5.7	it-admin	ok	9 Felder gleich
 tl_content	toplink	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	toplink	verschieben	5.7	it-admin	ok	sorting 1088 vor 1152
 tl_content	toplink	loeschen	5.7	it-admin	ok	
-tl_content	toplink	undo	5.7	it-admin	ok	Original-ID 3217
+tl_content	toplink	undo	5.7	it-admin	ok	Original-ID 4267
 tl_content	toplink	get	5.7	it-editor	ok	
-tl_content	toplink	create	5.7	it-editor	ok	id 3218, Version 1
+tl_content	toplink	create	5.7	it-editor	ok	id 4268, Version 1
 tl_content	toplink	rundlauf	5.7	it-editor	ok	4 Felder gleich
 tl_content	toplink	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	toplink	verschieben	5.7	it-editor	ok	sorting 1088 vor 1152
 tl_content	toplink	loeschen	5.7	it-editor	ok	
-tl_content	toplink	undo	5.7	it-editor	ok	Original-ID 3218
+tl_content	toplink	undo	5.7	it-editor	ok	Original-ID 4268
 tl_content	youtube	lesen	5.7	it-admin	ok	128 Felder
 tl_content	youtube	get	5.7	it-admin	ok	
-tl_content	youtube	create	5.7	it-admin	ok	id 3219, Version 1
+tl_content	youtube	create	5.7	it-admin	ok	id 4269, Version 1
 tl_content	youtube	rundlauf	5.7	it-admin	ok	20 Felder gleich
 tl_content	youtube	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	youtube	verschieben	5.7	it-admin	ok	sorting 352 vor 384
 tl_content	youtube	loeschen	5.7	it-admin	ok	
-tl_content	youtube	undo	5.7	it-admin	ok	Original-ID 3219
+tl_content	youtube	undo	5.7	it-admin	ok	Original-ID 4269
 tl_content	youtube	get	5.7	it-editor	ok	
 tl_content	youtube	create	5.7	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: customTpl, youtube, playerSize, playerStart, playerStop, playerCaption, playerAspect, splashImage, youtubeOptions, invisible, start, stop, title, playerTitle; not_in_palette: Fields were not processed (not in the active palette or read-only)
 tl_content	alias (tl_content)	lesen	5.7	it-admin	ok	128 Felder
 tl_content	alias (tl_content)	get	5.7	it-admin	ok	
-tl_content	alias (tl_content)	create	5.7	it-admin	ok	id 3221, Version 1
+tl_content	alias (tl_content)	create	5.7	it-admin	ok	id 4271, Version 1
 tl_content	alias (tl_content)	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	alias (tl_content)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	alias (tl_content)	verschieben	5.7	it-admin	ok	sorting 192 vor 256
 tl_content	alias (tl_content)	loeschen	5.7	it-admin	ok	
-tl_content	alias (tl_content)	undo	5.7	it-admin	ok	Original-ID 3221
+tl_content	alias (tl_content)	undo	5.7	it-admin	ok	Original-ID 4271
 tl_content	alias (tl_content)	get	5.7	it-editor	ok	
-tl_content	alias (tl_content)	create	5.7	it-editor	ok	id 3222, Version 1
+tl_content	alias (tl_content)	create	5.7	it-editor	ok	id 4272, Version 1
 tl_content	alias (tl_content)	rundlauf	5.7	it-editor	ok	4 Felder gleich
 tl_content	alias (tl_content)	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	alias (tl_content)	verschieben	5.7	it-editor	ok	sorting 192 vor 256
 tl_content	alias (tl_content)	loeschen	5.7	it-editor	ok	
-tl_content	alias (tl_content)	undo	5.7	it-editor	ok	Original-ID 3222
+tl_content	alias (tl_content)	undo	5.7	it-editor	ok	Original-ID 4272
 tl_content	element_group (tl_content)	lesen	5.7	it-admin	ok	128 Felder
 tl_content	element_group (tl_content)	get	5.7	it-admin	ok	
-tl_content	element_group (tl_content)	create	5.7	it-admin	ok	id 3223, Version 1
+tl_content	element_group (tl_content)	create	5.7	it-admin	ok	id 4273, Version 1
 tl_content	element_group (tl_content)	rundlauf	5.7	it-admin	ok	9 Felder gleich
 tl_content	element_group (tl_content)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	element_group (tl_content)	verschieben	5.7	it-admin	ok	sorting 192 vor 256
 tl_content	element_group (tl_content)	loeschen	5.7	it-admin	ok	
-tl_content	element_group (tl_content)	undo	5.7	it-admin	ok	Original-ID 3223
+tl_content	element_group (tl_content)	undo	5.7	it-admin	ok	Original-ID 4273
 tl_content	element_group (tl_content)	get	5.7	it-editor	verweigert	The backend user may not edit tl_content.id=351.
 tl_content	module (tl_content)	lesen	5.7	it-admin	ok	128 Felder
 tl_content	module (tl_content)	get	5.7	it-admin	ok	
-tl_content	module (tl_content)	create	5.7	it-admin	ok	id 3224, Version 1
+tl_content	module (tl_content)	create	5.7	it-admin	ok	id 4274, Version 1
 tl_content	module (tl_content)	rundlauf	5.7	it-admin	ok	8 Felder gleich
 tl_content	module (tl_content)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	module (tl_content)	verschieben	5.7	it-admin	ok	sorting 320 vor 384
 tl_content	module (tl_content)	loeschen	5.7	it-admin	ok	
-tl_content	module (tl_content)	undo	5.7	it-admin	ok	Original-ID 3224
+tl_content	module (tl_content)	undo	5.7	it-admin	ok	Original-ID 4274
 tl_content	module (tl_content)	get	5.7	it-editor	ok	
-tl_content	module (tl_content)	create	5.7	it-editor	ok	id 3225, Version 1
+tl_content	module (tl_content)	create	5.7	it-editor	ok	id 4275, Version 1
 tl_content	module (tl_content)	rundlauf	5.7	it-editor	ok	4 Felder gleich
 tl_content	module (tl_content)	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	module (tl_content)	verschieben	5.7	it-editor	ok	sorting 320 vor 384
 tl_content	module (tl_content)	loeschen	5.7	it-editor	ok	
-tl_content	module (tl_content)	undo	5.7	it-editor	ok	Original-ID 3225
+tl_content	module (tl_content)	undo	5.7	it-editor	ok	Original-ID 4275
 tl_content	text (tl_content)	lesen	5.7	it-admin	ok	128 Felder
 tl_content	text (tl_content)	get	5.7	it-admin	ok	
-tl_content	text (tl_content)	create	5.7	it-admin	ok	id 3226, Version 1
+tl_content	text (tl_content)	create	5.7	it-admin	ok	id 4276, Version 1
 tl_content	text (tl_content)	rundlauf	5.7	it-admin	ok	11 Felder gleich
 tl_content	text (tl_content)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	text (tl_content)	verschieben	5.7	it-admin	ok	sorting 64 vor 128
 tl_content	text (tl_content)	loeschen	5.7	it-admin	ok	
-tl_content	text (tl_content)	undo	5.7	it-admin	ok	Original-ID 3226
+tl_content	text (tl_content)	undo	5.7	it-admin	ok	Original-ID 4276
 tl_content	text (tl_content)	get	5.7	it-editor	ok	
-tl_content	text (tl_content)	create	5.7	it-editor	ok	id 3227, Version 1
+tl_content	text (tl_content)	create	5.7	it-editor	ok	id 4277, Version 1
 tl_content	text (tl_content)	rundlauf	5.7	it-editor	ok	6 Felder gleich
 tl_content	text (tl_content)	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	text (tl_content)	verschieben	5.7	it-editor	ok	sorting 64 vor 128
 tl_content	text (tl_content)	loeschen	5.7	it-editor	ok	
-tl_content	text (tl_content)	undo	5.7	it-editor	ok	Original-ID 3227
+tl_content	text (tl_content)	undo	5.7	it-editor	ok	Original-ID 4277
 tl_content	text (tl_news)	lesen	5.7	it-admin	ok	128 Felder
 tl_content	text (tl_news)	get	5.7	it-admin	ok	
-tl_content	text (tl_news)	create	5.7	it-admin	ok	id 3228, Version 1
+tl_content	text (tl_news)	create	5.7	it-admin	ok	id 4278, Version 1
 tl_content	text (tl_news)	rundlauf	5.7	it-admin	ok	11 Felder gleich
 tl_content	text (tl_news)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_content	text (tl_news)	verschieben	5.7	it-admin	ok	sorting 64 vor 128
 tl_content	text (tl_news)	loeschen	5.7	it-admin	ok	
-tl_content	text (tl_news)	undo	5.7	it-admin	ok	Original-ID 3228
+tl_content	text (tl_news)	undo	5.7	it-admin	ok	Original-ID 4278
 tl_content	text (tl_news)	get	5.7	it-editor	ok	
-tl_content	text (tl_news)	create	5.7	it-editor	ok	id 3229, Version 1
+tl_content	text (tl_news)	create	5.7	it-editor	ok	id 4279, Version 1
 tl_content	text (tl_news)	rundlauf	5.7	it-editor	ok	6 Felder gleich
 tl_content	text (tl_news)	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: invisible
 tl_content	text (tl_news)	verschieben	5.7	it-editor	ok	sorting 64 vor 128
 tl_content	text (tl_news)	loeschen	5.7	it-editor	ok	
-tl_content	text (tl_news)	undo	5.7	it-editor	ok	Original-ID 3229
+tl_content	text (tl_news)	undo	5.7	it-editor	ok	Original-ID 4279
 tl_module	articlelist	lesen	5.7	it-admin	ok	143 Felder
 tl_module	articlelist	get	5.7	it-admin	ok	
 tl_module	articlelist	create	5.7	it-admin	ok	id 344, Version 1
@@ -1973,76 +1997,100 @@ tl_module	unsubscribe	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_module	unsubscribe	verschieben	5.7	it-admin	-	nicht manuell sortiert
 tl_module	unsubscribe	loeschen	5.7	it-admin	ok	
 tl_module	unsubscribe	undo	5.7	it-admin	ok	Original-ID 379
-tl_form_field	captcha	lesen	5.7	it-admin	ok	48 Felder
+tl_form_field	captcha	lesen	5.7	it-admin	ok	49 Felder
 tl_form_field	captcha	get	5.7	it-admin	ok	
-tl_form_field	captcha	create	5.7	it-admin	ok	id 82, Version 1
+tl_form_field	captcha	create	5.7	it-admin	ok	id 90, Version 1
 tl_form_field	captcha	rundlauf	5.7	it-admin	ok	7 Felder gleich
 tl_form_field	captcha	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_form_field	captcha	verschieben	5.7	it-admin	ok	sorting 752 vor 768
 tl_form_field	captcha	loeschen	5.7	it-admin	ok	
-tl_form_field	captcha	undo	5.7	it-admin	ok	Original-ID 82
-tl_form_field	explanation	lesen	5.7	it-admin	ok	48 Felder
+tl_form_field	captcha	undo	5.7	it-admin	ok	Original-ID 90
+tl_form_field	checkbox	lesen	5.7	it-admin	ok	49 Felder
+tl_form_field	checkbox	get	5.7	it-admin	ok	
+tl_form_field	checkbox	create	5.7	it-admin	ok	id 91, Version 1
+tl_form_field	checkbox	rundlauf	5.7	it-admin	ok	10 Felder gleich
+tl_form_field	checkbox	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	checkbox	verschieben	5.7	it-admin	ok	sorting 576 vor 640
+tl_form_field	checkbox	loeschen	5.7	it-admin	ok	
+tl_form_field	checkbox	undo	5.7	it-admin	ok	Original-ID 91
+tl_form_field	explanation	lesen	5.7	it-admin	ok	49 Felder
 tl_form_field	explanation	get	5.7	it-admin	ok	
-tl_form_field	explanation	create	5.7	it-admin	ok	id 83, Version 1
+tl_form_field	explanation	create	5.7	it-admin	ok	id 92, Version 1
 tl_form_field	explanation	rundlauf	5.7	it-admin	ok	5 Felder gleich
 tl_form_field	explanation	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_form_field	explanation	verschieben	5.7	it-admin	ok	sorting 720 vor 736
 tl_form_field	explanation	loeschen	5.7	it-admin	ok	
-tl_form_field	explanation	undo	5.7	it-admin	ok	Original-ID 83
-tl_form_field	select	lesen	5.7	it-admin	ok	48 Felder
+tl_form_field	explanation	undo	5.7	it-admin	ok	Original-ID 92
+tl_form_field	password	lesen	5.7	it-admin	ok	49 Felder
+tl_form_field	password	get	5.7	it-admin	ok	
+tl_form_field	password	create	5.7	it-admin	ok	id 93, Version 1
+tl_form_field	password	rundlauf	5.7	it-admin	ok	15 Felder gleich
+tl_form_field	password	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	password	verschieben	5.7	it-admin	ok	sorting 320 vor 384
+tl_form_field	password	loeschen	5.7	it-admin	ok	
+tl_form_field	password	undo	5.7	it-admin	ok	Original-ID 93
+tl_form_field	select	lesen	5.7	it-admin	ok	49 Felder
 tl_form_field	select	get	5.7	it-admin	ok	
-tl_form_field	select	create	5.7	it-admin	ok	id 84, Version 1
+tl_form_field	select	create	5.7	it-admin	ok	id 94, Version 1
 tl_form_field	select	rundlauf	5.7	it-admin	ok	11 Felder gleich
 tl_form_field	select	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_form_field	select	verschieben	5.7	it-admin	ok	sorting 64 vor 128
 tl_form_field	select	loeschen	5.7	it-admin	ok	
-tl_form_field	select	undo	5.7	it-admin	ok	Original-ID 84
-tl_form_field	submit	lesen	5.7	it-admin	ok	48 Felder
+tl_form_field	select	undo	5.7	it-admin	ok	Original-ID 94
+tl_form_field	submit	lesen	5.7	it-admin	ok	49 Felder
 tl_form_field	submit	get	5.7	it-admin	ok	
 tl_form_field	submit	create	5.7	it-admin	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_form_field.id=13 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 13
-tl_form_field	text	lesen	5.7	it-admin	ok	48 Felder
+tl_form_field	text	lesen	5.7	it-admin	ok	49 Felder
 tl_form_field	text	get	5.7	it-admin	ok	
-tl_form_field	text	create	5.7	it-admin	ok	id 86, Version 1
+tl_form_field	text	create	5.7	it-admin	ok	id 96, Version 1
 tl_form_field	text	rundlauf	5.7	it-admin	ok	15 Felder gleich
 tl_form_field	text	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_form_field	text	verschieben	5.7	it-admin	ok	sorting 64 vor 128
 tl_form_field	text	loeschen	5.7	it-admin	ok	
-tl_form_field	text	undo	5.7	it-admin	ok	Original-ID 86
-tl_form_field	textarea	lesen	5.7	it-admin	ok	48 Felder
+tl_form_field	text	undo	5.7	it-admin	ok	Original-ID 96
+tl_form_field	textarea	lesen	5.7	it-admin	ok	49 Felder
 tl_form_field	textarea	get	5.7	it-admin	ok	
-tl_form_field	textarea	create	5.7	it-admin	ok	id 87, Version 1
+tl_form_field	textarea	create	5.7	it-admin	ok	id 97, Version 1
 tl_form_field	textarea	rundlauf	5.7	it-admin	ok	16 Felder gleich
 tl_form_field	textarea	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
 tl_form_field	textarea	verschieben	5.7	it-admin	ok	sorting 576 vor 640
 tl_form_field	textarea	loeschen	5.7	it-admin	ok	
-tl_form_field	textarea	undo	5.7	it-admin	ok	Original-ID 87
+tl_form_field	textarea	undo	5.7	it-admin	ok	Original-ID 97
+tl_form_field	upload	lesen	5.7	it-admin	ok	49 Felder
+tl_form_field	upload	get	5.7	it-admin	ok	
+tl_form_field	upload	create	5.7	it-admin	ok	id 98, Version 1
+tl_form_field	upload	rundlauf	5.7	it-admin	ok	21 Felder gleich
+tl_form_field	upload	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	upload	verschieben	5.7	it-admin	ok	sorting 832 vor 896
+tl_form_field	upload	loeschen	5.7	it-admin	ok	
+tl_form_field	upload	undo	5.7	it-admin	ok	Original-ID 98
 tl_article	-	lesen	5.7	it-admin	ok	19 Felder
 tl_article	-	get	5.7	it-admin	ok	
-tl_article	-	create	5.7	it-admin	ok	id 136, Version 1
+tl_article	-	create	5.7	it-admin	ok	id 140, Version 1
 tl_article	-	rundlauf	5.7	it-admin	ok	14 Felder gleich
 tl_article	-	sichtbarkeit	5.7	it-admin	ok	geschaltet: published
 tl_article	-	verschieben	5.7	it-admin	ok	sorting 96 vor 128
 tl_article	-	loeschen	5.7	it-admin	ok	
-tl_article	-	undo	5.7	it-admin	ok	Original-ID 136
-tl_page	-	lesen	5.7	it-admin	ok	78 Felder
+tl_article	-	undo	5.7	it-admin	ok	Original-ID 140
+tl_page	-	lesen	5.7	it-admin	ok	88 Felder
 tl_page	-	get	5.7	it-admin	ok	
-tl_page	-	create	5.7	it-admin	ok	id 106, Version 1
-tl_page	-	rundlauf	5.7	it-admin	ok	25 Felder gleich
+tl_page	-	create	5.7	it-admin	ok	id 111, Version 1
+tl_page	-	rundlauf	5.7	it-admin	ok	35 Felder gleich
 tl_page	-	auto-artikel	5.7	it-admin	ok	1 Artikel
 tl_page	-	sichtbarkeit	5.7	it-admin	ok	geschaltet: published
 tl_page	-	verschieben	5.7	it-admin	ok	sorting 248 vor 256
 tl_page	-	loeschen	5.7	it-admin	ok	
-tl_page	-	undo	5.7	it-admin	ok	Original-ID 106
-tl_news	-	lesen	5.7	it-admin	ok	39 Felder
+tl_page	-	undo	5.7	it-admin	ok	Original-ID 111
+tl_news	-	lesen	5.7	it-admin	ok	49 Felder
 tl_news	-	get	5.7	it-admin	ok	
-tl_news	-	create	5.7	it-admin	ok	id 32, Version 1
-tl_news	-	rundlauf	5.7	it-admin	ok	28 Felder gleich
+tl_news	-	create	5.7	it-admin	ok	id 40, Version 1
+tl_news	-	rundlauf	5.7	it-admin	ok	38 Felder gleich
 tl_news	-	sichtbarkeit	5.7	it-admin	ok	geschaltet: published
 tl_news	-	verschieben	5.7	it-admin	-	nicht manuell sortiert
 tl_news	-	loeschen	5.7	it-admin	ok	
-tl_news	-	undo	5.7	it-admin	ok	Original-ID 32
+tl_news	-	undo	5.7	it-admin	ok	Original-ID 40
 tl_news	-	get	5.7	it-editor	ok	
-tl_news	-	create	5.7	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: pageTitle, robots, description, overwriteMeta, published, start, stop, linkText, canonicalLink, searchIndexer; validation: The record was not saved. {"size":"Invalid option value!"}
+tl_news	-	create	5.7	it-editor	verweigert	Admin speichert dieselben Werte, Redakteur ohne Feldrecht: pageTitle, robots, description, overwriteMeta, published, start, stop, linkText, canonicalLink, searchIndexer, og_title, og_type, og_image, og_properties, twitter_site, twitter_creator, twitter_card, twitter_title, twitter_description, twitt
 tl_news_archive	-	lesen	5.7	it-admin	ok	14 Felder
 tl_news_archive	-	get	5.7	it-admin	ok	
 tl_news_archive	-	create	5.7	it-admin	ok	id 11, Version 1
@@ -2051,21 +2099,21 @@ tl_news_archive	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_news_archive	-	verschieben	5.7	it-admin	-	keine Elterntabelle
 tl_news_archive	-	loeschen	5.7	it-admin	ok	
 tl_news_archive	-	undo	5.7	it-admin	ok	Original-ID 11
-tl_calendar_events	-	lesen	5.7	it-admin	ok	56 Felder
+tl_calendar_events	-	lesen	5.7	it-admin	ok	66 Felder
 tl_calendar_events	-	get	5.7	it-admin	ok	
-tl_calendar_events	-	create	5.7	it-admin	ok	id 42, Version 1
-tl_calendar_events	-	rundlauf	5.7	it-admin	ok	31 Felder gleich, davon 1 reg_*, von Contao normalisiert: startDate (Datum in Contao-Zeitzone), endDate (Datum in Contao-Zeitzone)
+tl_calendar_events	-	create	5.7	it-admin	ok	id 43, Version 1
+tl_calendar_events	-	rundlauf	5.7	it-admin	ok	41 Felder gleich, davon 1 reg_*, von Contao normalisiert: startDate (Datum in Contao-Zeitzone), endDate (Datum in Contao-Zeitzone)
 tl_calendar_events	-	sichtbarkeit	5.7	it-admin	ok	geschaltet: published
 tl_calendar_events	-	verschieben	5.7	it-admin	-	nicht manuell sortiert
 tl_calendar_events	-	loeschen	5.7	it-admin	ok	
-tl_calendar_events	-	undo	5.7	it-admin	ok	Original-ID 42
+tl_calendar_events	-	undo	5.7	it-admin	ok	Original-ID 43
 tl_calendar_events	-	get	5.7	it-editor	ok	
-tl_calendar_events	-	create	5.7	it-editor	ok	id 43, Version 1
+tl_calendar_events	-	create	5.7	it-editor	ok	id 44, Version 1
 tl_calendar_events	-	rundlauf	5.7	it-editor	ok	17 Felder gleich, von Contao normalisiert: startDate (Datum in Contao-Zeitzone), endDate (Datum in Contao-Zeitzone)
 tl_calendar_events	-	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: published
 tl_calendar_events	-	verschieben	5.7	it-editor	-	nicht manuell sortiert
 tl_calendar_events	-	loeschen	5.7	it-editor	ok	
-tl_calendar_events	-	undo	5.7	it-editor	ok	Original-ID 43
+tl_calendar_events	-	undo	5.7	it-editor	ok	Original-ID 44
 tl_calendar	-	lesen	5.7	it-admin	ok	16 Felder
 tl_calendar	-	get	5.7	it-admin	ok	
 tl_calendar	-	create	5.7	it-admin	ok	id 14, Version 1
@@ -2074,31 +2122,31 @@ tl_calendar	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_calendar	-	verschieben	5.7	it-admin	-	keine Elterntabelle
 tl_calendar	-	loeschen	5.7	it-admin	ok	
 tl_calendar	-	undo	5.7	it-admin	ok	Original-ID 14
-tl_faq	-	lesen	5.7	it-admin	ok	26 Felder
+tl_faq	-	lesen	5.7	it-admin	ok	36 Felder
 tl_faq	-	get	5.7	it-admin	ok	
-tl_faq	-	create	5.7	it-admin	ok	id 29, Version 1
-tl_faq	-	rundlauf	5.7	it-admin	ok	12 Felder gleich
+tl_faq	-	create	5.7	it-admin	ok	id 31, Version 1
+tl_faq	-	rundlauf	5.7	it-admin	ok	22 Felder gleich
 tl_faq	-	sichtbarkeit	5.7	it-admin	ok	geschaltet: published
 tl_faq	-	verschieben	5.7	it-admin	ok	sorting 16 vor 32
 tl_faq	-	loeschen	5.7	it-admin	ok	
-tl_faq	-	undo	5.7	it-admin	ok	Original-ID 29
+tl_faq	-	undo	5.7	it-admin	ok	Original-ID 31
 tl_faq	-	get	5.7	it-editor	verweigert	The backend user may not access module "faq".
 tl_faq_category	-	lesen	5.7	it-admin	ok	13 Felder
 tl_faq_category	-	get	5.7	it-admin	ok	
-tl_faq_category	-	create	5.7	it-admin	ok	id 28, Version 1
+tl_faq_category	-	create	5.7	it-admin	ok	id 29, Version 1
 tl_faq_category	-	rundlauf	5.7	it-admin	ok	11 Felder gleich
 tl_faq_category	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_faq_category	-	verschieben	5.7	it-admin	-	keine Elterntabelle
 tl_faq_category	-	loeschen	5.7	it-admin	ok	
-tl_faq_category	-	undo	5.7	it-admin	ok	Original-ID 28
-tl_form	-	lesen	5.7	it-admin	ok	23 Felder
+tl_faq_category	-	undo	5.7	it-admin	ok	Original-ID 29
+tl_form	-	lesen	5.7	it-admin	ok	29 Felder
 tl_form	-	get	5.7	it-admin	ok	
-tl_form	-	create	5.7	it-admin	ok	id 16, Version 1
-tl_form	-	rundlauf	5.7	it-admin	ok	15 Felder gleich
+tl_form	-	create	5.7	it-admin	ok	id 17, Version 1
+tl_form	-	rundlauf	5.7	it-admin	ok	16 Felder gleich
 tl_form	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_form	-	verschieben	5.7	it-admin	-	keine Elterntabelle
 tl_form	-	loeschen	5.7	it-admin	ok	
-tl_form	-	undo	5.7	it-admin	ok	Original-ID 16
+tl_form	-	undo	5.7	it-admin	ok	Original-ID 17
 tl_layout	-	lesen	5.7	it-admin	ok	39 Felder
 tl_layout	-	get	5.7	it-admin	ok	
 tl_layout	-	create	5.7	it-admin	ok	id 36, Version 1
@@ -2141,14 +2189,14 @@ tl_image_size	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_image_size	-	verschieben	5.7	it-admin	-	nicht manuell sortiert
 tl_image_size	-	loeschen	5.7	it-admin	ok	
 tl_image_size	-	undo	5.7	it-admin	ok	Original-ID 6
-tl_calendar_events	reg_* (Termin B)	lesen	5.7	it-admin	ok	56 Felder
+tl_calendar_events	reg_* (Termin B)	lesen	5.7	it-admin	ok	66 Felder
 tl_calendar_events	reg_* (Termin B)	get	5.7	it-admin	ok	
-tl_calendar_events	reg_* (Termin B)	create	5.7	it-admin	ok	id 44, Version 1
-tl_calendar_events	reg_* (Termin B)	rundlauf	5.7	it-admin	ok	35 Felder gleich, davon 9 reg_*
+tl_calendar_events	reg_* (Termin B)	create	5.7	it-admin	ok	id 45, Version 1
+tl_calendar_events	reg_* (Termin B)	rundlauf	5.7	it-admin	ok	45 Felder gleich, davon 9 reg_*
 tl_calendar_events	reg_* (Termin B)	sichtbarkeit	5.7	it-admin	ok	geschaltet: published
 tl_calendar_events	reg_* (Termin B)	verschieben	5.7	it-admin	-	nicht manuell sortiert
 tl_calendar_events	reg_* (Termin B)	loeschen	5.7	it-admin	ok	
-tl_calendar_events	reg_* (Termin B)	undo	5.7	it-admin	ok	Original-ID 44
+tl_calendar_events	reg_* (Termin B)	undo	5.7	it-admin	ok	Original-ID 45
 tl_calendar_events	reg_* (Termin B)	get	5.7	it-editor	verweigert	Not enough permissions to read [Subject: Source: tl_calendar_events; ID: 39].
 tl_calendar	reg_* (Booking Test)	lesen	5.7	it-admin	ok	16 Felder
 tl_calendar	reg_* (Booking Test)	get	5.7	it-admin	ok	
@@ -2212,21 +2260,21 @@ tl_event_tags	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_event_tags	-	verschieben	5.7	it-admin	-	keine Elterntabelle
 tl_event_tags	-	loeschen	5.7	it-admin	ok	
 tl_event_tags	-	undo	5.7	it-admin	ok	Original-ID 3
-tl_calendar_events	event_tags	lesen	5.7	it-admin	ok	56 Felder
+tl_calendar_events	event_tags	lesen	5.7	it-admin	ok	66 Felder
 tl_calendar_events	event_tags	get	5.7	it-admin	ok	
-tl_calendar_events	event_tags	create	5.7	it-admin	ok	id 45, Version 1
-tl_calendar_events	event_tags	rundlauf	5.7	it-admin	ok	27 Felder gleich, davon 1 reg_*
+tl_calendar_events	event_tags	create	5.7	it-admin	ok	id 46, Version 1
+tl_calendar_events	event_tags	rundlauf	5.7	it-admin	ok	37 Felder gleich, davon 1 reg_*
 tl_calendar_events	event_tags	sichtbarkeit	5.7	it-admin	ok	geschaltet: published
 tl_calendar_events	event_tags	verschieben	5.7	it-admin	-	nicht manuell sortiert
 tl_calendar_events	event_tags	loeschen	5.7	it-admin	ok	
-tl_calendar_events	event_tags	undo	5.7	it-admin	ok	Original-ID 45
+tl_calendar_events	event_tags	undo	5.7	it-admin	ok	Original-ID 46
 tl_calendar_events	event_tags	get	5.7	it-editor	ok	
-tl_calendar_events	event_tags	create	5.7	it-editor	ok	id 46, Version 1
+tl_calendar_events	event_tags	create	5.7	it-editor	ok	id 47, Version 1
 tl_calendar_events	event_tags	rundlauf	5.7	it-editor	ok	13 Felder gleich
 tl_calendar_events	event_tags	sichtbarkeit	5.7	it-editor	verweigert	The backend user may not edit these fields: published
 tl_calendar_events	event_tags	verschieben	5.7	it-editor	-	nicht manuell sortiert
 tl_calendar_events	event_tags	loeschen	5.7	it-editor	ok	
-tl_calendar_events	event_tags	undo	5.7	it-editor	ok	Original-ID 46
+tl_calendar_events	event_tags	undo	5.7	it-editor	ok	Original-ID 47
 tl_module	eventlist (filter_event_tags)	lesen	5.7	it-admin	ok	143 Felder
 tl_module	eventlist (filter_event_tags)	get	5.7	it-admin	ok	
 tl_module	eventlist (filter_event_tags)	create	5.7	it-admin	ok	id 380, Version 1
@@ -2282,7 +2330,7 @@ tl_settings	-	get	5.7	it-admin	grenze	not_found: Table "tl_settings" does not ex
 tl_files	ordner verschachtelt	mkdir	5.7	it-admin	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.7	it-admin	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.7	it-admin	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-d52b48/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-b68246/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.7	it-admin	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.7	it-admin	gesperrt	Exit 2 invalid_input: Active content (".html") cannot be uploaded through the bridge. | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.7	it-admin	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -2294,18 +2342,18 @@ tl_files	--name --type	list	5.7	it-admin	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.7	it-admin	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.7	it-admin	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.7	it-admin	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.7	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-d52b48/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.7	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-b68246/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.7	it-admin	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.7	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-d52b48/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-d52b48/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.7	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-b68246/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-b68246/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.7	it-admin	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.7	it-admin	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-d52b48/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-b68246/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
 tl_files	ordner rekursiv	delete	5.7	it-admin	ok	Zeilen und Ordner weg; Protokoll mit Operator
 tl_files	ordner verschachtelt	mkdir	5.7	it-editor	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.7	it-editor	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.7	it-editor	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-d52b48/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-b68246/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.7	it-editor	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.7	it-editor	gesperrt	Exit 2 invalid_input: Active content (".html") cannot be uploaded through the bridge. | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.7	it-editor	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -2317,18 +2365,18 @@ tl_files	--name --type	list	5.7	it-editor	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.7	it-editor	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.7	it-editor	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.7	it-editor	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.7	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-d52b48/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.7	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-b68246/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.7	it-editor	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.7	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-d52b48/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-d52b48/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.7	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-b68246/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-b68246/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.7	it-editor	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.7	it-editor	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-d52b48/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
-tl_files	ordner rekursiv	delete	5.7	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-d52b48/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-b68246/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner rekursiv	delete	5.7	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-b68246/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
 tl_files	außerhalb Mount	list	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	get	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	usages	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
-tl_files	außerhalb Mount	mkdir	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-d52b48". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
+tl_files	außerhalb Mount	mkdir	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-b68246". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	upload	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	meta	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	move	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
@@ -2457,13 +2505,13 @@ tl_content	rsce_acli_simple	rsce-dropped-probelauf	5.7	it-admin	ok	--dry-run nen
 tl_content	rsce_acli_simple	rsce-dropped	5.7	it-admin	ok	gespeichert ohne linktext (Bytes gleich Referenz ohne diese Schlüssel, SQL); dropped wie im Probelauf
 tl_content	rsce_acli_simple	update-rsce-data	5.7	it-admin	gesperrt	Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); Field "rsce_data" of RockSolid Custom Elements takes an object (as record:get returns it), not a JSON string; a string would be saved empty.
 tl_content	rsce_acli_simple	typwechsel	5.7	it-admin	gesperrt	Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); Changing the type to or from RockSolid Custom Elements types (rsce_acli_simple → text) is not supported for agents; create a new element instead.
-tl_autolink	wurzel	create	5.7	it-admin	grenze	Exit 3, keine Zeile: mode 5 ohne rootPaste, auch das Backend legt auf der Wurzel nicht an (nur unter einem Begriff)
+tl_autolink	wurzel	create	5.7	it-admin	ok	Exit 0 auf der Wurzel (rootPaste wie im Backend, autolink ab 0.5.4); Zeile danach gelöscht
 tl_autolink	regex	update-ungueltig	5.7	it-admin	gesperrt	tag „Acli(wort“, regex an: Exit 2 validation (kompiliert nicht); „Acli(wort)“ ohne --force Exit 3; CHECKSUM unverändert
 tl_maplibre_location	-	icon-unbekannt	5.7	it-admin	grenze	Exit 0, values.icon „“, warnings.emptied_fields [icon]: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich)
 tl_content	maplibre_map	rundlauf-leere-liste	5.7	it-admin	ok	Karte 3170: maplibre_category_colors null aus get --palette, Probelauf Exit 0 (vorher Exit 1 TypeError)
 tl_maplibre_location	-	loeschen-verwendet	5.7	it-admin	grenze	Probelauf Exit 0, cascade leer, 1 Verweis(e) in tl_content.maplibre_locations bleiben als Waise (Backend gleich, undo stellt her)
 tl_event_tags	-	loeschen-verwendet	5.7	it-admin	grenze	Probelauf Exit 0, cascade leer, 2 Verweis(e) in tl_calendar_events.event_tags, tl_module.filter_event_tags bleiben als Waise (Backend gleich, undo stellt her)
-tl_autolink	-	seitencache	5.7	it-admin	grenze	vorher fresh, nach update weiter fresh ohne „acli-matrix“: keine Invalidierung (Bundle ohne Cache-Tags); zurückgesetzt, HTTP-Cache geleert
+tl_autolink	-	seitencache	5.7	it-admin	ok	Seite eigene-test-a.html zeigt die Änderung sofort
 tl_maplibre_location	-	seitencache	5.7	it-admin	ok	Seite eigene-test-a.html zeigt die Änderung sofort
 tl_maplibre_location	-	geocoding-fehler	5.7	it-admin	grenze	Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten wie im Backend, warnings.contao_messages „Geocoding fehlgeschlagen …“
 tl_member	member-directory	veroeffentlichen-ohne-option	5.7	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert

@@ -2358,8 +2358,17 @@ function eigeneMatrix(): void
     $max = $id('SELECT MAX(id) FROM tl_autolink');
     $before = $sum();
     [$exit, $json] = console(['agent:record:create', 'tl_autolink', $admin], ['tag' => 'acli-wurzel', 'type' => 'none']);
-    $ok = 3 === $exit && 5 === (int) ($sorting['mode'] ?? 0) && !($sorting['rootPaste'] ?? false) && $id('SELECT MAX(id) FROM tl_autolink') === $max && $sum() === $before;
-    row('tl_autolink', 'wurzel', 'create', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 3, keine Zeile: mode 5 ohne rootPaste, auch das Backend legt auf der Wurzel nicht an (nur unter einem Begriff)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    // Ab autolink 0.5.4 rootPaste: Anlegen auf der Wurzel wie im Backend erlaubt; die Zeile wird wieder gelöscht.
+    if ($sorting['rootPaste'] ?? false) {
+        $new = (int) ($json['id'] ?? 0);
+        $ok = 0 === $exit && 'acli-wurzel' === (sql("SELECT tag FROM tl_autolink WHERE id = $new")[0][0] ?? null);
+        0 === $exit && console(['agent:record:delete', 'tl_autolink', (string) $new, $admin]);
+        $ok = $ok && [] === sql("SELECT id FROM tl_autolink WHERE id = $new");
+        row('tl_autolink', 'wurzel', 'create', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Exit 0 auf der Wurzel (rootPaste wie im Backend, autolink ab 0.5.4); Zeile danach gelöscht' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    } else {
+        $ok = 3 === $exit && 5 === (int) ($sorting['mode'] ?? 0) && $id('SELECT MAX(id) FROM tl_autolink') === $max && $sum() === $before;
+        row('tl_autolink', 'wurzel', 'create', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 3, keine Zeile: mode 5 ohne rootPaste, auch das Backend legt auf der Wurzel nicht an (nur unter einem Begriff)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    }
 
     // Regex (E2): ungültiges Muster Exit 2 am Feld tag (im Frontend verlöre sonst jede Seite ihren Text, Messung E1), gültiges
     // nur mit --force (ReDoS nicht erkennbar); nichts geändert.
@@ -2376,7 +2385,9 @@ function eigeneMatrix(): void
         }
     }
 
-    $ok = 2 === $exit && ['tag' => 'invalid regular expression'] === ($json['fields'] ?? null) && 3 === $exit2 && ['tag' => 'needs --force'] === ($json2['fields'] ?? null) && $sum() === $before;
+    // Bis autolink 0.5.3 meldet die Bridge das Muster, ab 0.5.4 das Bundle selbst (an tag und regex); Exit 2 bleibt.
+    $rejected = ['tag' => 'invalid regular expression'] === ($json['fields'] ?? null) || ('validation' === ($json['code'] ?? null) && '' !== ($json['fields']['tag'] ?? ''));
+    $ok = 2 === $exit && $rejected && 3 === $exit2 && ['tag' => 'needs --force'] === ($json2['fields'] ?? null) && $sum() === $before;
     row('tl_autolink', 'regex', 'update-ungueltig', 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? 'tag „Acli(wort“, regex an: Exit 2 validation (kompiliert nicht); „Acli(wort)“ ohne --force Exit 3; CHECKSUM unverändert' : "Exit $exit/$exit2 ".json_encode([$json, $json2], JSON_UNESCAPED_UNICODE));
 
     // Icon-Auswahl: unbekannter Schlüssel wird vom Widget zu '' (Backend gleich); seit E2 als warnings.emptied_fields gemeldet.
