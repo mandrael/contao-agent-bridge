@@ -56,8 +56,9 @@ installation's building blocks (elements, modules, hooks, DCA) as JSON; read onl
 
 **Change text.** `record:get tl_content 42` → adjust the value → `record:update tl_content 42 --if-match=<fingerprint>
 --operator=…` with only the changed fields. The response names `changed` and the new `version`.
-Row fields (`rowWizard`, Contao 5.7): always send the whole list of objects, only columns from `describe`; dates and times
-as text in the format given there (no timestamp). Other shapes or unknown columns → exit 2.
+Row fields (`rowWizard`, Contao 5.7): always send the whole list, every row with every column from `describe` (`null` for
+empty, as `record:get` returns them); dates and times as text in the format given there (no timestamp). Other shapes, missing
+or unknown columns, too many or too few rows → exit 2. Fields with file or page columns: exit 3.
 
 **New element.** Get a template: `record:get tl_content <similar> --palette --operator=…` returns exactly the payload
 `record:create` accepts. Adjust it, then `record:create tl_content --after=<id> --operator=…` (or `--into=<article>`,

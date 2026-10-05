@@ -1141,6 +1141,13 @@ class RecordWriter
             }
         }
 
+        // Zeilenform vor DC_Table::create() prüfen (sonst liefen INSERT und oncreate_callback schon).
+        foreach ($values as $field => $value) {
+            if ([] === $denied && 'rowWizard' === ($GLOBALS['TL_DCA'][$table]['fields'][$field]['inputType'] ?? null)) {
+                $this->rowWizardRows((string) $field, $GLOBALS['TL_DCA'][$table]['fields'][$field], $value);
+            }
+        }
+
         if ([] === $denied) {
             return;
         }
@@ -1753,7 +1760,7 @@ class RecordWriter
 
             // Der Zeilen-Assistent (5.7) liest die Zeilenzahl aus einem eigenen Schlüssel.
             if ('rowWizard' === ($config['inputType'] ?? null)) {
-                $value = self::rowWizardRows((string) $field, $config, $value);
+                $value = $this->rowWizardRows((string) $field, $config, $value);
                 $value += ['_rows' => array_fill(0, \count($value), '1')];
             }
 
@@ -1770,37 +1777,58 @@ class RecordWriter
     }
 
     /**
-     * Zeilen eines rowWizard streng prüfen: das Widget verwirft unbekannte Spalten still, nimmt Objekte mit Schlüsseln als
-     * Zeilen und bricht bei einem String mit TypeError ab (gemessen 05.10.2026, Contao 5.7). null oder '' heißt keine Zeile
-     * (record:get liefert null für eine leere Spalte). Datum und Zeit stehen als Text im Format der Systemeinstellungen
-     * (wie im Backend gespeichert); ein Zeitstempel scheitert an der Validierung des Unter-Widgets.
+     * Zeilen eines rowWizard streng prüfen, bevor Contao etwas anlegt: das Widget verwirft unbekannte Spalten und Spalten
+     * ohne Eingabefeld still, nimmt Objekte mit Schlüsseln als Zeilen, speichert Arrays in Textzellen, prüft min/max nur im
+     * Browser und bricht bei einem String mit TypeError ab (gemessen 05.10.2026, Contao 5.7; Review Codex). null oder ''
+     * heißt keine Zeile (record:get liefert null für eine leere Spalte), {} wird abgelehnt; jede Zeile nennt jede Spalte.
+     * Felder mit anderen als einfachen Spalten sperrt RecordReader::simpleRows() schon vorher. Datum und Zeit stehen als Text
+     * im Format der Systemeinstellungen.
      *
      * @param array<string, mixed> $config
      *
      * @return list<array<string, mixed>>
      */
-    private static function rowWizardRows(string $field, array $config, mixed $value): array
+    private function rowWizardRows(string $field, array $config, mixed $value): array
     {
         if (null === $value || '' === $value) {
-            return [];
-        }
-
-        if (!\is_array($value) || !array_is_list($value)) {
+            $value = [];
+        } elseif (!\is_array($value) || !array_is_list($value) || ([] === $value && \in_array($field, $this->emptyObjects, true))) {
             throw new AgentException('invalid_input', \sprintf('Field "%s" expects a list of rows (JSON array of objects).', $field), [$field => 'list of rows']);
         }
 
         $columns = $config['fields'] ?? [];
+        $eval = $config['eval'] ?? [];
+        $keys = [...array_keys($columns), ...(\in_array('enable', (array) ($eval['actions'] ?? []), true) ? ['enable'] : [])];
+        [$min, $max] = [$eval['min'] ?? null, $eval['max'] ?? null];
+
+        if ((null !== $min && \count($value) < $min) || (null !== $max && \count($value) > $max)) {
+            throw new AgentException('invalid_input', \sprintf('Field "%s" takes %s to %s rows, %d given.', $field, $min ?? 0, $max ?? 'any number of', \count($value)), [$field => 'row count']);
+        }
 
         foreach ($value as $i => $row) {
-            if (!\is_array($row) || ([] !== $row && array_is_list($row))) {
-                throw new AgentException('invalid_input', \sprintf('Row %d of field "%s" must be an object with the columns %s.', $i, $field, implode(', ', array_keys($columns))), [$field.'['.$i.']' => 'object']);
+            if ($row instanceof \stdClass || !\is_array($row) || [] === $row || array_is_list($row)) {
+                throw new AgentException('invalid_input', \sprintf('Row %d of field "%s" must be an object with the columns %s.', $i, $field, implode(', ', $keys)), [$field.'['.$i.']' => 'object']);
             }
 
-            foreach (array_keys($row) as $column) {
-                if (!isset($columns[$column])) {
-                    throw new AgentException('invalid_input', \sprintf('Field "%s" has no column "%s" (columns: %s).', $field, $column, implode(', ', array_keys($columns))), [$field.'['.$i.'].'.$column => 'unknown']);
+            // Das Widget setzt jede nicht gesendete Spalte auf null: Teilzeilen löschten still (Review dsh).
+            if ([] !== ($missing = array_diff($keys, array_keys($row)))) {
+                throw new AgentException('invalid_input', \sprintf('Row %d of field "%s" lacks the columns %s; send every column (null for empty), as record:get returns them.', $i, $field, implode(', ', $missing)), [$field.'['.$i.']' => 'incomplete']);
+            }
+
+            foreach ($row as $column => $cell) {
+                $path = $field.'['.$i.'].'.$column;
+
+                if (!\in_array($column, $keys, true)) {
+                    throw new AgentException('invalid_input', \sprintf('Field "%s" has no column "%s" (columns: %s).', $field, $column, implode(', ', $keys)), [$path => 'unknown']);
                 }
 
+                $input = 'enable' === $column ? 'checkbox' : ($columns[$column]['inputType'] ?? null);
+                $multiple = 'enable' !== $column && ($columns[$column]['eval']['multiple'] ?? false) && \in_array($input, ['select', 'checkbox'], true);
+                $scalar = static fn (mixed $v): bool => null === $v || \is_scalar($v);
+
+                if (!($scalar($cell) || ($multiple && \is_array($cell) && array_is_list($cell) && array_filter($cell, $scalar) === $cell))) {
+                    throw new AgentException('invalid_input', \sprintf('Column "%s" of field "%s" takes %s.', $column, $field, $multiple ? 'a list of option values' : 'a single value'), [$path => $multiple ? 'list' : 'scalar']);
+                }
             }
         }
 

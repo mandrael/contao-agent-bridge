@@ -536,7 +536,7 @@ class Describer
             'keyValueWizard' === $input => 'list of {key, value}',
             'optionWizard' === $input => 'list of {value, label, default, group}',
             'tableWizard' === $input => 'list of rows (list of strings)',
-            'rowWizard' === $input => 'list of rows {'.implode(', ', array_map(self::rowColumn(...), array_keys($config['fields'] ?? []), $config['fields'] ?? [])).'}',
+            'rowWizard' === $input => 'list of rows {'.implode(', ', [...array_map(self::rowColumn(...), array_keys($config['fields'] ?? []), $config['fields'] ?? []), ...(\in_array('enable', (array) ($eval['actions'] ?? []), true) ? ['enable: "1" or null'] : [])]).'}, every column in every row'.(isset($eval['min']) || isset($eval['max']) ? ', '.($eval['min'] ?? 0).' to '.($eval['max'] ?? 'any number of').' rows' : ''),
             'moduleWizard' === $input => 'list of {mod, col, enable}',
             'sectionWizard' === $input => 'list of {title, id, template, position}',
             'metaWizard' === $input => 'object per language {'.implode(', ', array_keys($eval['metaFields'] ?? [])).'}',
@@ -550,16 +550,28 @@ class Describer
     }
 
     /**
-     * Spalte eines rowWizard: Datum und Zeit speichert das Unter-Widget als Text (kein Zeitstempel), Pflicht markiert,
-     * feste Optionen genannt.
+     * Spalte eines rowWizard: Datum und Zeit speichert das Unter-Widget als Text (kein Zeitstempel), Checkbox als "1",
+     * Pflicht markiert, feste Optionen genannt (auch gruppierte).
      *
      * @param array<string, mixed> $column
      */
     private static function rowColumn(int|string $name, array $column): string
     {
         $rgxp = $column['eval']['rgxp'] ?? null;
-        $format = \in_array($rgxp, ['date', 'time', 'datim'], true) ? 'string "'.Config::get($rgxp.'Format').'"' : self::jsonFormat($column);
-        $options = \is_array($column['options'] ?? null) ? ' one of '.implode('|', array_is_list($column['options']) ? $column['options'] : array_keys($column['options'])) : '';
+        $format = match (true) {
+            \in_array($rgxp, ['date', 'time', 'datim'], true) => 'string "'.Config::get($rgxp.'Format').'"',
+            // record:get liefert die gespeicherte Zelle unverändert ("1" bzw. null), update nimmt auch true/false.
+            'bool' === ($json = self::jsonFormat($column)) => '"1" or null',
+            default => $json,
+        };
+        $values = [];
+
+        // Gruppierte Optionen (optgroup): die Werte liegen eine Ebene tiefer.
+        foreach (\is_array($column['options'] ?? null) ? $column['options'] : [] as $key => $option) {
+            array_push($values, ...(\is_array($option) ? (array_is_list($option) ? $option : array_keys($option)) : [array_is_list($column['options']) ? $option : $key]));
+        }
+
+        $options = [] !== $values ? ' one of '.implode('|', $values) : '';
 
         return $name.': '.$format.$options.(($column['eval']['mandatory'] ?? false) ? ' (required)' : '');
     }

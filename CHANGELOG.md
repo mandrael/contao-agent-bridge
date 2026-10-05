@@ -11,6 +11,11 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   ein Objekt statt einer Liste wurde umgedeutet, ein String oder `null` endete mit Exit 1 (TypeError). Jetzt Exit 2
   `invalid_input` mit Pfad (`data[0].foo`); `null` heißt keine Zeile. `describe` nennt je Spalte Format (Datum/Zeit als Text),
   Optionen und Pflicht. `RowWizardTest` mit Rundlauf byte-gleich und Gegenprobe.
+  Nach Review (dsh, Codex): jede Zeile muss jede Spalte nennen (das Widget setzte fehlende still auf null), Zellen nur
+  Einzelwerte (Listen nur bei Mehrfachauswahl), `min`/`max` und `enable` geprüft, Prüfung schon vor dem Anlegen; Felder mit
+  anderen als Text-, Auswahl- und Checkbox-Spalten (Datei, Seite, Picker, verschachtelt, nur Callback) sind gesperrt
+  (`unsupported_widget`), weil Pfad- und Mount-Prüfung an ihnen vorbeiliefe. `describe` mit gruppierten Optionen, `"1"` für
+  Checkboxen, Zeilengrenzen.
 
 ### Geändert
 - Testinstanzen `acli-c53`/`acli-c57` auf neuere Paketstände (05.10.2026): `mandrael/contao-autolink` 0.5.4,

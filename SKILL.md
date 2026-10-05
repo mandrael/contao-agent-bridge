@@ -56,8 +56,9 @@ Bausteine der Installation (Elemente, Module, Hooks, DCA) als JSON; nur lesend.
 
 **Text ändern.** `record:get tl_content 42` → Wert anpassen → `record:update tl_content 42 --if-match=<fingerprint>
 --operator=…` mit nur den geänderten Feldern. Die Antwort nennt `changed` und die neue `version`.
-Zeilenfelder (`rowWizard`, Contao 5.7): immer die ganze Liste von Objekten schicken, nur Spalten aus `describe`; Datum und
-Zeit als Text im dort genannten Format (kein Zeitstempel). Andere Formen oder unbekannte Spalten → Exit 2.
+Zeilenfelder (`rowWizard`, Contao 5.7): immer die ganze Liste schicken, jede Zeile mit jeder Spalte aus `describe` (`null`
+für leer, wie `record:get` sie liefert); Datum und Zeit als Text im dort genannten Format (kein Zeitstempel). Andere Formen,
+fehlende oder unbekannte Spalten, zu viele oder zu wenige Zeilen → Exit 2. Felder mit Datei- oder Seitenspalten: Exit 3.
 
 **Neues Element.** Vorlage holen: `record:get tl_content <ähnliches> --palette --operator=…` liefert genau die
 Nutzlast, die `record:create` annimmt. Anpassen, dann `record:create tl_content --after=<id> --operator=…`

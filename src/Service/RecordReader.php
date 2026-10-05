@@ -28,6 +28,9 @@ class RecordReader
     private const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link'];
 
     // Widgets, die ihren Wert als serialisiertes Array speichern.
+    // rowWizard-Spalten, die Agenten schreiben: einfache Werte ohne eigene Pfad-, Rechte- oder Zeilenlogik.
+    public const ROW_COLUMN_INPUTS = ['text', 'textarea', 'select', 'checkbox', 'radio'];
+
     public const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard', 'rowWizard'];
 
     private const STRUCTURE_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
@@ -305,7 +308,25 @@ class RecordReader
         $class = $GLOBALS['BE_FFL'][$input] ?? null;
 
         // og_properties (numero2/contao-opengraph3) nur mit einer gemessenen Widget-Klasse (OpenGraphProperties::post()).
-        return self::isMultiColumn($config) || !\is_string($class) || '' === $class || !class_exists($class) || (OpenGraphProperties::applies($config) && !OpenGraphProperties::supported($class));
+        return self::isMultiColumn($config) || !\is_string($class) || '' === $class || !class_exists($class) || (OpenGraphProperties::applies($config) && !OpenGraphProperties::supported($class)) || ('rowWizard' === $input && !self::simpleRows($config));
+    }
+
+    /**
+     * rowWizard nur mit einfachen Spalten (ROW_COLUMN_INPUTS): Datei-, Seiten-, Picker- und verschachtelte Spalten umgingen
+     * Pfad-, Mount- und Formprüfung der Bridge (Spaltenwerte laufen nicht durch toPost()); Spalten ohne inputType
+     * (input_field_callback) verwirft das Widget still (Review dsh/Codex 05.10.2026).
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function simpleRows(array $config): bool
+    {
+        foreach ((array) ($config['fields'] ?? []) as $column) {
+            if (!\is_array($column) || !\in_array($column['inputType'] ?? null, self::ROW_COLUMN_INPUTS, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
