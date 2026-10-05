@@ -24,7 +24,7 @@ class RecordCreateCommand extends AbstractAgentCommand
             ->addArgument('table', InputArgument::OPTIONAL, 'Table, e.g. tl_content')
             ->addPositionOptions()
             ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_member: save even if Contao creates newsletter subscriptions by SQL (field newsletter, no undo); tables with virtual fields (Contao 5.7): save even if stored JSON keys without a field definition are dropped')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_member: save even if Contao creates newsletter subscriptions by SQL (field newsletter, no undo); tables with virtual fields (Contao 5.7): save even if stored JSON keys without a field definition are dropped; tl_form: create with an active lead retention period (terminal42/contao-leads deletes submissions)')
             ->addWriteOptions(ifMatch: false);
     }
 
@@ -32,7 +32,7 @@ class RecordCreateCommand extends AbstractAgentCommand
     {
         return $this->writer->create(
             $this->table($input),
-            $this->readJson($input),
+            $this->readJson($input, true),
             $this->position($input),
             $this->ptable($input),
             $this->operator($input),

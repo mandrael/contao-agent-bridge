@@ -69,10 +69,18 @@ class FileUsages
             return $visible[$table] ??= $this->access->canSeeTable($table);
         };
 
-        foreach ($this->collect($targets, $truncated, true) as $usage) {
+        $found = $this->collect($targets, $truncated, true);
+        // Einsendungen, deren value geschwärzt wird (Token, Passwort, nicht mehr zuzuordnen): wie verborgene Felder.
+        $secretLeads = $this->reader->secretLeadRows(array_values(array_map(static fn (array $usage): int => $usage['id'], array_filter($found, static fn (array $usage): bool => self::LEAD_UPLOADS === $usage['table']))));
+
+        foreach ($found as $usage) {
             // Verborgene Felder (Token, doNotShow …) nie nennen, auch nicht als Anzahl: Datensatz, Feld und Datei verrieten
             // den Wert. references() (Löschschutz, Cache) zählt sie weiter.
             if (isset($GLOBALS['TL_DCA'][$usage['table']]['fields'][$usage['field']]) && $this->reader->isHidden($usage['table'], $usage['field'])) {
+                continue;
+            }
+
+            if (self::LEAD_UPLOADS === $usage['table'] && ($secretLeads[$usage['id']] ?? true)) {
                 continue;
             }
 

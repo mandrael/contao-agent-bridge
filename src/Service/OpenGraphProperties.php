@@ -36,7 +36,20 @@ final class OpenGraphProperties
 
     public static function supported(mixed $class): bool
     {
-        return \is_string($class) && \in_array(ltrim($class, '\\'), [self::V4, self::V5], true) && class_exists($class);
+        return null !== self::version($class) && class_exists((string) $class);
+    }
+
+    /**
+     * Gemessene Widget-Version zur registrierten Klasse (führender Backslash egal), sonst null. Gebunden ist die Klasse, nicht
+     * die Paketversion (docs/grenzen.md).
+     */
+    public static function version(mixed $class): int|null
+    {
+        return match (\is_string($class) ? ltrim($class, '\\') : null) {
+            self::V4 => 4,
+            self::V5 => 5,
+            default => null,
+        };
     }
 
     /**
@@ -104,15 +117,24 @@ final class OpenGraphProperties
     /**
      * Strenge Vorprüfung und Umbau in die POST-Form des Widgets. Liste (oder leer: null, []), je Zeile genau property und
      * value, Property im Katalog des og:type, mit dem gespeichert wird; Wert Text, bei Datums-Properties auch Zeitstempel.
-     * Die leere Zeile {property: '', value: ''} speichert das Backend-Formular in 4.x, wenn nichts gewählt ist.
+     * Die leere Zeile {property: '', value: ''} speichert das Backend-Formular in 4.x, wenn nichts gewählt ist. Ein JSON-Objekt
+     * (auch {}) kommt als stdClass an und wird abgelehnt (RecordWriter::withoutEmptyObjects()).
+     *
+     * Kodierung wie der Browser ($browser, RecordWriter::browserValue()), außer 5.x-Unterfeldern mit decodeEntities (z. B.
+     * og_description): deren Input::post(…, true) kodiert nur „<“, der gespeicherte Text geht also unverändert zurück; über
+     * browserValue() würden gespeicherte &#34; und &#39; zu Zeichen.
+     *
+     * @param \Closure(mixed): mixed $browser
      *
      * @return array<int|string, mixed> og_properties-POST: [[property, value], …], in 5.x mit _rows
      */
-    public static function post(string $table, string $field, mixed $value, string $type): array
+    public static function post(string $table, string $field, mixed $value, string $type, \Closure $browser): array
     {
         if (null === $value || [] === $value) {
             return [];
         }
+
+        $v5 = 5 === self::version($GLOBALS['BE_FFL'][self::INPUT] ?? null);
 
         if (!\is_array($value) || !array_is_list($value)) {
             throw self::invalid($table, $field, 'expects a list of {property, value}, as record:get returns it');
@@ -144,10 +166,11 @@ final class OpenGraphProperties
                 throw self::invalid($table, $field, \sprintf('row %d: value of "%s" must be a string%s', $i, $property, $date ? ' or a timestamp' : ''));
             }
 
-            $post[] = [$property, \is_int($content) ? Date::parse(Config::get($rgxp.'Format'), $content) : $content];
+            $raw = $v5 && ($GLOBALS['TL_DCA']['opengraph_fields']['fields'][$property]['eval']['decodeEntities'] ?? false);
+            $post[] = [$browser($property), \is_int($content) ? Date::parse(Config::get($rgxp.'Format'), $content) : ($raw ? $content : $browser($content))];
         }
 
-        if (self::V5 === ($GLOBALS['BE_FFL'][self::INPUT] ?? null)) {
+        if ($v5) {
             $post['_rows'] = array_fill(0, \count($post), '1');
         }
 

@@ -62,6 +62,9 @@ class RecordWriter
     // mit leadEnabled, leadMain=0 und leadPeriod; jede Änderung daran nur mit --force.
     private const LEAD_PURGE_FIELDS = ['leadEnabled', 'leadMain', 'leadPeriod', 'leadPurgeUploads'];
 
+    /** @var list<string> Felder, die als leeres JSON-Objekt ({}) kamen (withoutEmptyObjects()) */
+    private array $emptyObjects = [];
+
     public function __construct(
         private readonly ContaoFramework $framework,
         private readonly BackendContext $backend,
@@ -82,6 +85,7 @@ class RecordWriter
      */
     public function update(string $table, int $id, array $values, string $operator, bool $dryRun = false, string|null $ifMatch = null, bool $publish = false, bool $force = false): array
     {
+        $values = $this->withoutEmptyObjects($values);
         $before = $this->prepare($operator, $table, $id);
 
         if ([] === $values) {
@@ -129,6 +133,7 @@ class RecordWriter
      */
     public function create(string $table, array $values, array $position, string|null $ptable, string $operator, bool $dryRun = false, bool $publish = false, bool $force = false): array
     {
+        $values = $this->withoutEmptyObjects($values);
         $this->backend->assertOperator($operator);
         $this->reader->assertTable($table);
         $this->assertWritable($table);
@@ -148,6 +153,7 @@ class RecordWriter
             // Früh (DCA ist geladen); nach den onload_callbacks noch einmal, vor INSERT und oncreate_callback.
             $this->assertWritableFields($table, $values);
             $this->assertForceApplies($table, $force);
+            $this->assertLeadCreate($table, $values, $force);
             // Vor INSERT und oncreate_callback: Veröffentlichung nur mit --publish, keine Standorte an Anträgen.
             $this->members->assertWrite($table, null, $values, $publish, $parentId);
 
@@ -427,6 +433,63 @@ class RecordWriter
     }
 
     /**
+     * Anlegen (auch als Kopie aus record:get --palette) mit aktiver Löschfrist nur mit --force, vor INSERT: PurgeCron löscht
+     * Einsendungen aller Formulare mit leadEnabled, leadMain=0 und leadPeriod (PurgeCron.php:30).
+     *
+     * @param array<string, mixed> $values
+     */
+    private function assertLeadCreate(string $table, array $values, bool $force): void
+    {
+        if ([] === $this->leadPurgeFields($table) || $force || !self::leadPurgeActive($values)) {
+            return;
+        }
+
+        throw new AgentException('conflict', \sprintf('Creating a record of %s with leadEnabled and leadPeriod sets a retention period: terminal42/contao-leads deletes its form submissions daily (with uploads if leadPurgeUploads is set; no undo). Pass --force only if a human explicitly accepts it.', $table), ['leadPeriod' => 'lead_purge']);
+    }
+
+    /**
+     * Undo eines Formulars mit aktiver Löschfrist nur mit --force: seine Einsendungen sind beim Löschen stehen geblieben und
+     * fielen nach der Wiederherstellung sofort unter den nächsten PurgeCron.
+     *
+     * @param array<mixed> $data
+     */
+    private function assertLeadUndo(int $undoId, array $data, bool $force): void
+    {
+        $active = array_filter((array) ($data['tl_form'] ?? []), static fn ($row): bool => \is_array($row) && isset($row['leadEnabled']) && self::leadPurgeActive($row));
+
+        if ([] !== $active && !$force) {
+            throw new AgentException('conflict', \sprintf('Undo entry %d restores form(s) %s with a lead retention period: terminal42/contao-leads would then delete their remaining form submissions (and uploads if leadPurgeUploads is set) on its next daily run. Pass --force only if a human explicitly accepts it.', $undoId, implode(', ', array_map(static fn (array $row): string => (string) ($row['id'] ?? '?'), $active))), ['leadPeriod' => 'lead_purge']);
+        }
+    }
+
+    /**
+     * Wie PurgeCron: leadEnabled gesetzt, kein Hauptformular, Frist mit Wert (Array {value, unit} oder serialisiert).
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function leadPurgeActive(array $row): bool
+    {
+        $period = \is_string($row['leadPeriod'] ?? null) ? StringUtil::deserialize($row['leadPeriod']) : ($row['leadPeriod'] ?? null);
+
+        return \in_array($row['leadEnabled'] ?? null, [true, 1, '1'], true) && 0 === (int) ($row['leadMain'] ?? 0) && \is_array($period) && !empty($period['value']);
+    }
+
+    /**
+     * Leere JSON-Objekte ({}, von readJson() als stdClass markiert) wie bisher als [] weitergeben und merken: og_properties
+     * lehnt sie ab (eine Objektform ist keine Liste und leerte das Feld sonst still).
+     *
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, mixed>
+     */
+    private function withoutEmptyObjects(array $values): array
+    {
+        $this->emptyObjects = array_map('strval', array_keys(array_filter($values, static fn ($value): bool => $value instanceof \stdClass)));
+
+        return array_map(static fn ($value) => $value instanceof \stdClass ? [] : $value, $values);
+    }
+
+    /**
      * Virtuelle Felder wie Contao selbst (DcaExtractor, 5.7: targetColumn und keine sql); in 5.3 keine.
      *
      * @return array<string, string> Feld => JSON-Zielspalte
@@ -564,6 +627,7 @@ class RecordWriter
             $this->assertUndoModules($data);
             $this->members->assertUndo($data, $publish);
             $dropped = $this->assertNoUndoLoss($undoId, $data, $force);
+            $this->assertLeadUndo($undoId, $data, $force);
 
             $dc = new DcAgent('tl_undo');
 
@@ -981,7 +1045,7 @@ class RecordWriter
 
         foreach ($fields as $field) {
             if (\array_key_exists($field, $values)) {
-                $values[$field] = OpenGraphProperties::post($table, (string) $field, $values[$field], $type);
+                $values[$field] = OpenGraphProperties::post($table, (string) $field, \in_array($field, $this->emptyObjects, true) ? new \stdClass() : $values[$field], $type, self::browserValue(...));
             } elseif (\array_key_exists('og_type', $values) && [] !== ($outside = OpenGraphProperties::outside($before[$field] ?? null, $type))) {
                 throw new AgentException('conflict', \sprintf('%s.id=%d stores %s rows that og_type "%s" does not offer (%s); the backend would drop them on its next save. Send %s in the same update (as record:get returns it, without or with changed rows).', $table, $id, $field, $type, implode(', ', $outside), $field), [$field => 'outside_og_type']);
             }
@@ -1536,7 +1600,8 @@ class RecordWriter
             // idempotent: aus &#34; würde &&#35;34;). Das Formular gibt den Wert so aus, dass der Browser genau diese
             // Entitäten auflöst und alle anderen (&amp; &copy; …) wörtlich zurückschickt; dasselbe hier. Felder mit
             // useRawRequestData liest Contao ungefiltert aus dem Request: dort nie auflösen (sonst würde &lt;script&gt; zu Markup).
-            if (!self::usesRawRequestData($table, $config)) {
+            // og_properties kodiert OpenGraphProperties::post() schon je Unterfeld.
+            if (!self::usesRawRequestData($table, $config) && !OpenGraphProperties::applies($config)) {
                 $value = self::browserValue($value);
             }
 

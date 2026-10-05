@@ -249,12 +249,14 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
 
 ### Form submissions (`tl_lead`, `tl_lead_data`, only with `terminal42/contao-leads`)
 - Read only (personal data): every write command on `tl_lead`, `tl_lead_data`, `tl_lead_export` ends with exit 3. Export and
-  deletion of submissions only in the backend.
+  deletion of submissions only in the backend. If the form field is gone (deleted, type changed), values stay redacted to be
+  safe.
 - `record:list tl_lead_data --where=pid=<lead>` shows `value`/`label` per field; `main_id` is the form field. Values of password
   fields and of fields ending in `token` appear as `[redacted]`; `value`/`label` cannot be used as filters (exit 3). Other free text is
   plain: do not pass on anything the task does not require.
 - *Form settings:* `leadEnabled`, `leadMain`, `leadPeriod`, `leadPurgeUploads` on `tl_form` control the daily deletion of
-  submissions (and files). Changing them → exit 4 `lead_purge`; `--force` only on a human's explicit instruction.
+  submissions (and files). Changing them, creating or copying a form with a retention period and `agent:undo` of such a form →
+  exit 4 `lead_purge`; `--force` only on a human's explicit instruction.
 - Files uploaded with a submission count in `file:usages`; `file:delete` ends with exit 4 without `--force`. Deleting a form keeps
   its submissions.
 

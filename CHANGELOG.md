@@ -21,7 +21,12 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   `ProdLueckenTest` mit Gegenproben, Unit-Test `OpenGraphPropertiesTest`, Matrixzeilen `prodMatrix()` in `tests/live/coverage.php`.
   SKILL DE/EN, README DE/EN, `docs/grenzen.md` (auch `group`-Widget, Leads-Grenzen, Fehler von opengraph3 4.3.10 mit
   Datums-Properties unter Contao 5). `tests/live/settings-switch/aufbauen.sh` lässt auch `acli-c53c`/`acli-c57c` zu
-  (`TemplateSwitchTest` scheiterte dort sonst mit Exit 2).
+  (`TemplateSwitchTest` scheiterte dort sonst mit Exit 2). Nach Review (Codex, dsh, Grok): Schwärzung von Einsendungen
+  fail-closed auch nach gelöschtem oder umgestelltem Formularfeld, gelöschtem Formular und bei Passwort-Hashes (eine Abfrage je
+  Liste); `file:usages` nennt geschwärzte Einsendungszeilen nicht; `create` (auch Kopie) und `agent:undo` von Formularen mit
+  aktiver Lead-Frist nur mit `--force`; `{}` als `og_properties` Exit 2 (`readJson()` markiert leere Objekte); numerische
+  Entities im 5.0.0-Unterfeld `og_description` byte-gleich; Widget-Klasse mit führendem Backslash einheitlich erkannt;
+  `ProdLueckenTest` räumt `tl_version` auf und schlägt bei fehlenden Testdaten fehl statt zu überspringen.
 - Phasen 5 und 6a (`docs/plan-token-und-mcw.md`, „Nach der Planprüfung“). Felder, deren Name auf `token` endet (Groß-/Kleinschreibung
   egal, auch virtuelle Felder und Spalten ohne DCA): nie lesbar (`record:get/list`, als Filter Exit 3, `--palette`, Schreibantworten
   nur als Name, `file:usages` ohne Zeile und Anzahl, Löschschutz zählt weiter), nie schreibbar (Exit 3, `fields`: `secret`, bei

@@ -23,7 +23,7 @@ class UndoCommand extends AbstractAgentCommand
         $this
             ->addArgument('undo-id', InputArgument::OPTIONAL, 'Undo ID from record:delete')
             ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'Restore even if the undo entry holds columns that no longer exist (their values are lost for good)')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'Restore even if the undo entry holds columns that no longer exist (their values are lost for good), or restores a form with an active lead retention period')
             ->addWriteOptions(dryRun: false, ifMatch: false);
     }
 

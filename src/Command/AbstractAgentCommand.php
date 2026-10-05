@@ -214,7 +214,11 @@ abstract class AbstractAgentCommand extends Command
      *
      * @return array<string, mixed>
      */
-    protected function readJson(InputInterface $input): array
+    /**
+     * @param bool $markEmptyObjects Werte, die ein leeres JSON-Objekt sind ({}), auf oberster Ebene als stdClass statt [] (sonst
+     *                               nicht von einer leeren Liste zu unterscheiden; RecordWriter::withoutEmptyObjects())
+     */
+    protected function readJson(InputInterface $input, bool $markEmptyObjects = false): array
     {
         $stream = ($input instanceof StreamableInputInterface ? $input->getStream() : null) ?? STDIN;
 
@@ -222,14 +226,24 @@ abstract class AbstractAgentCommand extends Command
             throw new AgentException('invalid_input', 'Expected a JSON object on stdin.');
         }
 
+        $raw = (string) stream_get_contents($stream);
+
         try {
-            $data = json_decode((string) stream_get_contents($stream), true, 64, JSON_THROW_ON_ERROR);
+            $data = json_decode($raw, true, 64, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new AgentException('invalid_input', 'Invalid JSON on stdin: '.$e->getMessage());
         }
 
         if (!\is_array($data) || array_is_list($data)) {
             throw new AgentException('invalid_input', 'Expected a JSON object on stdin.');
+        }
+
+        if ($markEmptyObjects) {
+            foreach (get_object_vars(json_decode($raw, false, 64, JSON_THROW_ON_ERROR)) as $key => $value) {
+                if ($value instanceof \stdClass && [] === get_object_vars($value)) {
+                    $data[$key] = new \stdClass();
+                }
+            }
         }
 
         return $data;

@@ -251,12 +251,14 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 
 ### Formulareinsendungen (`tl_lead`, `tl_lead_data`, nur mit `terminal42/contao-leads`)
 - Nur lesen (Personendaten): jeder Schreibbefehl an `tl_lead`, `tl_lead_data`, `tl_lead_export` endet mit Exit 3. Export und
-  Löschen von Einsendungen nur im Backend.
+  Löschen von Einsendungen nur im Backend. Fehlt das Formularfeld (gelöscht, Typ geändert), bleiben Werte vorsichtshalber
+  geschwärzt.
 - `record:list tl_lead_data --where=pid=<lead>` zeigt `value`/`label` je Feld; `main_id` ist das Formularfeld. Werte von
   Passwortfeldern und Feldern auf `token` erscheinen als `[redacted]`; als Filter sind `value`/`label` gesperrt (Exit 3). Andere
   Freitexte stehen im Klartext: nichts daraus weitergeben, was der Auftrag nicht verlangt.
 - *Formular-Einstellungen:* `leadEnabled`, `leadMain`, `leadPeriod`, `leadPurgeUploads` an `tl_form` steuern das tägliche Löschen von
-  Einsendungen (und Dateien). Ändern → Exit 4 `lead_purge`; `--force` nur auf ausdrücklichen Auftrag eines Menschen.
+  Einsendungen (und Dateien). Ändern, ein Formular mit Frist anlegen oder kopieren und `agent:undo` eines solchen Formulars →
+  Exit 4 `lead_purge`; `--force` nur auf ausdrücklichen Auftrag eines Menschen.
 - Hochgeladene Dateien einer Einsendung zählen in `file:usages`; `file:delete` endet ohne `--force` mit Exit 4. Ein gelöschtes
   Formular lässt seine Einsendungen stehen.
 

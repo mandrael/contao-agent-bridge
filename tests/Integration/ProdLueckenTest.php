@@ -7,14 +7,18 @@ namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 /**
  * P1 (docs/plan-prod-luecken.md, „Nach der Planprüfung“): numero2/contao-opengraph3 (og_properties) und terminal42/
  * contao-leads an den Testdaten aus tests/live/prod-testdaten.sh (nur im dritten Instanzpaar acli-c53c/acli-c57c).
- * Nachweise an der DB-Spalte (HEX vor/nach), mit CHECKSUM TABLE und auf der Platte. Geänderte Zeilen stellt tearDown()
- * per SQL wieder her.
+ * Nachweise an der DB-Spalte (HEX vor/nach), mit CHECKSUM TABLE und auf der Platte. Geänderte Zeilen und die dabei
+ * entstandenen Versionen stellt tearDown() per SQL wieder her. Sind die Pakete installiert, fehlen aber die Testdaten, schlägt
+ * der Test fehl (ein alter Snapshot soll P1 nicht still überspringen).
  *
- * Gegenproben (von Hand, je Regel): OpenGraphProperties::decode() gibt den Text zurück → Lese- und Rundlauftests rot;
- * post() ohne Katalogprüfung → testInvalidFormsAreRejected rot; openGraphPost() ohne Typwechsel-Konflikt →
- * testOgTypeChangeWithoutRowsIsAConflict rot; READ_ONLY_TABLES ohne tl_lead* → testLeadTablesAreReadOnly rot;
- * redactLeadData() ohne Wirkung → testLeadDataRedaction rot; FileUsages ohne tl_lead_data → testLeadUploadIsAUsage rot;
- * assertLeadSettings() ohne Wirkung → testLeadSettingsNeedForce rot.
+ * Gegenproben (von Hand, je Regel, Messbericht docs/recherche/prod-luecken-messung-2026-10-05.md): decode() gibt den Text
+ * zurück → Lese- und Rundlauftests rot; post() ohne Katalogprüfung bzw. ohne Objektprüfung → testInvalidForms rot;
+ * openGraphPost() ohne Typwechsel-Konflikt → testOgTypeChange rot; 5.x ohne _rows → testWritingTheBackendInput rot; 5.x mit
+ * browserValue() für decodeEntities-Unterfelder → testNumericEntities rot; READ_ONLY_TABLES ohne tl_lead* →
+ * testLeadTablesAreReadOnly rot; Schwärzung ohne Wirkung, Filter erlaubt, ohne Fallback für fehlende Felder bzw. ohne
+ * Hash-Prüfung → testLeadDataRedaction bzw. testRedactionSurvivesFieldChanges rot; FileUsages ohne tl_lead_data bzw. ohne
+ * Schwärzungsfilter → testLeadUpload… rot; assertLeadSettings()/assertLeadCreate()/assertLeadUndo() ohne Wirkung →
+ * testLeadSettingsNeedForce bzw. testCreateCopyAndUndoWithRetentionNeedForce rot.
  */
 class ProdLueckenTest extends IntegrationTestCase
 {
@@ -47,6 +51,13 @@ class ProdLueckenTest extends IntegrationTestCase
     /** @var list<string> */
     private array $cleanup = [];
 
+    private int $versionMax;
+
+    /** @var list<string> aktive Versionen vor dem Test (IDs) */
+    private array $activeVersions;
+
+    private const VERSION_TABLES = "'tl_page', 'tl_news', 'tl_calendar_events', 'tl_faq', 'tl_form', 'tl_form_field'";
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -68,8 +79,11 @@ class ProdLueckenTest extends IntegrationTestCase
         $this->lead = $id("SELECT MAX(id) FROM tl_lead WHERE form_id = $this->form");
 
         if (\in_array(0, array_column($this->og, 1), true) || 0 === $this->lead) {
-            $this->markTestSkipped('Test data missing (tests/live/prod-testdaten.sh).');
+            $this->fail('Packages installed, but the P1 test data are missing (tests/live/prod-testdaten.sh or snapshot acli-c5xc-prod).');
         }
+
+        $this->versionMax = (int) $this->sqlValue('SELECT COALESCE(MAX(id), 0) FROM tl_version');
+        $this->activeVersions = array_column($this->sql('SELECT id FROM tl_version WHERE active = 1 AND fromTable IN ('.self::VERSION_TABLES.')'), 0);
 
         foreach ($this->og as $key => [$table, $record]) {
             $this->ogState[$key] = $this->sql("SELECT IFNULL(HEX(og_properties), 'NULL'), og_type, og_title, tstamp FROM $table WHERE id = $record");
@@ -93,6 +107,11 @@ class ProdLueckenTest extends IntegrationTestCase
 
         foreach ($this->cleanup as $query) {
             $this->sql($query);
+        }
+
+        if (isset($this->versionMax)) {
+            $this->sql("DELETE FROM tl_version WHERE id > $this->versionMax");
+            $this->sql('UPDATE tl_version SET active = '.([] === $this->activeVersions ? '0' : 'IF(id IN ('.implode(', ', array_map('intval', $this->activeVersions)).'), 1, 0)').' WHERE fromTable IN ('.self::VERSION_TABLES.')');
         }
 
         parent::tearDown();
@@ -207,6 +226,7 @@ class ProdLueckenTest extends IntegrationTestCase
         foreach ([
             'serialisierter Text' => $raw,
             'Objekt statt Liste' => ['property' => 'og_locale', 'value' => 'de_DE'],
+            'leeres Objekt' => (object) [],
             'Zeile ohne value' => [['property' => 'og_locale']],
             'Zeile mit Zusatzschlüssel' => [['property' => 'og_locale', 'value' => 'de_DE', 'lang' => 'de']],
             'unbekannte Property' => [['property' => 'og_acli_unbekannt', 'value' => 'x']],
@@ -297,6 +317,7 @@ class ProdLueckenTest extends IntegrationTestCase
         // Passwortfeld (Name ohne „token“, Typ password) und Feld auf „token“: geschwärzt; andere Felder lesbar.
         $this->assertSame(['[redacted]', '[redacted]'], [$byField['passwort']['value'], $byField['passwort']['label']]);
         $this->assertSame('[redacted]', $byField['apiToken']['value']);
+        $this->assertSame('[redacted]', $byField['apiToken']['label']);
         $this->assertSame('Erika Test', $byField['name']['value']);
         $this->assertStringContainsString('pw=klartext', $byField['nachricht']['value'], 'free text stays readable (docs/grenzen.md)');
         $this->assertSame('a:2:{i:0;s:4:"mail";i:1;s:3:"tel";}', $byField['kanal']['value']);
@@ -379,6 +400,137 @@ class ProdLueckenTest extends IntegrationTestCase
         $json = $this->ok(['agent:record:delete', 'tl_form', (string) $this->form, '--dry-run', '--operator=it-admin']);
         $this->assertSame(['tl_form_field'], array_keys($json['cascade']));
         $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_form WHERE id = $this->form"));
+    }
+
+    /**
+     * Gespeicherte numerische Entities in einem 5.x-Unterfeld mit decodeEntities (og_description) und in einem Textfeld
+     * bleiben beim Rundlauf byte-gleich (Wert wie aus einem 4.x-Bestand).
+     */
+    public function testNumericEntitiesRoundTripByteIdentical(): void
+    {
+        [$table, $id] = $this->og['news'];
+        $rows = [['og_description', 'X &#34;Y&#34; &#39;z&#39; &amp; &#60;b&#62; ä'], ['og_article_author', 'A &#34;B&#34; &#39;C&#39;']];
+        $this->sql("UPDATE $table SET og_properties = UNHEX('".bin2hex(serialize($rows))."') WHERE id = $id");
+        $hex = $this->hex($table, $id);
+
+        $read = $this->ok(['agent:record:get', $table, (string) $id])['record']['og_properties'];
+        $this->assertSame(array_map(static fn (array $row): array => ['property' => $row[0], 'value' => $row[1]], $rows), $read);
+        $json = $this->ok(['agent:record:update', $table, (string) $id, '--operator=it-admin'], ['og_properties' => $read]);
+        $this->assertSame([], $json['changed']);
+        $this->assertSame($hex, $this->hex($table, $id));
+    }
+
+    /**
+     * Fail-closed: das Passwortfeld auf text umgestellt (Wert ist ein Hash), das Feld gelöscht, das Formular gelöscht →
+     * value und label bleiben [redacted]; ein Textfeld bleibt lesbar, solange Formular und Feld bestehen.
+     */
+    public function testRedactionSurvivesFieldChanges(): void
+    {
+        $field = (int) $this->sqlValue("SELECT id FROM tl_form_field WHERE pid = $this->form AND name = 'passwort'");
+        $row = (int) $this->sqlValue("SELECT id FROM tl_lead_data WHERE pid = $this->lead AND name = 'passwort'");
+        $name = (int) $this->sqlValue("SELECT id FROM tl_lead_data WHERE pid = $this->lead AND name = 'name'");
+        $value = fn (int $data): mixed => $this->ok(['agent:record:get', 'tl_lead_data', (string) $data])['record']['value'];
+
+        $this->assertSame(['[redacted]', 'Erika Test'], [$value($row), $value($name)]);
+
+        $this->sql("UPDATE tl_form_field SET type = 'text' WHERE id = $field");
+        $this->cleanup[] = "UPDATE tl_form_field SET type = 'password' WHERE id = $field";
+        $this->assertSame('[redacted]', $value($row), 'password field switched to text: value is a hash');
+        $this->sql("UPDATE tl_form_field SET type = 'password' WHERE id = $field");
+
+        // Undo auch, wenn eine Prüfung scheitert: sonst fehlten Feld bzw. Formular allen folgenden Tests.
+        $undo = (string) $this->ok(['agent:record:delete', 'tl_form_field', (string) $field, '--operator=it-admin'])['undo_id'];
+
+        try {
+            $this->assertSame('[redacted]', $value($row), 'password field deleted');
+        } finally {
+            $this->ok(['agent:undo', $undo, '--operator=it-admin']);
+        }
+
+        $undo = (string) $this->ok(['agent:record:delete', 'tl_form', (string) $this->form, '--operator=it-admin'])['undo_id'];
+
+        try {
+            $this->assertSame(['[redacted]', '[redacted]'], [$value($row), $value($name)], 'form deleted: no field type known any more');
+            $list = $this->ok(['agent:record:list', 'tl_lead_data', '--where=pid='.$this->lead, '--fields=value,label'])['rows'];
+            $this->assertSame([], array_filter(array_merge(...array_map(static fn (array $entry): array => array_values($entry), $list)), static fn ($cell): bool => null !== $cell && '' !== $cell && '[redacted]' !== $cell));
+        } finally {
+            $this->ok(['agent:undo', $undo, '--operator=it-admin']);
+        }
+
+        $this->assertSame(['[redacted]', 'Erika Test'], [$value($row), $value($name)]);
+    }
+
+    /**
+     * Anlegen mit leadEnabled und leadPeriod, Kopie aus record:get --palette eines Formulars mit Frist und agent:undo eines
+     * gelöschten Formulars mit Frist: nur mit --force (PurgeCron löscht sonst Einsendungen); ohne --force nichts angelegt.
+     */
+    public function testCreateCopyAndUndoWithRetentionNeedForce(): void
+    {
+        // Auch wenn eine Prüfung scheitert (Gegenprobe): angelegte Formulare und Undo-Einträge dieses Tests entfernen.
+        $this->cleanup[] = "DELETE FROM tl_form WHERE title IN ('Leads Frist', 'Leads Frist Kopie', 'Leads ohne Frist')";
+        $period = ['value' => '30', 'unit' => 'days'];
+        $increment = fn (): string => (string) $this->sqlValue("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tl_form'");
+        $values = ['title' => 'Leads Frist', 'leadEnabled' => true, 'leadLabel' => '##name##', 'leadPeriod' => $period];
+
+        foreach ([[], ['--dry-run']] as $dry) {
+            $before = $increment();
+            $json = $this->refused(['agent:record:create', 'tl_form', ...$dry, '--operator=it-admin'], $values, 4);
+            $this->assertSame(['leadPeriod' => 'lead_purge'], $json['fields']);
+            $this->assertSame($before, $increment(), 'refused before INSERT');
+        }
+
+        $new = (string) $this->ok(['agent:record:create', 'tl_form', '--force', '--operator=it-admin'], $values)['id'];
+        $this->cleanup[] = "DELETE FROM tl_form WHERE id = $new";
+        $this->cleanup[] = "DELETE FROM tl_undo WHERE fromTable = 'tl_form' AND data LIKE '%Leads Frist%'";
+        $this->assertEqualsCanonicalizing($period, $this->ok(['agent:record:get', 'tl_form', $new])['record']['leadPeriod']);
+
+        // Ohne Frist kein --force nötig.
+        $plain = (string) $this->ok(['agent:record:create', 'tl_form', '--operator=it-admin'], ['title' => 'Leads ohne Frist', 'leadEnabled' => true, 'leadLabel' => '##name##'])['id'];
+        $this->cleanup[] = "DELETE FROM tl_form WHERE id = $plain";
+
+        // Kopie: Nutzlast aus --palette des Formulars mit Frist.
+        $copy = $this->ok(['agent:record:get', 'tl_form', $new, '--palette', '--operator=it-admin'])['record'];
+        $copy['title'] = 'Leads Frist Kopie';
+        unset($copy['alias']);
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_form', '--operator=it-admin'], $copy);
+
+        if (0 === $exit) {
+            $this->cleanup[] = 'DELETE FROM tl_form WHERE id = '.(int) $json['id'];
+        }
+
+        $this->assertSame([4, ['leadPeriod' => 'lead_purge']], [$exit, $json['fields'] ?? null]);
+
+        // Undo: Formular mit Frist gelöscht, Einsendungen bleiben; Wiederherstellen nur mit --force.
+        $undo = (string) $this->ok(['agent:record:delete', 'tl_form', $new, '--operator=it-admin'])['undo_id'];
+        $entry = $this->sqlValue("SELECT MD5(data) FROM tl_undo WHERE id = $undo");
+        $json = $this->refused(['agent:undo', $undo, '--operator=it-admin'], null, 4);
+        $this->assertSame(['leadPeriod' => 'lead_purge'], $json['fields']);
+        $this->assertSame([$entry, '0'], [$this->sqlValue("SELECT MD5(data) FROM tl_undo WHERE id = $undo"), $this->sqlValue("SELECT COUNT(*) FROM tl_form WHERE id = $new")]);
+        $this->ok(['agent:undo', $undo, '--force', '--operator=it-admin']);
+        $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_form WHERE id = $new"));
+    }
+
+    /**
+     * file:usages nennt eine Einsendungszeile nicht, deren value geschwärzt wird (hier: Datei-UUID im Token-Feld); der
+     * Löschschutz zählt sie weiter.
+     */
+    public function testUsagesHideRedactedLeadRows(): void
+    {
+        $path = (string) $this->sqlValue("SELECT label FROM tl_lead_data WHERE pid = $this->lead AND name = 'datei'");
+        $uuid = (string) $this->sqlValue("SELECT value FROM tl_lead_data WHERE pid = $this->lead AND name = 'datei'");
+        $token = (int) $this->sqlValue("SELECT id FROM tl_lead_data WHERE pid = $this->lead AND name = 'apiToken'");
+        $stored = (string) $this->sqlValue("SELECT HEX(value) FROM tl_lead_data WHERE id = $token");
+        $this->cleanup[] = "UPDATE tl_lead_data SET value = UNHEX('$stored') WHERE id = $token";
+        $this->sql("UPDATE tl_lead_data SET value = '$uuid' WHERE id = $token");
+
+        $usages = $this->ok(['agent:file:usages', $path, '--operator=it-admin']);
+        $ids = array_column(array_filter($usages['usages'], static fn (array $usage): bool => 'tl_lead_data' === $usage['table']), 'id');
+        $this->assertNotContains($token, $ids);
+        $this->assertCount(1, $ids);
+        $this->assertSame([], (array) $usages['counts']);
+
+        $json = $this->refused(['agent:file:delete', $path, '--operator=it-admin'], null, 4);
+        $this->assertSame(['tl_lead_data' => '2'], $json['fields']);
     }
 
     private function hex(string $table, int $id): string

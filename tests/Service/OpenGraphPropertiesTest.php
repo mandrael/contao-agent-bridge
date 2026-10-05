@@ -66,6 +66,13 @@ class OpenGraphPropertiesTest extends TestCase
         $this->assertTrue(RecordReader::unsupportedWidget($config));
         $this->assertFalse(OpenGraphProperties::supported(\ArrayObject::class));
 
+        // Registrierung mit führendem Backslash: dieselbe Version (post() setzt _rows nur für 5.x).
+        $this->assertSame(5, OpenGraphProperties::version('\\numero2\\Opengraph3Bundle\\Widget\\OpenGraphPropertiesWidget'));
+        $this->assertSame(5, OpenGraphProperties::version('numero2\\Opengraph3Bundle\\Widget\\OpenGraphPropertiesWidget'));
+        $this->assertSame(4, OpenGraphProperties::version('\\numero2\\OpenGraph3\\OpenGraphProperties'));
+        $this->assertNull(OpenGraphProperties::version(\ArrayObject::class));
+        $this->assertNull(OpenGraphProperties::version(null));
+
         // Andere Felder mit vorhandener Klasse bleiben schreibbar.
         $GLOBALS['BE_FFL'] = ['text' => \ArrayObject::class];
         $this->assertFalse(RecordReader::unsupportedWidget(['inputType' => 'text']));
