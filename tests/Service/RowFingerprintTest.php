@@ -24,8 +24,14 @@ class RowFingerprintTest extends TestCase
         $fingerprint = new RowFingerprint('test-key');
 
         foreach (['password' => '$2y$10$abd', 'token' => '1235', 'useTwoFactor' => '1'] as $column => $value) {
-            $this->assertNotSame($fingerprint->of(self::ROW), $fingerprint->of([$column => $value] + self::ROW), $column);
+            $this->assertNotSame($fingerprint->of(self::ROW), $fingerprint->of(array_replace(self::ROW, [$column => $value])), $column);
         }
+    }
+
+    public function testEmptyKeyIsRefused(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        (new RowFingerprint(''))->of(self::ROW);
     }
 
     public function testNotRecomputableWithoutKey(): void

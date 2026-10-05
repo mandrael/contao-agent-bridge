@@ -14,7 +14,7 @@ class CfgTagsTest extends IntegrationTestCase
 {
     private int $node = 0;
 
-    private string $marker;
+    private string $marker = '';
 
     private string $relation = '';
 
@@ -40,8 +40,12 @@ class CfgTagsTest extends IntegrationTestCase
     protected function tearDown(): void
     {
         if ($this->node > 0) {
-            $this->console(['agent:record:delete', 'tl_node', (string) $this->node, '--operator=it-admin']);
+            [$exit, $json] = $this->console(['agent:record:delete', 'tl_node', (string) $this->node, '--operator=it-admin']);
             $this->sql("DELETE FROM `$this->relation` WHERE node_id = $this->node");
+            $this->sql("DELETE FROM tl_undo WHERE fromTable = 'tl_node' AND data LIKE '%$this->marker%'");
+            $this->sql("DELETE FROM tl_version WHERE fromTable = 'tl_node' AND pid = $this->node");
+            $this->assertSame(0, $exit, json_encode($json));
+            $this->assertSame('0', (string) $this->sqlValue("SELECT COUNT(*) FROM tl_node WHERE id = $this->node"));
         }
 
         if ('' !== $this->marker) {
