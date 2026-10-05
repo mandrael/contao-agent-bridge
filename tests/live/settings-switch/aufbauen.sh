@@ -6,7 +6,7 @@
 # der Test ruft dieses Skript dann selbst auf.
 set -eo pipefail
 d="${1:?usage: aufbauen.sh <instanzordner>}"
-case "$(basename "$d")" in acli-c53|acli-c57) ;; *) echo "only acli-c53/acli-c57" >&2; exit 2 ;; esac
+case "$(basename "$d")" in acli-c53|acli-c57|acli-c53b|acli-c57b) ;; *) echo "only acli-c53/acli-c57 (and the b instances)" >&2; exit 2 ;; esac
 cd "$d"
 if [ ! -f .acli-settings-user ]; then
   (umask 077; printf 'username=acli-settings\npassword=%s\n' "$(openssl rand -hex 24)" > .acli-settings-user)

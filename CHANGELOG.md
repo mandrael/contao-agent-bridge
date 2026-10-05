@@ -303,6 +303,11 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - Rundlauf `record:get --palette` → `update`/`create` einer Karte ohne Kategoriefarben endete mit Exit 1 (`TypeError` in
   `KeyValueWizard::validate()`): `null` bzw. `''` an `keyValueWizard` und `optionWizard` wird jetzt als leere Liste gepostet (wie das
   Backend, gespeichert `a:0:{}`).
+- `record:update` mit einem Array für ein `cfgTags`-Feld (codefog/tags-bundle, z. B. `tl_node.tags` aus terminal42/contao-node) endete mit
+  Exit 1 `internal` (`TypeError: explode()`): das Widget liest einen Komma-String. `cfgTags` gehört jetzt zu den Widgets, deren Array
+  wie vom Browser kommagetrennt gepostet wird (`RecordWriter::LIST_AS_STRING_WIDGETS`). Integrationstest `CfgTagsTest` (Array, String, `[]`,
+  Update ohne `tags` lässt die Zuordnung, SQL-Nachweis in `tl_cfg_tag` und der Relationstabelle). `docs/grenzen.md`: Tags sind
+  schreibbar, aber nicht lesbar (Relationsfeld), eine Kopie verliert sie.
 - Rundlauf `record:get` → `record:update`/`create` verfälschte Nicht-HTML-Textfelder in allen Tabellen: Contao speichert
   `"`, `'`, `<`, `>`, `#`, `(`, `)`, `=`, `\` als Entitäten, und erneutes Posten kodierte sie noch einmal (`&#34;` → `&&#35;34;`,
   z. B. `tl_content.headline`/`cssID`, `tl_page.title`, `tl_news.headline`). `toPost()` bildet jetzt nach, was der Browser
@@ -321,3 +326,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   wie aus der Backend-URL (neue Seiten erhalten wieder ihren Artikel).
 - `record:list --fields` akzeptiert Spalten mit Großbuchstaben (`singleSRC`).
 - Schreibantworten (z. B. `version:restore`) geben verborgene Felder nur als Namen aus.
+
+### Sicherheit
+- Der Fingerabdruck (`fingerprint`, `--if-match`) ist jetzt ein HMAC-SHA1 über die Rohzeile mit dem Kernel-Schlüssel
+  (`kernel.secret`) statt `sha1(serialize($row))` (`Service/RowFingerprint`). Er deckt weiter jede Änderung ab, auch verborgener
+  Spalten (Passwort-Hash, Token, 2FA), lässt sich aber ohne den Schlüssel nicht nachrechnen; vorher war er bei kurzen oder
+  erratbaren verborgenen Werten ein Orakel. Format unverändert (40 Hex-Zeichen). Alte Fingerabdrücke gelten nicht mehr: neu lesen.
+  `RecordReader::fingerprint()` ist nicht mehr statisch. Unit-Test `tests/Service/RowFingerprintTest.php`.

@@ -290,7 +290,7 @@ class Describer
             // Duplizieren im Backend setzt doNotCopy- und fallback-Felder zurück (z. B. tl_news.published); eine Kopie per create übernimmt sie.
             $doNotCopy = array_keys(array_filter($record, static fn ($value, $field): bool => (bool) (($dca[$field]['eval']['doNotCopy'] ?? false) || ($dca[$field]['eval']['fallback'] ?? false)), ARRAY_FILTER_USE_BOTH));
 
-            return ['table' => $table, 'id' => $id, 'fingerprint' => RecordReader::fingerprint($raw), 'record' => (object) $record, 'not_in_payload' => $notInPayload, 'not_in_payload_empty' => $empty, 'not_in_payload_count' => \count($outside), 'do_not_copy' => $doNotCopy, 'locked_fields' => $locked];
+            return ['table' => $table, 'id' => $id, 'fingerprint' => $this->reader->fingerprint($raw), 'record' => (object) $record, 'not_in_payload' => $notInPayload, 'not_in_payload_empty' => $empty, 'not_in_payload_count' => \count($outside), 'do_not_copy' => $doNotCopy, 'locked_fields' => $locked];
         });
     }
 

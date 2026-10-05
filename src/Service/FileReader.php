@@ -22,6 +22,7 @@ class FileReader
         private readonly Connection $connection,
         private readonly FilePath $paths,
         private readonly FileAccess $access,
+        private readonly RowFingerprint $fingerprints,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
     ) {
@@ -236,7 +237,7 @@ class FileReader
             'url' => $public ? '/'.implode('/', array_map(rawurlencode(...), explode('/', $row['path']))) : null,
             'meta' => (object) StringUtil::deserialize($row['meta'] ?? null, true),
             'important_part' => ($part['width'] ?? 0) > 0 && ($part['height'] ?? 0) > 0 ? $part : null,
-            'fingerprint' => RecordReader::fingerprint($row),
+            'fingerprint' => $this->fingerprints->of($row),
         ];
     }
 

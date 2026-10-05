@@ -52,6 +52,7 @@ class FileWriter
         private readonly FileReader $files,
         private readonly FilePath $paths,
         private readonly FileUsages $usages,
+        private readonly RowFingerprint $fingerprints,
         private readonly Connection $connection,
         private readonly RequestStack $requestStack,
         private readonly Security $security,
@@ -223,7 +224,7 @@ class FileWriter
             try {
                 $before = $this->connection->fetchAssociative('SELECT * FROM tl_files WHERE id = ? FOR UPDATE', [$row['id']]);
 
-                if (false === $before || (null !== $ifMatch && RecordReader::fingerprint($before) !== $ifMatch)) {
+                if (false === $before || (null !== $ifMatch && $this->fingerprints->of($before) !== $ifMatch)) {
                     throw new AgentException('conflict', \sprintf('File "%s" has changed since it was read (fingerprint mismatch).', $path));
                 }
 
@@ -263,7 +264,7 @@ class FileWriter
                 if ($dryRun) {
                     $this->connection->rollBack();
 
-                    return ['path' => $path, 'uuid' => StringUtil::binToUuid($row['uuid']), 'changed' => $changed, 'meta' => (object) StringUtil::deserialize($after['meta'] ?? null, true), 'version' => null, 'fingerprint' => RecordReader::fingerprint($before), 'dry_run' => true];
+                    return ['path' => $path, 'uuid' => StringUtil::binToUuid($row['uuid']), 'changed' => $changed, 'meta' => (object) StringUtil::deserialize($after['meta'] ?? null, true), 'version' => null, 'fingerprint' => $this->fingerprints->of($before), 'dry_run' => true];
                 }
 
                 $this->connection->commit();

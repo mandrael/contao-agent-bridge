@@ -51,6 +51,7 @@ class RecordReader
         private readonly ContaoFramework $framework,
         private readonly Connection $connection,
         private readonly CustomElementData $customElements,
+        private readonly RowFingerprint $fingerprints,
     ) {
     }
 
@@ -67,7 +68,7 @@ class RecordReader
             throw new AgentException('not_found', \sprintf('Record %s.id=%d does not exist.', $table, $id));
         }
 
-        return ['table' => $table, 'id' => $id, 'fingerprint' => self::fingerprint($row), 'record' => (object) $this->decodeRow($table, $row)];
+        return ['table' => $table, 'id' => $id, 'fingerprint' => $this->fingerprint($row), 'record' => (object) $this->decodeRow($table, $row)];
     }
 
     /**
@@ -291,9 +292,9 @@ class RecordReader
     /**
      * @param array<string, mixed> $row
      */
-    public static function fingerprint(array $row): string
+    public function fingerprint(array $row): string
     {
-        return sha1(serialize($row));
+        return $this->fingerprints->of($row);
     }
 
     /**
