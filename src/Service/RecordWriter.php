@@ -46,8 +46,9 @@ class RecordWriter
     private const BLOCKED_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 
     // Baum- und Auswahl-Widgets erwarten mehrere Werte kommagetrennt, nicht als Array; ebenso Picker von Erweiterungen,
-    // die wie diese eval.fieldType tragen (z. B. nodePicker aus terminal42/contao-node).
-    private const LIST_AS_STRING_WIDGETS = ['fileTree', 'pageTree', 'picker'];
+    // die wie diese eval.fieldType tragen (z. B. nodePicker aus terminal42/contao-node); cfgTags (codefog/tags-bundle) liest
+    // einen Komma-String (explode), ein Array wäre ein TypeError.
+    private const LIST_AS_STRING_WIDGETS = ['fileTree', 'pageTree', 'picker', 'cfgTags'];
 
     // Lesbar, aber für Agenten nie schreibbar (auch nicht über undo): Gateways tragen die Transport-Einstellungen jeder Mail.
     public const READ_ONLY_TABLES = ['tl_nc_gateway'];

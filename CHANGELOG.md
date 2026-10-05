@@ -279,6 +279,11 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   Browserkennung im Protokoll `contao-agent-bridge/<etikett>`.
 
 ### Behoben
+- `record:update` mit einem Array für ein `cfgTags`-Feld (codefog/tags-bundle, z. B. `tl_node.tags` aus terminal42/contao-node) endete mit
+  Exit 1 `internal` (`TypeError: explode()`): das Widget liest einen Komma-String. `cfgTags` gehört jetzt zu den Widgets, deren Array
+  wie vom Browser kommagetrennt gepostet wird (`RecordWriter::LIST_AS_STRING_WIDGETS`). Integrationstest `CfgTagsTest` (Array, String, `[]`,
+  Update ohne `tags` lässt die Zuordnung, SQL-Nachweis in `tl_cfg_tag` und der Relationstabelle). `docs/grenzen.md`: Tags sind
+  schreibbar, aber nicht lesbar (Relationsfeld), eine Kopie verliert sie.
 - Rundlauf `record:get` → `record:update`/`create` verfälschte Nicht-HTML-Textfelder in allen Tabellen: Contao speichert
   `"`, `'`, `<`, `>`, `#`, `(`, `)`, `=`, `\` als Entitäten, und erneutes Posten kodierte sie noch einmal (`&#34;` → `&&#35;34;`,
   z. B. `tl_content.headline`/`cssID`, `tl_page.title`, `tl_news.headline`). `toPost()` bildet jetzt nach, was der Browser
