@@ -471,7 +471,8 @@ class RecordWriter
     {
         $period = \is_string($row['leadPeriod'] ?? null) ? StringUtil::deserialize($row['leadPeriod']) : ($row['leadPeriod'] ?? null);
 
-        return \in_array($row['leadEnabled'] ?? null, [true, 1, '1'], true) && 0 === (int) ($row['leadMain'] ?? 0) && \is_array($period) && !empty($period['value']);
+        // Fail-closed: alles, was die Checkbox als gesetzt annähme (auch 1.0, 'on'), zählt als aktiv.
+        return !\in_array($row['leadEnabled'] ?? null, [null, false, 0, 0.0, '0', ''], true) && 0 === (int) ($row['leadMain'] ?? 0) && \is_array($period) && !empty($period['value']);
     }
 
     /**

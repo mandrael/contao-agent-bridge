@@ -479,6 +479,13 @@ class ProdLueckenTest extends IntegrationTestCase
             $this->assertSame($before, $increment(), 'refused before INSERT');
         }
 
+        // Andere Schreibweisen, die die Checkbox als gesetzt annimmt (Codex Runde 2: 1.0), zählen ebenso.
+        foreach ([1.0, 'on'] as $enabled) {
+            $before = $increment();
+            $this->refused(['agent:record:create', 'tl_form', '--operator=it-admin'], ['leadEnabled' => $enabled] + $values, 4);
+            $this->assertSame($before, $increment(), 'refused before INSERT');
+        }
+
         $new = (string) $this->ok(['agent:record:create', 'tl_form', '--force', '--operator=it-admin'], $values)['id'];
         $this->cleanup[] = "DELETE FROM tl_form WHERE id = $new";
         $this->cleanup[] = "DELETE FROM tl_undo WHERE fromTable = 'tl_form' AND data LIKE '%Leads Frist%'";
