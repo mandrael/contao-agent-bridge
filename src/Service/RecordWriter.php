@@ -32,6 +32,7 @@ use Mandrael\ContaoAgentBridgeBundle\Backend\DryRunStop;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBagInterface;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -52,6 +53,9 @@ class RecordWriter
     // Lesbar, aber für Agenten nie schreibbar (auch nicht über undo): Gateways tragen die Transport-Einstellungen jeder Mail.
     public const READ_ONLY_TABLES = ['tl_nc_gateway'];
 
+    /** @var list<string> Tabellen mit wirksamer Änderung; MaplibreCache invalidiert erst nach dem Commit (inBackend()). */
+    private array $written = [];
+
     public function __construct(
         private readonly ContaoFramework $framework,
         private readonly BackendContext $backend,
@@ -62,6 +66,9 @@ class RecordWriter
         private readonly NotificationUsages $notifications,
         private readonly CustomElementData $customElements,
         private readonly MemberGuard $members,
+        private readonly AutolinkGuard $autolink,
+        private readonly MemberEmailGuard $memberEmail,
+        private readonly MaplibreCache $maps,
     ) {
     }
 
@@ -221,6 +228,7 @@ class RecordWriter
 
             $after = $this->fetchRow($table, $id);
             $changed = $this->changedFields($table, $before, $after);
+            $this->wrote($table, $changed);
             $this->log($operator, 'moved', $table, $id, $changed);
 
             return $this->result($table, $id, $changed, $after, $before, false);
@@ -316,6 +324,7 @@ class RecordWriter
             throw new DryRunRollback(['table' => $table, 'id' => $id, 'deleted' => false, 'undo_id' => null, 'cascade' => (object) $cascade] + $extra + ['dry_run' => true]);
         }
 
+        $this->wrote($table, ['id']);
         $lost = null === $loss ? '' : (null === $loss['files_lost'] ? '' : ' with '.$loss['files_lost']['folder'].' ('.$loss['files_lost']['files'].' file(s))').(0 < $loss['newsletter_lost'] ? ' and '.$loss['newsletter_lost'].' newsletter subscription(s)' : '');
         $this->log($operator, 'deleted', $table, $id, [], (null === $usages || 0 === $usages ? '' : ' despite '.$usages.' usage(s) (--force)').('' === $lost ? '' : $lost.' (--force)'));
 
@@ -323,7 +332,8 @@ class RecordWriter
     }
 
     /**
-     * Mitglieder und Standorte: Schutzregeln prüfen den Stand unter Sperre in der Transaktion, nicht den vor ihr gelesenen.
+     * Mitglieder, Standorte und autolink-Begriffe: Schutzregeln prüfen den Stand unter Sperre in der Transaktion, nicht den
+     * vor ihr gelesenen (sonst schaltete ein paralleler Aufruf regex an, und dieser prüfte den alten Schalter).
      *
      * @param array<string, mixed> $before
      *
@@ -331,7 +341,7 @@ class RecordWriter
      */
     private function lockedBefore(string $table, int $id, array $before): array
     {
-        return \in_array($table, [MemberGuard::MEMBER, MemberGuard::LOCATION], true) ? $this->fetchRow($table, $id, true) : $before;
+        return \in_array($table, [MemberGuard::MEMBER, MemberGuard::LOCATION, AutolinkGuard::TABLE], true) ? $this->fetchRow($table, $id, true) : $before;
     }
 
     /**
@@ -383,13 +393,14 @@ class RecordWriter
     }
 
     /**
-     * --force beim Speichern gilt für Newsletter-Nebenwirkungen an Mitgliedern und für verworfene JSON-Schlüssel in
-     * Tabellen mit virtuellen Feldern (5.7). Braucht die geladene DCA.
+     * --force beim Speichern gilt für Mitglieder (Newsletter-Nebenwirkungen, offener E-Mail-Wechsel, Anmeldename), für
+     * Regex-Begriffe von contao-autolink und für verworfene JSON-Schlüssel in Tabellen mit virtuellen Feldern (5.7).
+     * Braucht die geladene DCA.
      */
     private function assertForceApplies(string $table, bool $force): void
     {
-        if ($force && MemberGuard::MEMBER !== $table && [] === $this->virtualTargets($table)) {
-            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions changed by Contao) and to tables with virtual fields (stored JSON keys without a field definition are dropped).', MemberGuard::MEMBER));
+        if ($force && MemberGuard::MEMBER !== $table && !$this->autolink->active($table) && [] === $this->virtualTargets($table)) {
+            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions, pending e-mail change, login name), to %s (regular expressions) and to tables with virtual fields (stored JSON keys without a field definition are dropped).', MemberGuard::MEMBER, AutolinkGuard::TABLE));
         }
     }
 
@@ -532,6 +543,15 @@ class RecordWriter
             $this->members->assertUndo($data, $publish);
             $dropped = $this->assertNoUndoLoss($undoId, $data, $force);
 
+            // Regex-Begriffe (contao-autolink) wie beim Schreiben: kompilierbar und nur mit --force; vor dem Undo, der Eintrag bleibt.
+            if (isset($data[AutolinkGuard::TABLE])) {
+                Controller::loadDataContainer(AutolinkGuard::TABLE);
+
+                if ($this->autolink->active(AutolinkGuard::TABLE)) {
+                    $this->autolink->assertRestore(array_values((array) $data[AutolinkGuard::TABLE]), $force);
+                }
+            }
+
             $dc = new DcAgent('tl_undo');
 
             try {
@@ -551,6 +571,10 @@ class RecordWriter
             }
 
             $this->invalidateRestored($data);
+            foreach (array_keys($data) as $restoredTable) {
+                $this->wrote((string) $restoredTable, ['id']);
+            }
+
             $this->log($operator, 'restored undo entry', 'tl_undo', $undoId, [], [] === $dropped ? '' : ' dropping '.implode(', ', $dropped).' (--force)');
 
             return ['undo_id' => $undoId, 'restored' => $restored, 'dropped_fields' => $dropped];
@@ -574,6 +598,9 @@ class RecordWriter
             // Unter Sperre: reset_fields vergleicht mit dem aktuellen Stand.
             $before = $this->fetchRow($table, $id, true);
             $this->members->assertVersion($table, $before, $version, $publish);
+            // Wie beim Speichern: E-Mail-Änderung bei offenem Wechsel (confirm-member-email-change). tl_autolink hat keine Versionen.
+            $data = StringUtil::deserialize($this->connection->fetchOne('SELECT data FROM tl_version WHERE fromTable = ? AND pid = ? AND version = ?', [$table, $id, $version]), true);
+            $this->memberEmail->assertNoPendingChange($table, $before, array_intersect_key($data, ['email' => true]), $force);
             $letters = $this->members->newsletterSnapshot($table, $before, []);
             // disable wie gespeichert mitsenden: Newsletter::updateAccount() vergleicht sonst null mit dem Kontostatus.
             $request->request->replace(['FORM_SUBMIT' => 'tl_version', 'version' => (string) $version] + $this->memberPost($table, $before, [], false));
@@ -613,9 +640,14 @@ class RecordWriter
             $this->members->newsletterChanges($letters, false);
             $after = $this->fetchRow($table, $id);
             $changed = $this->changedFields($table, $before, $after);
+            $this->wrote($table, $changed);
             $this->log($operator, 'restored version '.$version.' of', $table, $id, $changed, [] === $plan['reset_fields'] ? '' : ' resetting '.implode(', ', $plan['reset_fields']).' (--force)');
 
-            return $this->result($table, $id, $changed, $after, $before, false) + $plan;
+            // Der Anmeldename ist ein Zugangsmerkmal: setzt die Version ihn, nur als Nebenwirkung melden, ohne Wert (die
+            // Wiederherstellung ist ausdrücklich, kein --force nötig).
+            $username = MemberGuard::MEMBER === $table && \in_array('username', $changed, true) ? ['side_effects' => ['username_changed' => true]] : [];
+
+            return self::withoutValues($this->result($table, $id, $changed, $after, $before, false), [] === $username ? [] : ['username']) + $username + $plan;
         });
     }
 
@@ -762,8 +794,10 @@ class RecordWriter
             throw new AgentException('invalid_input', \sprintf('Table "%s" is not edited with DC_Table.', $table));
         }
 
+        $this->written = [];
+
         try {
-            return $this->connection->transactional(static fn (): array => $work($request));
+            $result = $this->connection->transactional(static fn (): array => $work($request));
         } catch (DryRunRollback $e) {
             return $e->result;
         } catch (AccessDeniedException $e) {
@@ -779,6 +813,16 @@ class RecordWriter
         } catch (UnprocessableEntityHttpException $e) {
             throw new AgentException('invalid_input', $e->getMessage());
         }
+
+        // Erst nach dem Commit: ein Rollback ließe sonst Seiten ohne Grund aus dem Cache fallen. Ein Fehler hier ändert
+        // nichts mehr am Geschriebenen; er wird gemeldet statt das Ergebnis (id, undo_id) zu verlieren.
+        try {
+            $this->maps->invalidate($this->written);
+        } catch (\Throwable $e) {
+            $result['warnings']['cache_invalidation_failed'] = $e->getMessage();
+        }
+
+        return $result;
     }
 
     /**
@@ -848,7 +892,18 @@ class RecordWriter
         // Newsletter-Änderungen so früh wie möglich ablehnen: nach dem onload und vor submit() (also vor den
         // onsubmit_callbacks, die z. B. Nominatim aufrufen); nach dem Speichern noch einmal.
         $this->members->newsletterChanges($letters, $force);
-        $dc->beforeSubmit = fn () => $this->members->newsletterChanges($letters, $force);
+        // Werte, die Contao speichern wird (nur geänderte), für die Prüfungen der eigenen Bundles und den Vergleich danach.
+        $submit = [];
+        $dc->beforeSubmit = function (array $values, bool $fieldErrors) use ($table, $before, $letters, $force, &$submit): void {
+            $this->members->newsletterChanges($letters, $force);
+
+            // Bei Widget-Fehlern speichert Contao nicht; deren Meldung hat Vorrang.
+            if (!$fieldErrors) {
+                $submit = $values;
+                $this->autolink->assertWrite($table, $before, $values, $force);
+                $this->memberEmail->assertNoPendingChange($table, $before, $values, $force);
+            }
+        };
 
         if (null !== $plan) {
             foreach ($plan['post'] as $name => $value) {
@@ -875,7 +930,10 @@ class RecordWriter
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $dc->pendingValues['rsce_data'] ?? $stored)];
             $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
 
-            throw new DryRunRollback($this->result($table, $id, $changed, $dc->pendingValues + $this->reader->expandVirtual($table, $before), $before, true) + $dropped + $lost + $this->sideEffects($siblings) + $letters + $this->geocodingPreview($table, $values, $dc->pendingValues));
+            $preview = $this->memberEmail->usernameMayChange($table, $before, $dc->pendingValues) ? ['side_effects' => ['username_may_change' => true]] : [];
+            $pending = $dc->pendingValues + $this->reader->expandVirtual($table, $before);
+
+            throw new DryRunRollback($this->result($table, $id, $changed, $pending, $before, true) + $dropped + $lost + $this->sideEffects($siblings) + $preview + $letters + $this->geocodingPreview($table, $values, $dc->pendingValues) + $this->warnings($request, $table, $plain, $pending));
         } catch (RedirectResponseException $e) {
             // Das Backend leitet nach erfolgreichem Speichern weiter. Eine Weiterleitung vor dem Abschluss
             // von submit() (z. B. aus einem save_callback) ist kein Erfolg.
@@ -885,12 +943,18 @@ class RecordWriter
 
             $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
             $after = $this->fetchRow($table, $id);
+            // Vor dem Protokoll: ohne --force rollt der Konflikt alles zurück.
+            $username = $this->memberEmail->usernameEffect($table, $id, $before, $submit, $after, $forceSave, $force);
             $changed = $this->changedFields($table, $before, $after);
             $this->log($operator, $forceSave ? 'created' : 'updated', $table, $id, $changed, [] === $orphans ? '' : ' dropping stored keys '.implode(', ', $orphans).' (--force)');
             // Was RSCE nicht gespeichert hat, obwohl es einen Wert hatte (dependsOn, Altschlüssel ohne Konfiguration).
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $after['rsce_data'] ?? null)];
 
-            return $this->result($table, $id, $changed, $after, $before, false) + $dropped + $lost + $this->sideEffects($siblings) + $letters;
+            $this->wrote($table, $changed);
+            // Den vom Bundle gesetzten Anmeldenamen (= E-Mail-Adresse) nur als Name in changed, nicht als Wert ausgeben.
+            $result = self::withoutValues($this->result($table, $id, $changed, $after, $before, false), [] === $username || \array_key_exists('username', $values) ? [] : ['username']);
+
+            return $result + $dropped + $lost + $this->sideEffects($siblings) + ([] === $username ? [] : ['side_effects' => $username]) + $letters + $this->warnings($request, $table, $plain, $this->reader->expandVirtual($table, $after));
         }
 
         throw new AgentException('validation', 'The record was not saved.', $dc->fieldErrors ?: ['_record' => $this->messages()]);
@@ -1068,6 +1132,64 @@ class RecordWriter
         }
 
         return \is_array($value) && array_is_list($value) ? array_map(self::fileReference(...), $value) : $value;
+    }
+
+    /**
+     * Hinweise nach dem Speichern, der Datensatz ist wie im Backend gespeichert: contao_messages = Fehlermeldungen, die
+     * Callbacks per Message::addError() für die Folgeseite hinterlegt haben (z. B. fehlgeschlagenes Geocoding);
+     * emptied_fields = gesendete, nicht leere Felder, die danach leer sind (z. B. ein Widget verwirft einen unbekannten Wert).
+     *
+     * @param array<string, mixed> $sent
+     * @param array<string, mixed> $row  gespeicherter (bzw. im Probelauf zu speichernder) Stand, virtuelle Felder aufgelöst
+     *
+     * @return array<string, array<string, list<string>>>
+     */
+    private function warnings(Request $request, string $table, array $sent, array $row): array
+    {
+        $messages = [];
+        $session = $request->getSession();
+
+        foreach ($session instanceof FlashBagAwareSessionInterface ? $session->getFlashBag()->peekAll() : [] as $type => $list) {
+            if (str_starts_with((string) $type, 'contao.') && str_ends_with((string) $type, '.error')) {
+                foreach ((array) $list as $message) {
+                    if ('' !== $text = trim(html_entity_decode(strip_tags((string) $message), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) {
+                        $messages[] = $text;
+                    }
+                }
+            }
+        }
+
+        $emptied = [];
+
+        foreach ($sent as $field => $value) {
+            $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [];
+
+            // Nur gespeicherte Spalten. Einzelne Checkboxen nicht: dort setzt meist ein Callback einen Auslöser zurück
+            // (z. B. maplibre_regeocode, dirRegeocode); ein Widget verwirft „an“ nicht.
+            if (!\array_key_exists($field, $row) || ('checkbox' === ($config['inputType'] ?? null) && !($config['eval']['multiple'] ?? false))) {
+                continue;
+            }
+
+            if (!self::sentEmpty($value) && DcAgent::isEmpty($row[$field], $config)) {
+                $emptied[] = (string) $field;
+            }
+        }
+
+        $warnings = array_filter(['contao_messages' => array_values(array_unique($messages)), 'emptied_fields' => $emptied]);
+
+        return [] === $warnings ? [] : ['warnings' => $warnings];
+    }
+
+    /**
+     * Gesendet, aber ohne Inhalt: null, '', nur Leerzeichen, false, 0, '0' (eine abgewählte Checkbox) oder nur leere Einträge.
+     */
+    private static function sentEmpty(mixed $value): bool
+    {
+        if (\is_array($value)) {
+            return [] === array_filter($value, static fn ($item): bool => !self::sentEmpty($item));
+        }
+
+        return \in_array($value, [null, false, 0, '0'], true) || (\is_string($value) && '' === trim($value));
     }
 
     /**
@@ -1464,6 +1586,12 @@ class RecordWriter
                 $value = implode(',', $value);
             }
 
+            // Zeilen-Assistenten ohne Zeilen: record:get liefert null (Spalte NULL) oder ''; validate() verlangt eine Liste
+            // (array_values(), TypeError). Das Backend schickt dann keine Zeile und speichert a:0:{}.
+            if (\in_array($config['inputType'] ?? null, ['keyValueWizard', 'optionWizard'], true) && (null === $value || '' === $value)) {
+                $value = [];
+            }
+
             // Der Zeilen-Assistent (5.7) liest die Zeilenzahl aus einem eigenen Schlüssel.
             if (\is_array($value) && 'rowWizard' === ($config['inputType'] ?? null)) {
                 $value = array_values($value) + ['_rows' => array_fill(0, \count($value), '1')];
@@ -1543,6 +1671,31 @@ class RecordWriter
             'values' => (object) $values,
             'dry_run' => $dryRun,
         ];
+    }
+
+    /**
+     * @param list<string> $changed
+     */
+    private function wrote(string $table, array $changed): void
+    {
+        if ([] !== $changed) {
+            $this->written[] = $table;
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     * @param list<string>         $fields
+     *
+     * @return array<string, mixed>
+     */
+    private static function withoutValues(array $result, array $fields): array
+    {
+        if ([] !== $fields) {
+            $result['values'] = (object) array_diff_key((array) $result['values'], array_flip($fields));
+        }
+
+        return $result;
     }
 
     private function latestVersion(string $table, int $id): int|null

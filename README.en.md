@@ -79,7 +79,8 @@ Tables without parent records (e.g. `tl_member`, `tl_theme`, `tl_form`) are crea
 read; every write response returns the fingerprint. Each write command runs in one transaction.
 Contao 5.7: saving to tables with virtual fields discards stored JSON keys without a field definition (e.g. after removing an
 extension); the bridge refuses with exit 4, `--force` (update, visibility, create) accepts it and names `dropped_fields`. On
-`tl_member`, `--force` also accepts newsletter changes.
+`tl_member`, `--force` also accepts newsletter changes, pending e-mail changes and a changed login name, on `tl_autolink`
+regular expressions (see "Own bundles").
 
 Read commands and write responses never output passwords, fields the backend hides (e.g. the 2FA secret), fields whose name
 ends in `token` (also in form data and RSCE as `[redacted]`) or internal columns without an input field (tokens, log URLs);
@@ -97,6 +98,11 @@ the installed version with `agent:skill`.
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit codes: 0 ok, 1 internal, 2 input or validation, 3 denied, 4 conflict (retry).
+Write responses (`create`, `update`, `visibility`, also `--dry-run`) list notes on a record saved as in the back end (status ok)
+under `warnings`: `contao_messages` (error messages Contao or an extension leaves for the next page while saving, e.g. failed
+geocoding) and `emptied_fields` (sent, non-empty fields that are empty afterwards, e.g. an unknown icon key). Without notes,
+`warnings` is absent. Messages from `onsubmit_callback`s (e.g. geocoding) only appear in the real run; a dry run does not run
+these callbacks.
 Write commands also report the mails the operation triggered, such as a waiting-list advancement notification (counts
 only): `mails_triggered` (total), of which `mails_queued` (handed to Messenger) and `mails_sent` (handed to the transport
 directly). They count attempts before sending; whether delivery succeeds is not shown. What matters is `mails_triggered > 0`.
@@ -142,6 +148,17 @@ needs `--force` (exit 4 otherwise, with files, bytes and subscriptions), because
 Independent of the bundle: if saving a member would change newsletter subscriptions (Contao does that by SQL without a version),
 exit 4 without `--force`. Every response counts external HTTP requests (`http_requests`); a dry run never sends one (exit 2
 `dry_run_network` otherwise).
+With `mandrael/contao-confirm-member-email-change`: an e-mail change while a confirmation link or a revoke link to the previous
+address is open needs `--force` (exit 4 otherwise: the link would later write the address back). With the setting "e-mail as
+username" the bundle sets the login name on every save; if it changes, exit 4 without `--force` (the response then names
+`side_effects.username_changed`, the new name only in `changed`), the dry run reports `side_effects.username_may_change`
+beforehand.
+
+**Own bundles** (`mandrael/contao-autolink`, `contao-maplibre`, `contao-event-tags`, optional): a `tl_autolink` term with `regex`
+needs a pattern that compiles and does not already fail on an empty text (exit 2 on the field `tag` otherwise) and `--force`
+(exit 3 otherwise) as soon as `regex` or `tag` changes, also on create, in a dry run and on `agent:undo`. After every effective write of a map location (`tl_maplibre_location`) the bridge removes all
+pages with a map from the HTTP cache; changes to autolink terms stay invisible until the cache expires (the bundle sets no cache
+tags). A key-value wizard without rows (`null` from `record:get --palette`) is saved as an empty list.
 
 Write commands need a mapping operator → backend user in the Contao installation (`config/config.yaml`):
 

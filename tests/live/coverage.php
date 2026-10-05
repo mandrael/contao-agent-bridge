@@ -2323,8 +2323,8 @@ function templateMatrix(): void
 /*
  * Eigene Bundles (E1): Grenzen aus docs/recherche/eigene-bundles-messung-2026-10-04.md als Matrixzeilen. Jede Zeile belegt den
  * gemessenen Ist-Zustand unabhängig vom Befehl (SQL, CHECKSUM TABLE, HTTP mit Contao-Cache, Nominatim-Attrappe) und stellt
- * ihren Ausgangszustand selbst wieder her. Ändert E2 das Verhalten (Sperre, Warnung), wird die Zeile zu „fehler“ und muss
- * mitgezogen werden; das ist gewollt.
+ * ihren Ausgangszustand selbst wieder her. E2 hat Regex-Sperre, Warnungen (emptied_fields, contao_messages), Invalidierung
+ * der Karten und den leeren Schlüssel-Wert-Assistenten nachgezogen; die Zeilen belegen den neuen Stand.
  */
 function eigeneMatrix(): void
 {
@@ -2355,17 +2355,37 @@ function eigeneMatrix(): void
     $ok = 3 === $exit && 5 === (int) ($sorting['mode'] ?? 0) && !($sorting['rootPaste'] ?? false) && $id('SELECT MAX(id) FROM tl_autolink') === $max && $sum() === $before;
     row('tl_autolink', 'wurzel', 'create', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 3, keine Zeile: mode 5 ohne rootPaste, auch das Backend legt auf der Wurzel nicht an (nur unter einem Begriff)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
 
-    // Regex: ein ungültiges Muster wird angenommen (Probelauf); im Frontend verliert dann jede Seite ihren Text (Messung E1).
+    // Regex (E2): ungültiges Muster Exit 2 am Feld tag (im Frontend verlöre sonst jede Seite ihren Text, Messung E1), gültiges
+    // nur mit --force (ReDoS nicht erkennbar); nichts geändert.
     $before = $sum();
-    [$exit, $json] = console(['agent:record:update', 'tl_autolink', $k1, '--dry-run', $admin], ['regex' => true, 'tag' => 'Acli(wort']);
-    $ok = 0 === $exit && ['tag', 'regex'] === array_values(array_intersect(['tag', 'regex'], $json['changed'] ?? [])) && $sum() === $before;
-    row('tl_autolink', 'regex', 'update-ungueltig', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Probelauf Exit 0 mit tag „Acli(wort“, regex an: Bridge prüft das Muster nicht (Frontend: preg_replace NULL, Text weg); Sperre in E2' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    $stored = sql("SELECT regex, tag FROM tl_autolink WHERE id = $k1")[0] ?? ['', 'Acliwort'];
 
-    // Icon-Auswahl: unbekannter Schlüssel wird vom Widget still zu '' (Probelauf zeigt values.icon '').
+    try {
+        [$exit, $json] = console(['agent:record:update', 'tl_autolink', $k1, $admin], ['regex' => true, 'tag' => 'Acli(wort']);
+        [$exit2, $json2] = console(['agent:record:update', 'tl_autolink', $k1, $admin], ['regex' => true, 'tag' => 'Acli(wort)']);
+    } finally {
+        // Fällt die Sperre, stünde der Begriff sonst kaputt da und die folgenden Seitenzeilen liefen gegen leere Seiten.
+        if ($stored !== (sql("SELECT regex, tag FROM tl_autolink WHERE id = $k1")[0] ?? null)) {
+            sql(sprintf("UPDATE tl_autolink SET regex = '%s', tag = '%s' WHERE id = %d", addslashes($stored[0]), addslashes($stored[1]), $k1));
+        }
+    }
+
+    $ok = 2 === $exit && ['tag' => 'invalid regular expression'] === ($json['fields'] ?? null) && 3 === $exit2 && ['tag' => 'needs --force'] === ($json2['fields'] ?? null) && $sum() === $before;
+    row('tl_autolink', 'regex', 'update-ungueltig', 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? 'tag „Acli(wort“, regex an: Exit 2 validation (kompiliert nicht); „Acli(wort)“ ohne --force Exit 3; CHECKSUM unverändert' : "Exit $exit/$exit2 ".json_encode([$json, $json2], JSON_UNESCAPED_UNICODE));
+
+    // Icon-Auswahl: unbekannter Schlüssel wird vom Widget zu '' (Backend gleich); seit E2 als warnings.emptied_fields gemeldet.
     $before = $sum();
     [$exit, $json] = console(['agent:record:update', 'tl_maplibre_location', $l1, '--dry-run', $admin], ['icon' => 'acli-unbekannt']);
-    $ok = 0 === $exit && '' === ($json['values']['icon'] ?? null) && !isset($json['warnings']) && $sum() === $before;
-    row('tl_maplibre_location', '-', 'icon-unbekannt', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 0, values.icon „“: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich); Warnung in E2' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    $ok = 0 === $exit && '' === ($json['values']['icon'] ?? null) && ['emptied_fields' => ['icon']] === ($json['warnings'] ?? null) && $sum() === $before;
+    row('tl_maplibre_location', '-', 'icon-unbekannt', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 0, values.icon „“, warnings.emptied_fields [icon]: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
+
+    // Leerer Schlüssel-Wert-Assistent (Karte ohne Kategoriefarben): get --palette liefert null, der Rundlauf speichert (E2).
+    $map = $id("SELECT id FROM tl_content WHERE type = 'maplibre_map' AND maplibre_category_colors IS NULL ORDER BY id LIMIT 1");
+    [, $got] = console(['agent:record:get', 'tl_content', $map, '--palette', $admin]);
+    $before = $sum();
+    [$exit, $json] = console(['agent:record:update', 'tl_content', $map, '--dry-run', $admin], $got['record'] ?? []);
+    $ok = '' !== $map && \array_key_exists('maplibre_category_colors', $got['record'] ?? []) && null === $got['record']['maplibre_category_colors'] && 0 === $exit && $sum() === $before;
+    row('tl_content', 'maplibre_map', 'rundlauf-leere-liste', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "Karte $map: maplibre_category_colors null aus get --palette, Probelauf Exit 0 (vorher Exit 1 TypeError)" : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
 
     // Löschen verwendeter Datensätze: Verweise bleiben als Waisen (Backend gleich), kein Kaskadenhinweis.
     foreach ([
@@ -2379,7 +2399,8 @@ function eigeneMatrix(): void
         row($table, '-', 'loeschen-verwendet', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? "Probelauf Exit 0, cascade leer, $users Verweis(e) in $fields bleiben als Waise (Backend gleich, undo stellt her)" : "Exit $exit, Verweise $users ".json_encode($json, JSON_UNESCAPED_UNICODE));
     }
 
-    // Seitencache: Änderungen an Begriff bzw. Standort invalidieren die Seite nicht (die Bundles setzen keine Cache-Tags).
+    // Seitencache: die Bundles setzen keine Cache-Tags. autolink bleibt Grenze (keine Verwendertabelle); nach Standortänderungen
+    // invalidiert die Bridge seit E2 alle Kartenelemente.
     foreach ([
         ['tl_autolink', $k1, 'cssID', ['', 'acli-matrix'], 'acli-matrix'],
         ['tl_maplibre_location', $l1, 'title', 'Acli Standort Eins Matrix', 'Acli Standort Eins Matrix'],
@@ -2398,14 +2419,14 @@ function eigeneMatrix(): void
         row($table, '-', 'seitencache', 'it-admin', $invalidated ? 'ok' : ($ok ? 'grenze' : 'fehler'), $invalidated ? "Seite $page zeigt die Änderung sofort" : ($ok ? "vorher fresh, nach update weiter fresh ohne „{$marker}“: keine Invalidierung (Bundle ohne Cache-Tags); zurückgesetzt, HTTP-Cache geleert" : "Exit $exit, vorher $warm, nachher $after"));
     }
 
-    // Geocoding-Fehler: Attrappe liefert [] → gespeichert ohne Koordinaten, Bridge Exit 0 ohne Hinweis (Backend: Message::addError).
+    // Geocoding-Fehler: Attrappe liefert [] → gespeichert ohne Koordinaten wie im Backend, Exit 0 mit warnings.contao_messages (E2).
     $log = static fn (): int => (int) trim(run(['ddev', 'exec', 'sh', '-c', 'wc -l < var/acli-nominatim.log'])[1]);
     $lines = $log();
     [$exit, $json] = console(['agent:record:create', 'tl_maplibre_location', $admin], ['title' => 'Acli Matrix Geocoding', 'street' => 'Matrixweg acli-leer', 'city' => 'Linz', 'country' => 'AT', 'published' => false]);
     $new = (string) ($json['id'] ?? '');
     $coords = '' === $new ? '?' : implode('/', sql("SELECT latitude, longitude FROM tl_maplibre_location WHERE id = $new")[0] ?? ['?']);
-    $ok = 0 === $exit && ['nominatim.openstreetmap.org' => 1] === (array) ($json['http_requests'] ?? null) && $log() === $lines + 1 && '/' === $coords && !isset($json['warnings']);
-    row('tl_maplibre_location', '-', 'geocoding-fehler', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten, keine Warnung; Backend zeigt „Geocoding fehlgeschlagen“; contao_messages in E2' : "Exit $exit, Koordinaten $coords ".json_encode($json, JSON_UNESCAPED_UNICODE));
+    $ok = 0 === $exit && ['nominatim.openstreetmap.org' => 1] === (array) ($json['http_requests'] ?? null) && $log() === $lines + 1 && '/' === $coords && ['Geocoding fehlgeschlagen. Bitte Koordinaten manuell eintragen.'] === ($json['warnings']['contao_messages'] ?? null);
+    row('tl_maplibre_location', '-', 'geocoding-fehler', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten wie im Backend, warnings.contao_messages „Geocoding fehlgeschlagen …“' : "Exit $exit, Koordinaten $coords ".json_encode($json, JSON_UNESCAPED_UNICODE));
 
     if ('' !== $new) {
         console(['agent:record:delete', 'tl_maplibre_location', $new, $admin]);

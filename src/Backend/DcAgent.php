@@ -51,7 +51,7 @@ class DcAgent extends DC_Table
 
     public bool $submitted = false;
 
-    /** @var \Closure(): mixed|null Prüfung nach den Feldern und vor dem Speichern (wirft bei Ablehnung) */
+    /** @var \Closure(array<string, mixed>, bool): mixed|null Prüfung nach den Feldern und vor dem Speichern (wirft bei Ablehnung); erhält die zu speichernden Werte und ob Widget-Fehler vorliegen */
     public \Closure|null $beforeSubmit = null;
 
     private \Throwable|null $fatal = null;
@@ -137,7 +137,7 @@ class DcAgent extends DC_Table
         }
 
         if (null !== $this->beforeSubmit) {
-            ($this->beforeSubmit)();
+            ($this->beforeSubmit)($this->arrSubmit, [] !== $this->fieldErrors);
         }
 
         if ([] === $this->fieldErrors) {
@@ -207,7 +207,7 @@ class DcAgent extends DC_Table
      *
      * @param array<string, mixed> $config
      */
-    private static function isEmpty(mixed $value, array $config): bool
+    public static function isEmpty(mixed $value, array $config): bool
     {
         $value = StringUtil::deserialize($value);
 

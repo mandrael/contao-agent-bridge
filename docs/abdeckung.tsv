@@ -1007,7 +1007,7 @@ tl_settings	-	get	5.3	it-admin	grenze	not_found: Table "tl_settings" does not ex
 tl_files	ordner verschachtelt	mkdir	5.3	it-admin	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.3	it-admin	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.3	it-admin	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-469644/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-3f1fc3/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.3	it-admin	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.3	it-admin	gesperrt	Exit 2 invalid_input: Active content (".html") cannot be uploaded through the bridge. | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.3	it-admin	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -1019,18 +1019,18 @@ tl_files	--name --type	list	5.3	it-admin	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.3	it-admin	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.3	it-admin	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.3	it-admin	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.3	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-469644/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.3	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-3f1fc3/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.3	it-admin	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.3	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-469644/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-469644/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.3	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-3f1fc3/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-3f1fc3/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.3	it-admin	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.3	it-admin	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-469644/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-3f1fc3/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
 tl_files	ordner rekursiv	delete	5.3	it-admin	ok	Zeilen und Ordner weg; Protokoll mit Operator
 tl_files	ordner verschachtelt	mkdir	5.3	it-editor	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.3	it-editor	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.3	it-editor	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-469644/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-3f1fc3/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.3	it-editor	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.3	it-editor	gesperrt	Exit 2 invalid_input: Active content (".html") cannot be uploaded through the bridge. | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.3	it-editor	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -1042,18 +1042,18 @@ tl_files	--name --type	list	5.3	it-editor	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.3	it-editor	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.3	it-editor	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.3	it-editor	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.3	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-469644/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.3	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-3f1fc3/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.3	it-editor	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.3	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-469644/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-469644/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.3	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-3f1fc3/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-3f1fc3/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.3	it-editor	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.3	it-editor	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-469644/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
-tl_files	ordner rekursiv	delete	5.3	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-469644/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-3f1fc3/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner rekursiv	delete	5.3	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-3f1fc3/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
 tl_files	außerhalb Mount	list	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	get	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	usages	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
-tl_files	außerhalb Mount	mkdir	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-469644". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
+tl_files	außerhalb Mount	mkdir	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-3f1fc3". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	upload	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	meta	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	move	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
@@ -1185,13 +1185,14 @@ tl_content	rsce_acli_simple	rsce-dropped	5.3	it-admin	ok	gespeichert ohne linkte
 tl_content	rsce_acli_simple	update-rsce-data	5.3	it-admin	gesperrt	Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); Field "rsce_data" of RockSolid Custom Elements takes an object (as record:get returns it), not a JSON string; a string would be saved empty.
 tl_content	rsce_acli_simple	typwechsel	5.3	it-admin	gesperrt	Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); Changing the type to or from RockSolid Custom Elements types (rsce_acli_simple → text) is not supported for agents; create a new element instead.
 tl_autolink	wurzel	create	5.3	it-admin	grenze	Exit 3, keine Zeile: mode 5 ohne rootPaste, auch das Backend legt auf der Wurzel nicht an (nur unter einem Begriff)
-tl_autolink	regex	update-ungueltig	5.3	it-admin	grenze	Probelauf Exit 0 mit tag „Acli(wort“, regex an: Bridge prüft das Muster nicht (Frontend: preg_replace NULL, Text weg); Sperre in E2
-tl_maplibre_location	-	icon-unbekannt	5.3	it-admin	grenze	Exit 0, values.icon „“: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich); Warnung in E2
+tl_autolink	regex	update-ungueltig	5.3	it-admin	gesperrt	tag „Acli(wort“, regex an: Exit 2 validation (kompiliert nicht); „Acli(wort)“ ohne --force Exit 3; CHECKSUM unverändert
+tl_maplibre_location	-	icon-unbekannt	5.3	it-admin	grenze	Exit 0, values.icon „“, warnings.emptied_fields [icon]: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich)
+tl_content	maplibre_map	rundlauf-leere-liste	5.3	it-admin	ok	Karte 17279: maplibre_category_colors null aus get --palette, Probelauf Exit 0 (vorher Exit 1 TypeError)
 tl_maplibre_location	-	loeschen-verwendet	5.3	it-admin	grenze	Probelauf Exit 0, cascade leer, 1 Verweis(e) in tl_content.maplibre_locations bleiben als Waise (Backend gleich, undo stellt her)
 tl_event_tags	-	loeschen-verwendet	5.3	it-admin	grenze	Probelauf Exit 0, cascade leer, 2 Verweis(e) in tl_calendar_events.event_tags, tl_module.filter_event_tags bleiben als Waise (Backend gleich, undo stellt her)
 tl_autolink	-	seitencache	5.3	it-admin	grenze	vorher fresh, nach update weiter fresh ohne „acli-matrix“: keine Invalidierung (Bundle ohne Cache-Tags); zurückgesetzt, HTTP-Cache geleert
-tl_maplibre_location	-	seitencache	5.3	it-admin	grenze	vorher fresh, nach update weiter fresh ohne „Acli Standort Eins Matrix“: keine Invalidierung (Bundle ohne Cache-Tags); zurückgesetzt, HTTP-Cache geleert
-tl_maplibre_location	-	geocoding-fehler	5.3	it-admin	grenze	Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten, keine Warnung; Backend zeigt „Geocoding fehlgeschlagen“; contao_messages in E2
+tl_maplibre_location	-	seitencache	5.3	it-admin	ok	Seite eigene-test-a.html zeigt die Änderung sofort
+tl_maplibre_location	-	geocoding-fehler	5.3	it-admin	grenze	Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten wie im Backend, warnings.contao_messages „Geocoding fehlgeschlagen …“
 tl_member	member-directory	veroeffentlichen-ohne-option	5.3	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
 tl_member	member-directory	veroeffentlichen-schreibweise	5.3	it-admin	gesperrt	Exit 2 true or false (1.0, " 1", "&#49;" wären als 1 gespeichert); CHECKSUM TABLE und Dateien unverändert
 tl_member	member-directory	login-ohne-option	5.3	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
@@ -2225,7 +2226,7 @@ tl_settings	-	get	5.7	it-admin	grenze	not_found: Table "tl_settings" does not ex
 tl_files	ordner verschachtelt	mkdir	5.7	it-admin	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.7	it-admin	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.7	it-admin	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-67d578/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-d52b48/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.7	it-admin	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.7	it-admin	gesperrt	Exit 2 invalid_input: Active content (".html") cannot be uploaded through the bridge. | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.7	it-admin	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -2237,18 +2238,18 @@ tl_files	--name --type	list	5.7	it-admin	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.7	it-admin	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.7	it-admin	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.7	it-admin	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.7	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-67d578/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.7	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-d52b48/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.7	it-admin	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.7	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-67d578/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-67d578/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.7	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-d52b48/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-d52b48/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.7	it-admin	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.7	it-admin	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-67d578/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-d52b48/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
 tl_files	ordner rekursiv	delete	5.7	it-admin	ok	Zeilen und Ordner weg; Protokoll mit Operator
 tl_files	ordner verschachtelt	mkdir	5.7	it-editor	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.7	it-editor	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.7	it-editor	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-67d578/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-d52b48/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.7	it-editor	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.7	it-editor	gesperrt	Exit 2 invalid_input: Active content (".html") cannot be uploaded through the bridge. | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.7	it-editor	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -2260,18 +2261,18 @@ tl_files	--name --type	list	5.7	it-editor	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.7	it-editor	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.7	it-editor	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.7	it-editor	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.7	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-67d578/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.7	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-d52b48/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.7	it-editor	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.7	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-67d578/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-67d578/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.7	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-d52b48/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-d52b48/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.7	it-editor	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.7	it-editor	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-67d578/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
-tl_files	ordner rekursiv	delete	5.7	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-67d578/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-d52b48/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner rekursiv	delete	5.7	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-d52b48/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
 tl_files	außerhalb Mount	list	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	get	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	usages	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
-tl_files	außerhalb Mount	mkdir	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-67d578". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
+tl_files	außerhalb Mount	mkdir	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-d52b48". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	upload	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	meta	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	move	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
@@ -2401,13 +2402,14 @@ tl_content	rsce_acli_simple	rsce-dropped	5.7	it-admin	ok	gespeichert ohne linkte
 tl_content	rsce_acli_simple	update-rsce-data	5.7	it-admin	gesperrt	Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); Field "rsce_data" of RockSolid Custom Elements takes an object (as record:get returns it), not a JSON string; a string would be saved empty.
 tl_content	rsce_acli_simple	typwechsel	5.7	it-admin	gesperrt	Exit 2 invalid_input, Daten unverändert (CHECKSUM TABLE); Changing the type to or from RockSolid Custom Elements types (rsce_acli_simple → text) is not supported for agents; create a new element instead.
 tl_autolink	wurzel	create	5.7	it-admin	grenze	Exit 3, keine Zeile: mode 5 ohne rootPaste, auch das Backend legt auf der Wurzel nicht an (nur unter einem Begriff)
-tl_autolink	regex	update-ungueltig	5.7	it-admin	grenze	Probelauf Exit 0 mit tag „Acli(wort“, regex an: Bridge prüft das Muster nicht (Frontend: preg_replace NULL, Text weg); Sperre in E2
-tl_maplibre_location	-	icon-unbekannt	5.7	it-admin	grenze	Exit 0, values.icon „“: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich); Warnung in E2
+tl_autolink	regex	update-ungueltig	5.7	it-admin	gesperrt	tag „Acli(wort“, regex an: Exit 2 validation (kompiliert nicht); „Acli(wort)“ ohne --force Exit 3; CHECKSUM unverändert
+tl_maplibre_location	-	icon-unbekannt	5.7	it-admin	grenze	Exit 0, values.icon „“, warnings.emptied_fields [icon]: maplibreIconPicker leert unbekannte Schlüssel ohne Fehler (Backend gleich)
+tl_content	maplibre_map	rundlauf-leere-liste	5.7	it-admin	ok	Karte 3170: maplibre_category_colors null aus get --palette, Probelauf Exit 0 (vorher Exit 1 TypeError)
 tl_maplibre_location	-	loeschen-verwendet	5.7	it-admin	grenze	Probelauf Exit 0, cascade leer, 1 Verweis(e) in tl_content.maplibre_locations bleiben als Waise (Backend gleich, undo stellt her)
 tl_event_tags	-	loeschen-verwendet	5.7	it-admin	grenze	Probelauf Exit 0, cascade leer, 2 Verweis(e) in tl_calendar_events.event_tags, tl_module.filter_event_tags bleiben als Waise (Backend gleich, undo stellt her)
 tl_autolink	-	seitencache	5.7	it-admin	grenze	vorher fresh, nach update weiter fresh ohne „acli-matrix“: keine Invalidierung (Bundle ohne Cache-Tags); zurückgesetzt, HTTP-Cache geleert
-tl_maplibre_location	-	seitencache	5.7	it-admin	grenze	vorher fresh, nach update weiter fresh ohne „Acli Standort Eins Matrix“: keine Invalidierung (Bundle ohne Cache-Tags); zurückgesetzt, HTTP-Cache geleert
-tl_maplibre_location	-	geocoding-fehler	5.7	it-admin	grenze	Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten, keine Warnung; Backend zeigt „Geocoding fehlgeschlagen“; contao_messages in E2
+tl_maplibre_location	-	seitencache	5.7	it-admin	ok	Seite eigene-test-a.html zeigt die Änderung sofort
+tl_maplibre_location	-	geocoding-fehler	5.7	it-admin	grenze	Exit 0, http_requests nominatim 1 (Attrappe, Zeile im Protokoll), keine Koordinaten wie im Backend, warnings.contao_messages „Geocoding fehlgeschlagen …“
 tl_member	member-directory	veroeffentlichen-ohne-option	5.7	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert
 tl_member	member-directory	veroeffentlichen-schreibweise	5.7	it-admin	gesperrt	Exit 2 true or false (1.0, " 1", "&#49;" wären als 1 gespeichert); CHECKSUM TABLE und Dateien unverändert
 tl_member	member-directory	login-ohne-option	5.7	it-admin	gesperrt	Exit 2 needs --publish; CHECKSUM TABLE und Dateien unverändert

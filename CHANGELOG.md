@@ -7,6 +7,27 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- E2 eigene Bundles (`docs/plan-eigene-bundles.md`, „Nach der Planprüfung“; Messung
+  `docs/recherche/eigene-bundles-messung-2026-10-04.md`), Kern-Code, je aktiv nur mit dem Bundle:
+  `mandrael/contao-autolink`: Schreiben in `tl_autolink`, nach dem der Begriff `regex=1` hat und sich `regex` oder `tag` ändern
+  (auch `create` und `--dry-run`), braucht ein kompilierbares Muster (sonst Exit 2 `validation` am Feld `tag`) und `--force`
+  (sonst Exit 3 `denied`); ebenso `agent:undo` mit Begriffen `regex=1` (vor dem Undo, Eintrag bleibt); ein Muster, das schon an
+  leerem Text scheitert (Backtracking/JIT), → Exit 2 mit eigener Meldung; geprüft gegen die Zeile unter Sperre;
+  `src/Service/AutolinkGuard.php`. `mandrael/contao-maplibre`: nach jedem wirksamen Schreiben in `tl_maplibre_location` (update,
+  visibility, create, move, version:restore mit Änderung; delete, undo) werden nach dem Commit die Cache-Tags aller
+  Kartenelemente (`tl_content.type = maplibre_map`) invalidiert; `src/Service/MaplibreCache.php`.
+  `mandrael/contao-confirm-member-email-change`: E-Mail-Änderung an `tl_member` (update, version:restore) bei offenem
+  Bestätigungslink oder gültigem Widerrufsanker → Exit 4 (`confirmation_links`, `revoke_anchor`), `--force` schreibt; ändert der
+  `onsubmit_callback` des Bundles (Schalter „E-Mail als Benutzername“) den Anmeldenamen beim Bearbeiten → Exit 4 ohne `--force`,
+  sonst `side_effects.username_changed: true` (beim Anlegen nur die Meldung; nur mit eingeschaltetem Schalter; der neue Name nur in
+  `changed`, nicht in `values`), der Probelauf nennt `side_effects.username_may_change: true`; `version:restore` meldet einen
+  zurückgesetzten Anmeldenamen ebenso; Gültigkeit offener Links wie das Bundle (`strtotime('-24 hours')`);
+  `src/Service/MemberEmailGuard.php`. Nach Review E2 (Codex, dsh, Grok) eingearbeitet. Allgemein: Schreibantworten nennen
+  `warnings.contao_messages` (Fehlermeldungen aus `Message::addError()` beim Speichern, z. B. fehlgeschlagenes Geocoding) und
+  `warnings.emptied_fields` (gesendete, nicht leere Felder, die danach leer sind). `DcAgent::$beforeSubmit` erhält die zu
+  speichernden Werte. Integrationstest `EigeneBundlesTest` (c53, c57, Gegenproben); Matrix `eigeneMatrix()` nachgezogen (Regex
+  `gesperrt`, Seitencache maplibre `ok`, neue Zeile `rundlauf-leere-liste`). SKILL DE/EN, README DE/EN, `docs/grenzen.md`
+  (auch Filemounts bei Dateifeldern mit Backend-Parität, autolink-Cache, Waisen, Wurzel, Inline-Marker, form-csrf-fix).
 - Phasen 5 und 6a (`docs/plan-token-und-mcw.md`, „Nach der Planprüfung“). Felder, deren Name auf `token` endet (Groß-/Kleinschreibung
   egal, auch virtuelle Felder und Spalten ohne DCA): nie lesbar (`record:get/list`, als Filter Exit 3, `--palette`, Schreibantworten
   nur als Name, `file:usages` ohne Zeile und Anzahl, Löschschutz zählt weiter), nie schreibbar (Exit 3, `fields`: `secret`, bei
@@ -279,6 +300,9 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   Browserkennung im Protokoll `contao-agent-bridge/<etikett>`.
 
 ### Behoben
+- Rundlauf `record:get --palette` → `update`/`create` einer Karte ohne Kategoriefarben endete mit Exit 1 (`TypeError` in
+  `KeyValueWizard::validate()`): `null` bzw. `''` an `keyValueWizard` und `optionWizard` wird jetzt als leere Liste gepostet (wie das
+  Backend, gespeichert `a:0:{}`).
 - Rundlauf `record:get` → `record:update`/`create` verfälschte Nicht-HTML-Textfelder in allen Tabellen: Contao speichert
   `"`, `'`, `<`, `>`, `#`, `(`, `)`, `=`, `\` als Entitäten, und erneutes Posten kodierte sie noch einmal (`&#34;` → `&&#35;34;`,
   z. B. `tl_content.headline`/`cssID`, `tl_page.title`, `tl_news.headline`). `toPost()` bildet jetzt nach, was der Browser

@@ -79,7 +79,8 @@ Tabellen ohne Elterndatensatz (z. B. `tl_member`, `tl_theme`, `tl_form`) legen o
 Lesen geändert wurde; den Fingerabdruck liefert jede Schreibantwort. Schreibbefehle laufen je Aufruf in einer Transaktion.
 Contao 5.7: Speichern in Tabellen mit virtuellen Feldern verwirft gespeicherte JSON-Schlüssel ohne Felddefinition (z. B. nach
 Entfernen einer Erweiterung); die Bridge lehnt das mit Exit 4 ab, `--force` (update, visibility, create) nimmt es an und nennt
-`dropped_fields`. An `tl_member` nimmt `--force` zugleich Newsletter-Änderungen an.
+`dropped_fields`. An `tl_member` nimmt `--force` zugleich Newsletter-Änderungen, offene E-Mail-Wechsel und einen geänderten
+Anmeldenamen an, an `tl_autolink` Regex-Begriffe (siehe „Eigene Bundles“).
 
 Lesebefehle und Schreibantworten geben nie Passwörter, vom Backend verborgene Felder (z. B. 2FA-Geheimnis), Felder mit Namen auf
 `token` (auch in Formulardaten und RSCE als `[redacted]`) oder interne Spalten ohne Eingabefeld (Tokens, Protokoll-URLs) aus;
@@ -97,6 +98,11 @@ zur Version passende Anleitung mit `agent:skill`.
 
 Antwort immer JSON in einer Zeile: `{"status":"ok",...}` oder `{"status":"error","code":"...","error":"...","fields":{...}}`.
 Exit-Codes: 0 ok, 1 intern, 2 Eingabe oder Validierung, 3 verweigert, 4 Konflikt (wiederholen).
+Schreibantworten (`create`, `update`, `visibility`, auch `--dry-run`) nennen unter `warnings` Hinweise zu einem wie im Backend
+gespeicherten Datensatz (Status ok): `contao_messages` (Fehlermeldungen, die Contao oder eine Erweiterung beim Speichern für die
+Folgeseite hinterlegt, z. B. fehlgeschlagenes Geocoding) und `emptied_fields` (gesendete, nicht leere Felder, die danach leer
+sind, z. B. ein unbekannter Icon-Schlüssel). Ohne Hinweise fehlt `warnings`. Meldungen aus `onsubmit_callback`s (z. B. Geocoding)
+kennt nur der echte Lauf; im Probelauf laufen diese Callbacks nicht.
 Schreibbefehle melden zusätzlich die Mails, die der Vorgang ausgelöst hat, etwa eine Nachrück-Benachrichtigung der
 Warteliste (nur Anzahlen): `mails_triggered` (Summe), davon `mails_queued` (an den Messenger übergeben) und `mails_sent`
 (direkt an den Transport übergeben). Gezählt werden Versuche vor dem Versand; ob die Zustellung gelingt, zeigt die Zahl nicht.
@@ -142,6 +148,17 @@ Anträge (`dirApplication`) entscheidet nur das Backend. `record:delete tl_membe
 verlangt `--force` (sonst Exit 4 mit Dateien, Bytes und Abos), weil `agent:undo` diese Daten nicht zurückbringt. Unabhängig vom
 Bundle: Würde das Speichern eines Mitglieds Newsletter-Abos ändern (Contao tut das per SQL ohne Version), Exit 4 ohne `--force`.
 Jede Antwort zählt externe HTTP-Anfragen (`http_requests`); ein Probelauf sendet nie eine (sonst Exit 2 `dry_run_network`).
+Mit `mandrael/contao-confirm-member-email-change`: Eine E-Mail-Änderung, solange ein Bestätigungslink oder ein Widerrufslink zur
+alten Adresse offen ist, verlangt `--force` (sonst Exit 4: der Link schriebe die Adresse später zurück). Mit dem Schalter
+„E-Mail als Benutzername“ setzt das Bundle bei jedem Speichern den Anmeldenamen; ändert er sich, Exit 4 ohne `--force` (die
+Antwort nennt dann `side_effects.username_changed`, den neuen Namen nur in `changed`), der Probelauf vorab
+`side_effects.username_may_change`.
+
+**Eigene Bundles** (`mandrael/contao-autolink`, `contao-maplibre`, `contao-event-tags`, optional): Ein `tl_autolink`-Begriff mit
+`regex` braucht ein Muster, das kompiliert und nicht schon an leerem Text scheitert (sonst Exit 2 am Feld `tag`), und `--force`
+(sonst Exit 3), sobald sich `regex` oder `tag` ändern, auch beim Anlegen, im Probelauf und bei `agent:undo`. Nach jedem wirksamen Schreiben eines Kartenstandorts (`tl_maplibre_location`) nimmt die Bridge
+alle Seiten mit Karte aus dem HTTP-Cache; Änderungen an autolink-Begriffen bleiben bis zum Cache-Ablauf unsichtbar (das Bundle
+setzt keine Cache-Tags). Ein Schlüssel-Wert-Assistent ohne Zeilen (`null` aus `record:get --palette`) wird als leere Liste gespeichert.
 
 Schreibbefehle brauchen in der Contao-Installation eine Zuordnung Operator → Backend-Benutzer (`config/config.yaml`):
 

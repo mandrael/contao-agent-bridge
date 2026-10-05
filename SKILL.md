@@ -22,6 +22,11 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
 - Erst lesen, dann schreiben: `record:get` liefert einen `fingerprint`; beim Schreiben `--if-match=<fingerprint>` mitgeben.
 - Unsicher? `--dry-run` validiert über den echten Speicherweg und speichert nichts. Vor jedem `record:delete` auf Tabellen mit Kindtabellen (Termin → Anmeldungen, Artikel → Elemente) erst `--dry-run`: `cascade` zeigt, was mitgelöscht würde.
 - Nie parallel auf dieselbe Installation schreiben (Deadlocks, Exit 4). Seriell arbeiten, bei Exit 4 einmal wiederholen.
+- `warnings` in einer Schreibantwort (Status ok, gespeichert wie im Backend) immer lesen und dem Menschen melden:
+  `contao_messages` sind Fehlermeldungen, die das Backend nach dem Speichern zeigen würde (z. B. „Geocoding fehlgeschlagen“);
+  `emptied_fields` nennt gesendete, nicht leere Felder, die danach leer sind (das Widget hat den Wert verworfen, z. B. ein
+  unbekannter Icon-Schlüssel). Wert korrigieren oder nachfragen, nicht als erledigt melden. Ein Probelauf zeigt Meldungen aus
+  `onsubmit_callback`s (z. B. Geocoding) nicht, weil diese dort nicht laufen.
 
 ## Exit-Codes und Fehlercodes
 
@@ -74,7 +79,8 @@ den Standardwert. Den Wert des Originals überträgt nur ein Mensch im Backend.
 - Speichern (Contao 5.7, Tabellen mit virtuellen Feldern): gespeicherte JSON-Schlüssel ohne Felddefinition gingen verloren: Exit 4.
 - In allen drei Fällen `--force` nur, wenn der Mensch den Verlust ausdrücklich annimmt; die Antwort nennt dann `dropped_fields`
   bzw. `reset_fields`. `--force` heißt hier nur „diesen Verlust annehmen“; an `record:update`/`create`/`visibility` von
-  Mitgliedern nimmt es zugleich Newsletter-Änderungen an. Bei `undo` und `version:restore` ersetzt es nie `--publish`.
+  Mitgliedern nimmt es zugleich Newsletter-Änderungen, offene E-Mail-Wechsel und einen geänderten Anmeldenamen an, an
+  `tl_autolink` Regex-Begriffe (siehe „Eigene Bundles“). Bei `undo` und `version:restore` ersetzt es nie `--publish`.
 
 **Nach Installation oder Aktualisierung einer Erweiterung** `describe` neu lesen; Nutzlasten früherer Läufe nicht wiederverwenden
 (Felder können verschoben, ersetzt, entfernt oder Pflicht sein). `record:update` prüft nur die gesendeten Felder: ein neues
@@ -237,6 +243,32 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
   Probelauf nennt dazu `geocoding: "likely"` und sendet nichts. Jede Antwort zählt externe Anfragen unter `http_requests` (Host →
   Anzahl). Ein Probelauf, der eine Anfrage senden müsste, endet mit Exit 2 `dry_run_network` (auch wenn ein Callback die verhinderte
   Anfrage abfängt; `http_blocked` nennt den Host): dann ohne `--dry-run` ausführen, wenn der Auftrag es deckt.
+- *E-Mail-Wechsel* (nur mit `mandrael/contao-confirm-member-email-change`): Hat das Mitglied einen offenen Bestätigungslink oder
+  einen gültigen Widerrufslink zur alten Adresse, endet eine E-Mail-Änderung mit Exit 4 (`fields`: `confirmation_links` bzw.
+  `revoke_anchor`): der Link schriebe die Adresse später zurück. Den Menschen fragen; `--force` nur auf seinen Auftrag.
+- *Anmeldename* (dasselbe Bundle, Schalter „E-Mail als Benutzername“): Das Bundle setzt bei jedem Speichern `username` auf die
+  E-Mail-Adresse, auch bei einem Teilupdate ohne E-Mail. Ändert er sich, Exit 4 (`fields.username: "changed"`), nichts gespeichert;
+  der Probelauf nennt vorab `side_effects.username_may_change: true`. Das Mitglied meldet sich danach mit der E-Mail-Adresse an:
+  `--force` nur auf ausdrücklichen Auftrag, die Antwort nennt dann `side_effects.username_changed: true` (der neue Name steht
+  nur als Feldname in `changed`, nicht in `values`). `version:restore` meldet einen zurückgesetzten Anmeldenamen ebenso.
+
+### Eigene Bundles (`mandrael/contao-autolink`, `contao-maplibre`, `contao-event-tags`)
+- *autolink-Regex:* Ein Begriff (`tl_autolink`) mit `regex` läuft als regulärer Ausdruck über den Text jeder Seite; ein
+  fehlerhaftes oder langsames Muster löscht Text auf allen Seiten. Ergibt ein Schreibvorgang `regex: true` und ändern sich `regex`
+  oder `tag`, oder stellt `agent:undo` einen solchen Begriff her: Muster kompiliert nicht oder scheitert schon an leerem Text →
+  Exit 2 am Feld `tag`; sonst Exit 3 ohne `--force`. `--force` nur, wenn ein Mensch das Muster geprüft hat. Neue Begriffe nur als Kind eines vorhandenen (`--into=<id>`); auf der Wurzel lehnt auch das Backend ab.
+- *Seitencache:* Nach Änderungen an autolink-Begriffen zeigen Seiten bis zum Cache-Ablauf den alten Stand (das Bundle setzt keine
+  Cache-Tags; die Bridge kann die Seiten nicht bestimmen). Dem Menschen sagen, dass er den Seiten-Cache leeren muss. Nach Änderungen
+  an Kartenstandorten (`tl_maplibre_location`) nimmt die Bridge alle Seiten mit Karte aus dem Cache (nach dem Speichern, nur wenn
+  sich etwas geändert hat).
+- *Karten:* Ein Standort ohne Koordinaten wird beim Speichern geocodiert; schlägt das fehl, ist er ohne Koordinaten gespeichert und
+  `warnings.contao_messages` nennt es (nur der echte Lauf, nicht `--dry-run`): Koordinaten (`latitude`, `longitude`) nachtragen oder den Menschen fragen. Nach einer
+  Änderung von `maplibre_inline` (Inline-Marker) das Element ein zweites Mal speichern (z. B. gleiches Teilupdate), erst dann
+  geocodiert das Bundle den neuen Text. Icon-Schlüssel nur aus `describe`; ein unbekannter wird leer (`warnings.emptied_fields`).
+- *Löschen:* Tags (`tl_event_tags`) und Standorte bleiben an Terminen, Modulfiltern und Karten als verwaiste IDs stehen (Backend
+  gleich); `agent:undo` heilt das. Vorher prüfen, wo sie verwendet werden (Felder `event_tags` an Terminen,
+  `filter_event_tags` an Modulen, `maplibre_locations` an Karten, per `record:get`).
+- *Nachprüfen per `curl`:* Seiten mit Formular sind mit `mandrael/contao-form-csrf-fix` nie `fresh` (privat).
 
 ## Grenzen
 

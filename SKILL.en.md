@@ -22,6 +22,11 @@ printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line w
 - Read first, then write: `record:get` returns a `fingerprint`; pass `--if-match=<fingerprint>` when writing.
 - Unsure? `--dry-run` validates through the real save path and saves nothing. Before every `record:delete` on tables with child tables (event → registrations, article → elements) run `--dry-run` first: `cascade` shows what would be deleted with it.
 - Never write to the same installation in parallel (deadlocks, exit 4). Work serially, retry once on exit 4.
+- Always read `warnings` in a write response (status ok, saved as in the back end) and report them to the human:
+  `contao_messages` are error messages the back end would show after saving (e.g. "Geocoding fehlgeschlagen");
+  `emptied_fields` names sent, non-empty fields that are empty afterwards (the widget discarded the value, e.g. an unknown
+  icon key). Correct the value or ask; do not report the task as done. A dry run does not show messages from `onsubmit_callback`s
+  (e.g. geocoding), because they do not run there.
 
 ## Exit codes and error codes
 
@@ -74,7 +79,8 @@ backend carries the original's value over.
 - Saving (Contao 5.7, tables with virtual fields): stored JSON keys without a field definition would be lost: exit 4.
 - In all three cases use `--force` only if the human explicitly accepts the loss; the response then names `dropped_fields` or
   `reset_fields`. Here `--force` only means "accept this loss"; on `record:update`/`create`/`visibility` of members it also
-  accepts newsletter changes. On `undo` and `version:restore` it never replaces `--publish`.
+  accepts newsletter changes, pending e-mail changes and a changed login name, on `tl_autolink` regular expressions (see "Own
+  bundles"). On `undo` and `version:restore` it never replaces `--publish`.
 
 **After installing or updating an extension** read `describe` again; do not reuse payloads from earlier runs (fields may have
 moved, been replaced, removed or become mandatory). `record:update` checks only the fields sent: a new mandatory field only shows
@@ -235,6 +241,32 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
   `geocoding: "likely"` and sends nothing. Every response counts external requests under `http_requests` (host → count). A dry run
   that would have to send a request ends with exit 2 `dry_run_network` (also when a callback catches the blocked request;
   `http_blocked` names the host): then run it without `--dry-run` if the task covers it.
+- *E-mail change* (only with `mandrael/contao-confirm-member-email-change`): if the member has an open confirmation link or a valid
+  revoke link to the previous address, an e-mail change ends with exit 4 (`fields`: `confirmation_links` or `revoke_anchor`): the
+  link would later write the address back. Ask the human; `--force` only on their request.
+- *Login name* (same bundle, setting "e-mail as username"): the bundle sets `username` to the e-mail address on every save, also on
+  a partial update without the e-mail. If it changes, exit 4 (`fields.username: "changed"`), nothing saved; the dry run reports
+  `side_effects.username_may_change: true` beforehand. The member then logs in with the e-mail address: `--force` only on an
+  explicit request, the response then names `side_effects.username_changed: true` (the new name appears only as a field name in
+  `changed`, not in `values`). `version:restore` reports a restored login name the same way.
+
+### Own bundles (`mandrael/contao-autolink`, `contao-maplibre`, `contao-event-tags`)
+- *autolink regex:* a term (`tl_autolink`) with `regex` runs as a regular expression over the text of every page; a broken or slow
+  pattern removes text on all pages. If a write results in `regex: true` and `regex` or `tag` changes, or `agent:undo` restores
+  such a term: a pattern that does not compile or already fails on an empty text → exit 2 on the field `tag`; otherwise exit 3
+  without `--force`. Use `--force` only if a human checked the pattern. New
+  terms only as a child of an existing one (`--into=<id>`); the back end refuses the root as well.
+- *Page cache:* after changes to autolink terms, pages show the old state until the cache expires (the bundle sets no cache tags;
+  the bridge cannot determine the pages). Tell the human to clear the page cache. After changes to map locations
+  (`tl_maplibre_location`) the bridge removes all pages with a map from the cache (after saving, only if something changed).
+- *Maps:* a location without coordinates is geocoded on save; if that fails it is saved without coordinates and
+  `warnings.contao_messages` says so (only the real run, not `--dry-run`): add coordinates (`latitude`, `longitude`) or ask the human. After changing `maplibre_inline`
+  (inline markers) save the element a second time (e.g. the same partial update); only then does the bundle geocode the new text.
+  Icon keys only from `describe`; an unknown one becomes empty (`warnings.emptied_fields`).
+- *Deleting:* tags (`tl_event_tags`) and locations remain on events, module filters and maps as orphaned IDs (back end alike);
+  `agent:undo` heals that. Check first where they are used (fields `event_tags` on events, `filter_event_tags` on modules,
+  `maplibre_locations` on maps, via `record:get`).
+- *Checking with `curl`:* with `mandrael/contao-form-csrf-fix`, pages with a form are never `fresh` (private).
 
 ## Limits
 
