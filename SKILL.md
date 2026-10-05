@@ -15,6 +15,7 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
   (`cp`, `mv`, `rm`, Schreiben in `files/`) umgehen. Das umgeht Rechte, Versionen, Protokoll und Cache. Melden, was fehlt, und den
   Menschen entscheiden lassen.
 - Aufruf: `vendor/bin/contao-console agent:<befehl> …` im Contao-Verzeichnis (lokal oft `ddev exec contao-console …`).
+  Alle Optionen: README, Abschnitt Befehle, oder `agent:<befehl> --help`.
 - Antwort immer **eine JSON-Zeile**: `{"status":"ok",…}` oder `{"status":"error","code":"…","error":"…","fields":{…}}`.
 - Werte nur als **JSON-Objekt über stdin**, nie als Argument: `echo '{"text":"<p>Neu</p>"}' | … record:update tl_content 42 --operator=claude`.
 - Schreibbefehle brauchen `--operator=<etikett>`; das Etikett ordnet die Installation einem Backend-Benutzer zu, dessen
@@ -50,7 +51,8 @@ Bei Exit 2, 3 und 4 ist nichts gespeichert (bei Dateien: nichts geschrieben).
 
 **Erkunden.** `describe --types --operator=…` (erlaubte Typen) → `describe tl_content --type=text --operator=…`
 (Felder, JSON-Format, Pflicht, Optionen) → `record:list tl_content --where=pid=12 --where=ptable=tl_article` →
-`record:get tl_content 42`. `content:list --page=<alias>` zeigt eine Seite als Artikel mit Elementen.
+`record:get tl_content 42`. `content:list --page=<alias>` zeigt eine Seite als Artikel mit Elementen. `inventory` liefert die
+Bausteine der Installation (Elemente, Module, Hooks, DCA) als JSON; nur lesend.
 
 **Text ändern.** `record:get tl_content 42` → Wert anpassen → `record:update tl_content 42 --if-match=<fingerprint>
 --operator=…` mit nur den geänderten Feldern. Die Antwort nennt `changed` und die neue `version`.
@@ -88,7 +90,8 @@ Pflichtfeld fällt erst auf, wenn es gesendet wird. Datensätze deshalb mit `rec
 (`describe`: `mandatory`) füllen.
 
 **Termine finden.** `event:search --place=Wien --from=2026-10-01 --to=2026-12-31 [--published] [--with-content]`
-löst Wiederholungen auf (`occurrences`); ganztägige Termine als Datum, sonst ISO 8601 mit Zeitzone.
+löst Wiederholungen auf (`occurrences`, `more_occurrences: true`: weitere abgeschnitten); ganztägige Termine als Datum, sonst
+ISO 8601 mit Zeitzone. Höchstens `--limit` Termine (1-500, Standard 100).
 
 **Verlinken.** `page:anchors <seite>` liefert je Artikel und Element mit CSS-ID den fertigen Link
 `{{link_url::<id>}}#<anker>` und meldet doppelte IDs.
@@ -100,7 +103,7 @@ und IP-Adressen geschwärzt). Frontend prüfen: Seite abrufen; Contao invalidier
 `--operator` ohne Benutzerkontext, mit Operator gelten Modul `files` und Filemounts des Backend-Benutzers.
 - *Finden:* `file:list files/ordner [--deep] [--name=] [--ext=] [--type=file|folder]`, `file:get <pfad|uuid>` (UUID, Maße,
   Metadaten je Sprache, öffentlich, URL, `fingerprint`), `file:usages <pfad|uuid>` (wo verwendet: `direct`, `indirect` über Ordner,
-  Freitext-Treffer getrennt als `hints`).
+  Freitext-Treffer getrennt als `hints`; `truncated: true`: Trefferlimit erreicht, Liste unvollständig).
 - *Ordner:* `file:mkdir files/a/b [--public] --operator=…` (verschachtelt; unter einem öffentlichen Ordner ist er öffentlich).
 - *Hochladen:* rohe Bytes über stdin, Zielordner und Name getrennt: `file:upload files/ordner bild.jpg --operator=… < bild.jpg`;
   vorher `--dry-run`. Das Ziel darf nicht existieren (sonst Exit 4); `--overwrite` ersetzt die Datei (UUID bleibt, der alte Inhalt
@@ -155,8 +158,9 @@ wartend, frei und `pending_advancement` (wer von der Warteliste nachrückt). Anm
   Gepflegt wird mit `record:*` an `tl_nc_language` (Betreff, Text, Empfänger), `tl_nc_message` und `tl_nc_notification`.
   Speichern verschickt keine Mail, wirkt aber sofort auf den nächsten echten Versand.
 - *Nach jeder Textänderung* `agent:nc:check <id> --operator=<label>`: `unknown_token` ist ein Fehler (Tippfehler ergibt leeren
-  Text), `unverified_token` heißt nur „nicht prüfbar“ (Platzhalter wie `reg_*`). Weitere Befunde: Nachricht ausgeblendet, keine
-  aktive Nachricht, ohne Sprache, Fallback oder Gateway, Sprache ohne Empfänger, Typ passt nicht, hängender Verweis.
+  Text), `unverified_token` heißt nur „nicht prüfbar“ (Platzhalter wie `reg_*`). Weitere Befunde (`code`): `message_unpublished`,
+  `message_outside_period`, `no_active_message`, `message_without_language`, `message_without_fallback`, `gateway_missing`,
+  `language_without_recipients`, `type_mismatch`, `unknown_type` (keine Erweiterung liefert den Typ), `dangling_reference`.
 - *Fallback-Sprache:* `fallback: true` nimmt der bisherigen Fallback-Sprache den Fallback ohne Version; die Antwort nennt sie
   unter `side_effects`. Dem Menschen melden.
 - *Löschen nur nach `agent:nc:show <id>`:* so steht fest, wer die Benachrichtigung verwendet. Eine verwendete endet mit Exit 4
@@ -197,7 +201,7 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
   nur `.html5` und `.html.twig` (exakt, Kleinbuchstaben) unter `templates/`; Pfade mit `..`, Symlink, außerhalb, andere Endungen,
   `templates/bundles/`, `be_*` und alles unter `backend/` → Exit 2.
 - *Lesen:* `template:list` zeigt je Datei Pfad, Typ, `sha256`, Größe, `overridesCore`, `writable` (genau dann, wenn `put` sie
-  annimmt) und `writeSwitch` (`enabled`, `until`, `source`). `template:get <pfad>` liefert den Inhalt, `core` das überschriebene
+  annimmt) und `writeSwitch` (`enabled`, `until`, `source`, `note`: Grund, warum er zu ist). `template:get <pfad>` liefert den Inhalt, `core` das überschriebene
   Kern-Template (`--with-core` mit Inhalt, zum Vergleichen).
 - *Schreiben nur mit Schalter:* Ein Admin setzt im Backend unter Systemeinstellungen → „Agent Bridge“ das Feld „Templates schreiben
   erlaubt bis“ (höchstens 7 Tage). Ist `writeSwitch.enabled` falsch, Exit 3: dann den Menschen bitten, nicht ausweichen (kein SQL,
@@ -208,7 +212,7 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 - *Neu anlegen:* `template:create <pfad> --from=<kern-template> --operator=…` (ohne stdin Kopie des Kern-Templates, sonst der
   gelieferte Inhalt), nur in vorhandenen Ordnern: `.html5` als `templates/<from>.html5` oder `templates/<from>_<name>.html5` (auch
   im Template-Ordner eines Themes), Twig als `templates/<from>.html.twig` oder `templates/<from>/<name>.html.twig`. Vorhandene
-  Datei → Exit 2 (dann `put`).
+  Datei → Exit 2 (dann `put`). Twig vor Contao 5.7 nur ohne aktives APCu (sonst Exit 2); dann den Menschen fragen.
 - *Rückweg:* `template:restore <backup> --operator=…` stellt byte-gleich her bzw. entfernt eine Neuanlage; hat jemand die Datei
   danach geändert → Exit 4. Auch dafür muss der Schalter offen sein.
 - Die Syntaxprüfung ist kein Sicherheitsfilter. Nach jedem Schreiben leert die Bridge Twig- und Seiten-Cache (dauert ein paar
@@ -249,7 +253,7 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 - *Anmeldename* (dasselbe Bundle, Schalter „E-Mail als Benutzername“): Das Bundle setzt bei jedem Speichern `username` auf die
   E-Mail-Adresse, auch bei einem Teilupdate ohne E-Mail. Ändert er sich, Exit 4 (`fields.username: "changed"`), nichts gespeichert;
   der Probelauf nennt vorab `side_effects.username_may_change: true`. Das Mitglied meldet sich danach mit der E-Mail-Adresse an:
-  `--force` nur auf ausdrücklichen Auftrag, die Antwort nennt dann `side_effects.username_changed: true` (der neue Name steht
+  `--force` nur auf ausdrücklichen Auftrag, die Antwort nennt dann `side_effects.username_changed: true`, beim Anlegen auch ohne `--force` (der neue Name steht
   nur als Feldname in `changed`, nicht in `values`). `version:restore` meldet einen zurückgesetzten Anmeldenamen ebenso.
 
 ### Eigene Bundles (`mandrael/contao-autolink`, `contao-maplibre`, `contao-event-tags`)
