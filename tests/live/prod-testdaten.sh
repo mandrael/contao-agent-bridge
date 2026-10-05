@@ -11,6 +11,7 @@ set -euo pipefail
 inst="${1:?Instanzpfad angeben, z. B. ~/ddev/agent-cli/acli-c53c}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$inst"
+source "$here/ddev-name.sh"
 version="$(ddev composer show contao/core-bundle 2>/dev/null | awk '/^versions/ {gsub(/[^0-9.]/, "", $4); split($4, v, "."); print v[1] "." v[2]}')"
 base="$(ddev describe -j | jq -r '.raw.primary_url')"
 op=--operator=claude

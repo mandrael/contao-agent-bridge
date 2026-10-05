@@ -83,6 +83,11 @@ abstract class IntegrationTestCase extends TestCase
      */
     protected function exec(array $command, string|null $input, int|null &$exitCode): string
     {
+        if ('ddev' === ($command[0] ?? null)) {
+            require_once __DIR__.'/../live/ddev-name.php';
+            $command[0] = acli_ddev($this->dir);
+        }
+
         $process = new Process($command, $this->dir, null, $input, 180);
         $process->run();
         $exitCode = $process->getExitCode();

@@ -146,7 +146,8 @@ class ConsoleHintTest extends TestCase
     private function console(array $args, string $env = ''): array
     {
         // ddev exec fügt Argumente ohne Quoting zusammen (Backticks würden ausgeführt): ein Kommando als eine Zeichenkette.
-        $command = ['ddev', 'exec', trim($env.' contao-console '.implode(' ', array_map('escapeshellarg', $args)))];
+        require_once __DIR__.'/../live/ddev-name.php';
+        $command = [acli_ddev($this->dir), 'exec', trim($env.' contao-console '.implode(' ', array_map('escapeshellarg', $args)))];
         $process = new Process($command, $this->dir, null, null, 300);
         $process->run();
 

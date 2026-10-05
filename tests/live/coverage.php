@@ -24,9 +24,15 @@ if (!is_dir($dir.'/.ddev') || !in_array($version, ['5.3', '5.7'], true)) {
 
 $marker = 'acli-'.bin2hex(random_bytes(3));
 
+require_once __DIR__.'/ddev-name.php';
+
 function run(array $command, string|null $input = null): array
 {
     global $dir;
+
+    if ('ddev' === $command[0]) {
+        $command[0] = acli_ddev($dir);
+    }
 
     $process = new Process($command, $dir, null, $input, 300);
     $process->run();
