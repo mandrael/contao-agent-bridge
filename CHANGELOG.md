@@ -7,6 +7,11 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Behoben
+- `rootPageDependentSelect` (Modul „seitenabhängige Module“, Contao 5.3): ein leerer Wert (`null`/`""`, wie `record:get` ihn
+  liefert) endete mit Exit 1 (TypeError im `save_callback`); die Bridge postet jetzt eine leere Liste wie das Backend.
+  Gefunden in der Matrix L1b (Fixtures für bisher fehlende Typen).
+  `record:get` liefert das Feld als Zuordnung Startseite → Modul (Rundlauf byte-gleich); ein leerer Wert auf einer nie
+  gefüllten Spalte bleibt `NULL` statt `a:0:{}`.
 - `rowWizard` (Contao 5.7, Zielbild courseDates): strenge Vorprüfung vor Contao. Unbekannte Spalten verwarf das Widget still,
   ein Objekt statt einer Liste wurde umgedeutet, ein String oder `null` endete mit Exit 1 (TypeError). Jetzt Exit 2
   `invalid_input` mit Pfad (`data[0].foo`); `null` heißt keine Zeile. `describe` nennt je Spalte Format (Datum/Zeit als Text),

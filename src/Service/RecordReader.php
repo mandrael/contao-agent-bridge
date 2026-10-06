@@ -31,7 +31,7 @@ class RecordReader
     // rowWizard-Spalten, die Agenten schreiben: einfache Werte ohne eigene Pfad-, Rechte- oder Zeilenlogik.
     public const ROW_COLUMN_INPUTS = ['text', 'textarea', 'select', 'checkbox', 'radio'];
 
-    public const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard', 'rowWizard'];
+    public const ARRAY_WIDGETS = ['inputUnit', 'imageSize', 'trbl', 'timePeriod', 'keyValueWizard', 'listWizard', 'optionWizard', 'tableWizard', 'moduleWizard', 'sectionWizard', 'metaWizard', 'checkboxWizard', 'rowWizard', 'rootPageDependentSelect'];
 
     private const STRUCTURE_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 

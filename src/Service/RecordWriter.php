@@ -970,6 +970,15 @@ class RecordWriter
         $orphans = $this->assertNoVirtualLoss($table, $id, $force);
         $lost = [] === $orphans ? [] : ['dropped_fields' => $orphans];
         $plain = $this->openGraphPost($table, $id, array_diff_key($values, ['rsce_data' => true]), $before);
+
+        // rootPageDependentSelect: ein leerer Wert auf einer nie gefüllten Spalte (NULL, record:get liefert null) bleibt
+        // ungepostet; sonst schriebe der Rundlauf a:0:{} statt NULL (Matrix L1b, 5.3).
+        foreach ($plain as $field => $value) {
+            if ('rootPageDependentSelect' === ($GLOBALS['TL_DCA'][$table]['fields'][$field]['inputType'] ?? null) && \in_array($value, [null, '', []], true) && \in_array($before[$field] ?? null, [null, ''], true)) {
+                unset($plain[$field], $values[$field]);
+            }
+        }
+
         $extra = $this->memberPost($table, $before, $values, $forceSave);
         $post = ['FORM_SUBMIT' => $table] + $this->toPost($table, $plain) + $extra;
         $plan = null;
@@ -1754,7 +1763,8 @@ class RecordWriter
 
             // Zeilen-Assistenten ohne Zeilen: record:get liefert null (Spalte NULL) oder ''; validate() verlangt eine Liste
             // (array_values(), TypeError). Das Backend schickt dann keine Zeile und speichert a:0:{}.
-            if (\in_array($config['inputType'] ?? null, ['keyValueWizard', 'optionWizard'], true) && (null === $value || '' === $value)) {
+            // rootPageDependentSelect (5.3): save_callback verlangt string, bekäme sonst null (TypeError, Matrix L1b 06.10.2026).
+            if (\in_array($config['inputType'] ?? null, ['keyValueWizard', 'optionWizard', 'rootPageDependentSelect'], true) && (null === $value || '' === $value)) {
                 $value = [];
             }
 
