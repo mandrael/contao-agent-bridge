@@ -5,6 +5,12 @@
 #         tests/live/run.sh merge        vorhandene Zwischenstände zu docs/abdeckung.tsv zusammenführen
 # Lang (je Version 45 bis 90 Minuten, seit L1b ca. 45 bis 50): nie zwei Läufe gleichzeitig, nie parallel zu Schreibtests auf derselben Instanz.
 # ACLI_SEGMENTS="tl_content,tl_module tl_page,tl_form"  Segmente (Leerzeichen getrennt, je Segment eine ACLI_ONLY-Liste, disjunkt);
+#         eine Version darf in mehreren Aufrufen gemessen werden (je Aufruf andere Segmente, gleiches ACLI_WORK; jeder Aufruf setzt die DB
+#         auf den Snapshot zurück); `merge` mit der vollständigen Segmentliste führt alles zusammen. Grund: lauf.sh begrenzt auf 3600 s.
+#         Segment "rest" = alles außer den übrigen Segmenten: ACLI_SKIP mit deren Präfixen (kommagetrennt) setzen. Beispiel L2:
+#         ACLI_SKIP="<alle L2-Segmente>" ACLI_SEGMENTS="rest" tests/live/run.sh 5.3      (Lauf 1)
+#         ACLI_SEGMENTS="<L2-Segment a> <L2-Segment b>" tests/live/run.sh 5.3           (Lauf 2)
+#         ACLI_SEGMENTS="rest <a> <b>" tests/live/run.sh merge
 #         jedes Segment ist ein eigener Prozess mit eigener Ausgabe; merge.php führt sie nach Zeilenschlüssel zusammen und meldet
 #         Überlappungen. Ohne Angabe: ein Lauf mit allem.
 #
@@ -52,11 +58,14 @@ run_version() {
     ( cd "$inst" && source "$root/tests/live/ddev-name.sh" \
         && ddev snapshot restore "acli-c$n-prod" >/dev/null && ddev exec contao-console cache:clear >/dev/null 2>&1 )
     files_check "$inst" vorher
-    rm -f "$work/$v-"*.tsv "$work/$v-"*.err
+    # Nur die Ausgaben der Segmente dieses Aufrufs ersetzen: so lässt sich eine Version in mehreren Läufen (je ein ACLI_SEGMENTS) messen.
+    for seg in "${segments[@]}"; do rm -f "$work/$v-$(label "$seg").tsv" "$work/$v-$(label "$seg").err"; done
     for seg in "${segments[@]}"; do
         l="$(label "$seg")"
         t0=$(date +%s)
-        ACLI_ONLY="$seg" php tests/live/coverage.php "$inst" "$v" > "$work/$v-$l.tsv" 2> "$work/$v-$l.err" \
+        # Segment "rest": alles außer den anderen Segmenten (ACLI_SKIP, vom Aufrufer als kommagetrennte Präfixe gesetzt).
+        only="$seg"; label_env=""; [ "$seg" = rest ] && { only=""; label_env=rest; }
+        ACLI_ONLY="$only" ACLI_LABEL="$label_env" php tests/live/coverage.php "$inst" "$v" > "$work/$v-$l.tsv" 2> "$work/$v-$l.err" \
             || { echo "coverage.php $v Segment $l: Exit $?" >&2; failed=1; }
         echo "$v Segment $l: $(( ($(date +%s) - t0) / 60 )) min, $(wc -l < "$work/$v-$l.tsv") Zeilen"
     done

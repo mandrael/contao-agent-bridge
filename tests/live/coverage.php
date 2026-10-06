@@ -16,7 +16,10 @@ declare(strict_types=1);
  * Schlüssel "tabelle:typ" und Matrixnamen (tl_files, tl_nc_gateway, tl_nc_notification, tl_event_registration, rsce,
  * eigene, member-directory, templates, prod, gesperrt, version, fehlt; L1b: tl_page-fehlerseite, tl_page-rootkonflikt, tl_page-kaskade,
  * tl_form-kaskade, tl_form_field-upload, tl_node-nodepicker, tl_module-verweise, tl_content-elternwechsel) beginnen mit einem Segment.
- * Ohne Angabe läuft alles.
+ * Ohne Angabe läuft alles. ACLI_SKIP: Liste von Präfixen, die der Lauf auslässt (Rest-Lauf, siehe run.sh); ACLI_LABEL: Name des Segments
+ * in den Scaffold-Zeilen (Rest-Lauf: „rest“).
+ * L2: Segmente tl_content:accordionSingle, tl_content:player, tl_content:rs_col (Rocksolid Columns), tl_content:rsce_tao, tl_module:faqlist,
+ * tl_module:rsce_tao, tl_form_field:altcha, tl_calendar_feed und die Matrix rsce-tao (Nachweise der TAO-Nutzlasten, braucht deren Fixtures).
  * tests/live/run.sh führt Segmente einzeln aus und fügt sie über tests/live/merge.php zusammen.
  * ACLI_ABORT_AFTER_CREATES=<n>: Gegenprobe, wirft nach dem n-ten Anlegen; die Registry muss alles wieder abräumen.
  *
@@ -52,16 +55,20 @@ foreach ($only as $a) {
 }
 
 $only = [] === $only ? null : array_values(array_unique($only));
-$segmentLabel = null === $only ? 'alle' : implode('+', $only);
+$segmentLabel = getenv('ACLI_LABEL') ?: (null === $only ? 'alle' : implode('+', $only));
+
+// ACLI_SKIP: Präfixe, die dieser Lauf auslässt (der Rest-Lauf neben den Segmenten, siehe run.sh: Segment „rest“).
+$skip = array_values(array_filter(array_map('trim', explode(',', getenv('ACLI_SKIP') ?: ''))));
 
 /**
  * Läuft das Beispiel mit diesem Schlüssel („tabelle:typ“) in diesem Lauf?
  */
 function wanted(string $key): bool
 {
-    global $only;
+    global $only, $skip;
 
-    return null === $only || [] !== array_filter($only, static fn (string $segment): bool => str_starts_with($key, $segment));
+    return [] === array_filter($skip, static fn (string $prefix): bool => str_starts_with($key, $prefix))
+        && (null === $only || [] !== array_filter($only, static fn (string $segment): bool => str_starts_with($key, $segment)));
 }
 
 /**
@@ -69,9 +76,10 @@ function wanted(string $key): bool
  */
 function wantedMatrix(string $name): bool
 {
-    global $only;
+    global $only, $skip;
 
-    return null === $only || [] !== array_filter($only, static fn (string $segment): bool => str_starts_with($name, $segment));
+    return [] === array_filter($skip, static fn (string $prefix): bool => str_starts_with($name, $prefix))
+        && (null === $only || [] !== array_filter($only, static fn (string $segment): bool => str_starts_with($name, $segment)));
 }
 
 require_once __DIR__.'/ddev-name.php';
@@ -97,12 +105,25 @@ function run(array $command, string|null $input = null): array
  */
 function console(array $args, array|string|null $stdin = null): array
 {
+    // Höchste Inhalts-ID vor dem Anlegen eines Rocksolid-Starts (siehe unten); sonst keine zusätzliche Abfrage.
+    $before = 'agent:record:create' === $args[0] && 'tl_content' === ($args[1] ?? '') && is_array($stdin) && in_array($stdin['type'] ?? '', ['rs_columns_start', 'rs_column_start'], true)
+        ? (int) (sql('SELECT MAX(id) FROM tl_content')[0][0] ?? 0) : null;
     [$exit, $out] = run(['ddev', 'exec', 'contao-console', ...$args], null === $stdin || is_string($stdin) ? $stdin : json_encode($stdin, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     $json = json_decode($out, true) ?? ['status' => 'error', 'code' => 'no_json', 'error' => trim(substr($out, 0, 200))];
 
     // Jede angelegte Zeile sofort in die Registry (niedrigster gemeinsamer Punkt: Fixtures, Kopien, Matrizen).
     if ('agent:record:create' === $args[0] && 0 === $exit && !in_array('--dry-run', $args, true) && isset($json['id'])) {
         register((string) $args[1], (int) $json['id']);
+
+        // Rocksolid Columns: onsubmitCallback() des Bundles legt zu einem Start selbst die Stop-Zeile per INSERT an (nicht über die
+        // Bridge). Diese Zeilen sofort registrieren; $GLOBALS['callbackRows'] hält die des letzten Starts für die Prüfung „genau ein Stop“.
+        if (null !== $before) {
+            $GLOBALS['callbackRows'] = array_values(array_filter(array_map('intval', array_column(sql("SELECT id FROM tl_content WHERE id > $before"), 0)), static fn (int $id): bool => $id !== (int) $json['id']));
+
+            foreach ($GLOBALS['callbackRows'] as $id) {
+                register('tl_content', $id);
+            }
+        }
     }
 
     return [$exit, $json];
@@ -226,7 +247,7 @@ function status(int $exit, array $json): array
 
 // Tabellen, die ein fehlgeschlagener Schritt nicht ändern darf: alle Tabellen der Matrix, Artikel und Inhalte (auch als
 // Nebenwirkung, z. B. Auto-Artikel einer Seite), Versionen und Undo-Daten.
-const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_event_registration', 'tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language', 'tl_event_tags', 'tl_autolink', 'tl_maplibre_location', 'tl_node', 'tl_cfg_tag', 'tl_cfg_tag_node', 'tl_version', 'tl_undo'];
+const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_event_registration', 'tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language', 'tl_event_tags', 'tl_autolink', 'tl_maplibre_location', 'tl_node', 'tl_cfg_tag', 'tl_cfg_tag_node', 'tl_files', 'tl_calendar_feed', 'tl_message_queue', 'tl_version', 'tl_undo'];
 
 /**
  * Prüfsumme über den ganzen Inhalt dieser Tabellen (CHECKSUM TABLE liest jede Zeile).
@@ -248,7 +269,34 @@ function scopeParts(bool $history = true): array
     $existing ??= array_column(sql('SHOW TABLES'), 0);
     $tables = array_filter(WATCHED, static fn (string $table): bool => in_array($table, $existing, true) && ($history || !in_array($table, ['tl_version', 'tl_undo'], true)));
 
-    return array_column(sql('CHECKSUM TABLE '.implode(', ', $tables)), 1, 0);
+    // Ein Aufruf: scope() läuft tausendfach. tl_files ohne tstamp: Contao setzt den Zeitstempel der Elternordner bei jedem Anlegen und
+    // Löschen darunter neu (der hash kehrt zurück).
+    $withFiles = in_array('tl_files', $tables, true);
+
+    return array_column(sqlStrict('SET SESSION group_concat_max_len = 1073741824; CHECKSUM TABLE '.implode(', ', array_diff($tables, ['tl_files'])).($withFiles ? "; SELECT 'tl_files', MD5(GROUP_CONCAT(".filesRowSql().' ORDER BY id SEPARATOR 0x23)) FROM tl_files' : '')), 1, 0);
+}
+
+/**
+ * SQL-Ausdruck: eine Zeile von tl_files ohne tstamp als Text. hash nur des Ordners files/acli-test ausgenommen: er ist abgeleitet, und der Snapshot
+ * acli-c5x-prod trägt für files/acli-test einen veralteten Wert (9668f959…), den Contao beim ersten Anlegen darunter auf den
+ * richtigen (1195f615…) setzt (belegt 06.10.2026: Zeile 1309, nur Spalte hash).
+ */
+function filesRowSql(): string
+{
+    static $columns = null;
+    $columns ??= array_column(sql("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tl_files' AND COLUMN_NAME <> 'tstamp' ORDER BY ORDINAL_POSITION"), 0);
+
+    return 'CONCAT_WS(0x7c, '.implode(', ', array_map(static fn (string $column): string => 'hash' === $column ? "IF(path = 'files/acli-test', '', IFNULL(HEX(`hash`), '~'))" : "IFNULL(HEX(`$column`), '~')", $columns)).')';
+}
+
+/**
+ * tl_files Zeile für Zeile ohne tstamp (Pfad → Prüfsumme).
+ *
+ * @return array<string, string>
+ */
+function filesRows(): array
+{
+    return array_column(sql('SELECT id, MD5('.filesRowSql().') FROM tl_files ORDER BY id'), 1, 0);
 }
 
 // SQL-NULL in fullRow(): mysql -B gibt NULL und den Text „NULL“ gleich aus (5.7: tl_content.title enthält „NULL“).
@@ -663,7 +711,7 @@ function uniquePayload(string $table, array $payload): array
 
         $payload[$field] = match (true) {
             'email' === ($eval['rgxp'] ?? null) => $marker.'@example.invalid',
-            'alias' === $field || !($eval['mandatory'] ?? false) => '',
+            !($eval['mandatory'] ?? false) => '',
             default => mb_substr($marker.'-'.$value, 0, (int) ($eval['maxlength'] ?? 255)),
         };
     }
@@ -1195,6 +1243,14 @@ function cleanup(): array
         $registry = [];
     }
 
+    global $probeSql;
+
+    foreach ($probeSql as $key => $delete) {
+        sql($delete);
+        unset($probeSql[$key]);
+        $notes[] = 'SQL-Probezeile gelöscht ('.mb_substr($delete, 12, 60).')';
+    }
+
     $children = [] === $history ? [] : orphanChildren($history);
     $history = [];
     [] === $children || $problems[] = 'Kinderreste: '.implode(', ', $children);
@@ -1224,7 +1280,8 @@ function sweep(): void
     global $segmentLabel;
 
     $fixed = ['tl_layout' => "`name` = 'acli-modern'", 'tl_page' => "`dns` IN ('acli-root.invalid', 'acli-fb.invalid')", 'tl_autolink' => "`tag` = 'acli-wurzel'", 'tl_maplibre_location' => "`title` = 'Acli Matrix Geocoding'"];
-    $tables = "'".implode("','", array_diff(WATCHED, ['tl_version', 'tl_undo']))."'";
+    // tl_files: Dateien räumen registerPath() und run.sh (files_check); Zeilen mit Marker lassen sich nicht über record:delete löschen.
+    $tables = "'".implode("','", array_diff(WATCHED, ['tl_version', 'tl_undo', 'tl_files']))."'";
     $conditions = [];
 
     foreach (sql("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE IN ('varchar', 'char') AND TABLE_NAME IN ($tables) AND TABLE_NAME IN (SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'id')") as [$table, $column]) {
@@ -1291,6 +1348,38 @@ function typeUniverse(): array
  * Typ ohne Zeilen: Grund aus der Palette der Instanz (kein Beispiel, RSCE dynamisch, braucht Datei oder Template).
  */
 function missingReason(string $table, string $type, string|null $class): string
+{
+    $used = prodUse()[$table][$type] ?? 0;
+    $reason = missingBase($table, $type, $class);
+
+    // L2: nur in der Produktion genutzte Typen bekommen ein Fixture; der Rest bleibt fehlt, mit diesem Beleg (tests/live/prod-typen.tsv).
+    return $reason.($used > 0 ? '; Fixture offen' : '');
+}
+
+const PROD_STAND = '06.10.2026';
+
+/**
+ * Typen der Produktion mit Anzahl (tests/live/prod-typen.tsv: nur Typnamen und Zahlen, lesend gezählt).
+ *
+ * @return array<string, array<string, int>>
+ */
+function prodUse(): array
+{
+    static $use = null;
+
+    if (null === $use) {
+        $use = [];
+
+        foreach (array_slice(file(__DIR__.'/prod-typen.tsv', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [], 1) as $line) {
+            [$table, $type, $count] = explode("\t", $line) + [null, null, 0];
+            $use[$table][$type] = (int) $count;
+        }
+    }
+
+    return $use;
+}
+
+function missingBase(string $table, string $type, string|null $class): string
 {
     $dcaTable = dcaOf($table);
 
@@ -1375,10 +1464,151 @@ function versionMatrix(): void
     }
 
     foreach ($versioned as $table) {
-        if (!($done[$table] ?? false) && [] !== sql("SHOW TABLES LIKE '$table'")) {
+        if (!($done[$table] ?? false) && [] !== sql("SHOW TABLES LIKE '$table'") && !versionFixed($table)) {
             row($table, '-', 'version-restore', 'it-admin', 'fehlt', isset($done[$table]) ? 'kein Beispiel: '.($versionWhy[$table] ?? '?') : 'kein Beispiel: Tabelle ohne Matrix-Beispiel');
         }
     }
+}
+
+/**
+ * SQL-Proben (Zeilen mit fester ID, synthetische tl_version-Zeilen) abbruchsicher: das Löschen steht in $probeSql, bevor die Zeile
+ * entsteht; cleanup() (auch per register_shutdown_function nach SIGINT/SIGTERM, wo finally nicht läuft) führt Reste aus und meldet sie.
+ *
+ * @var array<string, string> Schlüssel → DELETE-Anweisung
+ */
+$probeSql = [];
+
+function probeAdd(string $delete): string
+{
+    global $probeSql;
+
+    return $probeSql[md5($delete)] = $delete;
+}
+
+function probeDone(string $delete): void
+{
+    global $probeSql;
+
+    sql($delete);
+    unset($probeSql[md5($delete)]);
+}
+
+/**
+ * Zeile mit fester ID für eine Probe anlegen (SQL, nur Testinstanz) und danach wieder löschen.
+ */
+function withRow(string $table, string $set, callable $probe): mixed
+{
+    $id = 987654;
+    $delete = probeAdd("DELETE FROM $table WHERE id = $id");
+
+    sql($delete);
+    sqlStrict("INSERT INTO $table SET id = $id, $set");
+
+    try {
+        return $probe($id);
+    } finally {
+        probeDone($delete);
+    }
+}
+
+/**
+ * Prüfsumme der Sperr-Tabellen (nur CHECKSUM, keine Inhalte): Zustand der Tabellen, die die Sperrproben berühren könnten.
+ */
+function lockedScope(): string
+{
+    static $tables = null;
+    $tables ??= array_values(array_filter(['tl_user', 'tl_user_group', 'tl_lead', 'tl_lead_data', 'tl_lead_export', 'tl_preview_link'], static fn (string $table): bool => [] !== sql("SHOW TABLES LIKE '$table'")));
+
+    return md5(serialize(sqlStrict('CHECKSUM TABLE '.implode(', ', $tables))));
+}
+
+/**
+ * L2: Versionstabellen ohne Matrix-Beispiel mit festem, gemessenem Status. gesperrt: die Bridge sperrt die Tabelle (Exit 3
+ * denied, CHECKSUM der Matrix- und der Sperr-Tabellen gleich). grenze: kein DC_Table (tl_files DC_Folder, tl_cfg_tag Treiber des
+ * Bundles) bzw. in dieser Version kein Backend-Modul (tl_calendar_feed 5.7). fehlt mit Grund: Backend-Hilfstabelle, in der
+ * Produktion nicht vorhanden.
+ *
+ * @return bool true, wenn eine Zeile ausgegeben wurde
+ */
+function versionFixed(string $table): bool
+{
+    global $dir;
+
+    $admin = '--operator=it-admin';
+    $first = static fn (string $t): int => (int) (sql("SELECT MIN(id) FROM $t")[0][0] ?? 0);
+    // Probe mit vorhandener Zeile und einer eigenen Versionszeile (SQL, abbruchsicher gelöscht): ohne Version käme not_found vor dem Sperrgrund.
+    $restore = static function (int $id) use ($table, $admin): array {
+        $delete = probeAdd("DELETE FROM tl_version WHERE fromTable = '$table' AND pid = $id AND version = 987");
+        sql($delete);
+        sqlStrict("INSERT INTO tl_version SET fromTable = '$table', pid = $id, version = 987, tstamp = UNIX_TIMESTAMP(), userid = 0, username = 'agent', description = 'acli', active = 0, data = 'a:0:{}'");
+
+        try {
+            $scope = scope().lockedScope();
+            [$exit, $json] = console(['agent:version:restore', $table, (string) $id, '987', $admin]);
+
+            return [$exit, $json, scope().lockedScope() === $scope];
+        } finally {
+            probeDone($delete);
+        }
+    };
+    $locked = ['tl_nc_gateway' => 'RecordWriter::READ_ONLY_TABLES', 'tl_lead' => 'RecordWriter::READ_ONLY_TABLES', 'tl_lead_export' => 'RecordWriter::READ_ONLY_TABLES',
+        'tl_user' => 'RecordReader::BLOCKED_TABLES', 'tl_user_group' => 'RecordReader::BLOCKED_TABLES', 'tl_preview_link' => 'RecordReader::UNREADABLE_TABLES'];
+
+    if (isset($locked[$table])) {
+        [$exit, $json, $same] = 'tl_preview_link' === $table
+            ? withRow($table, 'tstamp = UNIX_TIMESTAMP()', static fn (int $id): array => $restore($id))
+            : $restore(max(1, $first($table)));
+        l1bRefusal($table, '-', 'version-restore', 'it-admin', $exit, $json, 3, ['denied'], $same, 'Bridge sperrt die Tabelle: '.$locked[$table], 'gesperrt');
+
+        return true;
+    }
+
+    if (in_array($table, ['tl_files', 'tl_cfg_tag'], true)) {
+        [$exit, $json, $same] = 'tl_files' === $table ? $restore(max(1, $first($table))) : withRow($table, "tstamp = UNIX_TIMESTAMP(), name = 'acli_version_probe'", $restore);
+        $grep = static fn (string $pattern, string ...$files): string => str_replace($dir.'/', '', (string) strtok((string) shell_exec('grep -n '.escapeshellarg($pattern).' '.implode(' ', array_map(static fn (string $f): string => escapeshellarg($dir.'/'.$f), $files)).' 2>/dev/null | head -1'), "\n"));
+        $why = 'tl_files' === $table
+            ? 'dataContainer DC_Folder ('.$grep('DC_Folder::class', 'vendor/contao/core-bundle/contao/dca/tl_files.php').' in contao/core-bundle), die Bridge verlangt genau DC_Table (RecordReader::load()); Dateimetadaten nur über agent:file:meta, Versionen der Dateien nicht wiederherstellbar (docs/grenzen.md, Zeile Dateien)'
+            : 'dataContainer '.$grep('dataContainer', 'vendor/codefog/tags-bundle/contao/dca/tl_cfg_tag.php', 'vendor/codefog/tags-bundle/src/Resources/contao/dca/tl_cfg_tag.php').' (Codefog\\TagsBundle\\Driver extends DC_Table), die Bridge verlangt genau DC_Table (RecordReader::load()); möglicher späterer Ausbau';
+        l1bRefusal($table, '-', 'version-restore', 'it-admin', $exit, $json, 2, ['invalid_input'], $same, $why, 'grenze');
+
+        return true;
+    }
+
+    if ('tl_calendar_feed' === $table) {
+        $tables = [];
+
+        foreach (inventory()['globals']['BE_MOD'] ?? [] as $group) {
+            foreach (is_array($group) ? $group : [] as $name => $module) {
+                is_array($module) && in_array('calendar', [(string) $name], true) && array_push($tables, ...array_map('strval', (array) ($module['tables'] ?? [])));
+            }
+        }
+
+        $anyModule = [] !== array_filter(inventory()['globals']['BE_MOD'] ?? [], static fn ($group): bool => is_array($group) && [] !== array_filter($group, static fn ($module): bool => is_array($module) && in_array('tl_calendar_feed', (array) ($module['tables'] ?? []), true)));
+
+        if ($anyModule) {
+            return false;
+        }
+
+        // Tatsächlicher version:restore-Aufruf an einer Probezeile mit eigener Versionszeile.
+        [$exit, $json, $same] = withRow($table, "tstamp = UNIX_TIMESTAMP(), title = 'acli_probe', alias = 'acli_probe', language = 'de'", $restore);
+        l1bRefusal($table, '-', 'version-restore', 'it-admin', $exit, $json, 2, ['invalid_input'], $same, 'kein Backend-Modul bearbeitet tl_calendar_feed (BE_MOD calendar im Inventar der Instanz: '.implode(', ', $tables).'); Feeds sind in dieser Contao-Version Seiten vom Typ calendar_feed; das Backend kann die Tabelle nicht bearbeiten', 'grenze');
+
+        return true;
+    }
+
+    $reason = match ($table) {
+        'tl_favorites' => 'kein Agentenfall: Backend-Hilfstabelle (Favoriten des angemeldeten Backend-Benutzers), kein Inhalt der Website',
+        'tl_comments', 'tl_newsletter', 'tl_newsletter_channel', 'tl_newsletter_recipients' => 'kein Fixture',
+        default => null,
+    };
+
+    if (null === $reason) {
+        return false;
+    }
+
+    row($table, '-', 'version-restore', 'it-admin', 'fehlt', $reason);
+
+    return true;
 }
 
 /**
@@ -1710,6 +1940,7 @@ function l1bBase(string $name): int|string
         'folder' => l1bFiles()['folder'],
         'upload' => l1bFiles()['upload'],
         'png' => l1bFiles()['png'],
+        'mp4' => l1bFiles()['mp4'],
         'node' => ($folder = l1bFixture('tl_node', 'folder', [], ['name' => "$marker-ordner"], true)) > 0
             ? l1bFixture('tl_node', 'content', ['--into='.$folder], ['name' => "$marker-inhalt"], true) : 0,
         default => throw new LogicException("Grundlage $name"),
@@ -1719,10 +1950,10 @@ function l1bBase(string $name): int|string
 }
 
 /**
- * Testdateien aus agent:file:mkdir und agent:file:upload: Arbeitsordner files/acli-test/<marker>-l1b mit Unterordner up und einem
- * 1x1-PNG. UUIDs als Text.
+ * Testdateien aus agent:file:mkdir und agent:file:upload: Arbeitsordner files/acli-test/<marker>-l1b mit Unterordner up, einem
+ * 1x1-PNG und (L2) einer Mini-MP4 (ftyp-Kopf, nur für die Endung mp4 in uploadTypes: player, RSCE-Hintergrund). UUIDs als Text.
  *
- * @return array{folder: string, upload: string, png: string}
+ * @return array{folder: string, upload: string, png: string, mp4: string, pngPath: string}
  */
 function l1bFiles(): array
 {
@@ -1734,7 +1965,7 @@ function l1bFiles(): array
     }
 
     $root = "files/acli-test/$marker-l1b";
-    $files = ['folder' => '', 'upload' => '', 'png' => ''];
+    $files = ['folder' => '', 'upload' => '', 'png' => '', 'mp4' => '', 'pngPath' => ''];
     registerPath($root);
     [$exit, $json] = console(['agent:file:mkdir', "$root/up", '--operator=it-admin']);
 
@@ -1749,6 +1980,10 @@ function l1bFiles(): array
     $png = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
     [$exit, $json] = console(['agent:file:upload', $root, 'pic.png', '--operator=it-admin'], $png);
     $files['png'] = 0 === $exit ? (string) ($json['uuid'] ?? '') : '';
+    0 === $exit || row('tl_files', 'acli-l1b', 'fixture', 'it-admin', ...status($exit, $json));
+    $files['pngPath'] = $root.'/pic.png';
+    [$exit, $json] = console(['agent:file:upload', $root, 'clip.mp4', '--operator=it-admin'], "\0\0\0\x18ftypmp42\0\0\0\0mp42isom");
+    $files['mp4'] = 0 === $exit ? (string) ($json['uuid'] ?? '') : '';
     0 === $exit || row('tl_files', 'acli-l1b', 'fixture', 'it-admin', ...status($exit, $json));
 
     return $files;
@@ -2240,6 +2475,506 @@ function l1bUpload(): void
     row($table, 'upload (storeFile)', 'schalter', 'it-admin', [] === $bad && $same ? 'ok' : 'fehler', implode('; ', $notes).([] === $bad ? '' : '; FEHLER: '.implode(', ', $bad)).'; Dateien unter files/acli-test, Zeilen in tl_files und Prüfsumme vorher/nachher '.($same ? 'gleich' : 'VERÄNDERT'));
 }
 
+/*
+ * L2: Fixtures für die in der Produktion genutzten Typen (tests/live/prod-typen.tsv), die die Instanz registriert und die bisher
+ * fehlt waren: accordionSingle, player, Rocksolid Columns, TAO-Elemente und -Module (rsce_tao_*), faqlist, altcha (5.7) und der
+ * Kalender-Feed (5.3). Alles über die Bridge angelegt, in einem eigenen Testartikel unter der Demo-Seite content-elements (damit der
+ * Redakteur dieselben Rechte hat wie bei den Demo-Elementen), aufgeräumt von cleanup().
+ */
+const TAO_CONTENT = ['rsce_tao_button', 'rsce_tao_testimonial', 'rsce_tao_separator', 'rsce_tao_icon_text_blocks', 'rsce_tao_icon_boxes', 'rsce_tao_boxes', 'rsce_tao_projects', 'rsce_tao_team_boxes'];
+const TAO_MODULE = ['rsce_tao_icon_links', 'rsce_tao_centered_wrapper_start', 'rsce_tao_centered_wrapper_stop', 'rsce_tao_nav_search', 'rsce_tao_logo', 'rsce_tao_fixed_note', 'rsce_tao_footer_copyright', 'rsce_tao_footer_top'];
+
+/** @var array<string, int> "tabelle:typ" → ID des Fixtures (auch ohne Lebenszyklus in diesem Segment) */
+$taoIds = [];
+
+/**
+ * Optionswerte eines select-Felds aus agent:describe (Liste, Zuordnung oder gruppiert), ohne den leeren Wert.
+ *
+ * @return list<string>
+ */
+function taoOptions(array $field): array
+{
+    $keys = [];
+
+    foreach ((array) ($field['options'] ?? []) as $key => $value) {
+        if (is_array($value)) {
+            array_push($keys, ...array_map('strval', array_keys($value)));
+        } else {
+            $keys[] = array_is_list((array) $field['options']) ? (string) $value : (string) $key;
+        }
+    }
+
+    return array_values(array_filter($keys, static fn (string $key): bool => '' !== $key));
+}
+
+/**
+ * Gefüllte Nutzlast aus dem Schema von agent:describe (rsce_data.schema): jedes Feld, jede Liste mit mindestens zwei Einträgen
+ * (soweit maxItems es zulässt) und allen Unterfeldern, Dateien aus agent:file:upload (UUID, im zweiten Eintrag als Pfad), Seiten
+ * mit der Demo-Seite, Bildgrößen gesetzt. $entry wechselt Werte je Listeneintrag (Checkbox, Option, URL-Art, Datei-Art).
+ *
+ * @param array<string, array<string, mixed>> $schema
+ *
+ * @return array<string, mixed>
+ */
+function taoFill(array $schema, array $ctx, int $entry = 0): array
+{
+    $out = [];
+
+    foreach ($schema as $key => $field) {
+        $input = (string) ($field['input'] ?? '');
+        $options = taoOptions($field);
+        $out[$key] = match (true) {
+            'list' === $input => array_map(static fn (int $i): array => taoFill((array) $field['fields'], $ctx, $i), range(0, min(2, (int) ($field['maxItems'] ?? 2)) - 1)),
+            'checkbox' === $input => 0 === $entry % 2,
+            'select' === $input => [] === $options ? '' : $options[$entry % count($options)],
+            'imageSize' === $input => [100 + $entry, 80, 'crop'],
+            'inputUnit' === $input => ['value' => (string) (2 + $entry), 'unit' => 'px'],
+            'pageTree' === $input => $ctx['page'],
+            'rocksolid_icon_picker' === $input => 0 === $entry % 2 ? 'e601' : 'e602',
+            'fileTree' === $input && str_starts_with((string) ($field['json'] ?? ''), 'list') => [$ctx['png'], $ctx['mp4']],
+            'fileTree' === $input => 0 === $entry % 2 ? $ctx['png'] : $ctx['pngPath'],
+            'url' === $input => 0 === $entry % 2 ? "https://example.test/{$key}?a=1&b=2" : '{{link_url::'.$ctx['page'].'}}',
+            'textarea' === $input => "Zeile eins {$key}\nZeile zwei Ö ".($entry + 1),
+            'text' === $input && in_array($field['rgxp'] ?? '', ['digit', 'natural'], true) => (string) (7 + $entry),
+            default => "Ä „{$key}“ & ".($entry + 1),
+        };
+    }
+
+    return $out;
+}
+
+/**
+ * Feldarten (input) eines Schemas samt Unterlisten.
+ *
+ * @return list<string>
+ */
+function taoKinds(array $schema): array
+{
+    $kinds = [];
+
+    foreach ($schema as $field) {
+        $kinds[] = (string) ($field['input'] ?? '');
+        isset($field['fields']) && array_push($kinds, ...taoKinds((array) $field['fields']));
+    }
+
+    $kinds = array_values(array_unique($kinds));
+    sort($kinds);
+
+    return $kinds;
+}
+
+/**
+ * Pfad des ersten Textfelds in einem Listeneintrag (sonst oberste Ebene, sonst Auswahl oder Checkbox), den die Teiländerung ändert.
+ *
+ * @return list<string|int>|null
+ */
+function taoMutable(array $schema, array $data): array|null
+{
+    foreach ($schema as $key => $field) {
+        if ('list' === ($field['input'] ?? '') && is_array($data[$key] ?? null) && count($data[$key]) > 1) {
+            $inner = taoMutable((array) $field['fields'], $data[$key][1]);
+
+            if (null !== $inner) {
+                return [$key, 1, ...$inner];
+            }
+        }
+    }
+
+    foreach (['text', 'textarea', 'select'] as $input) {
+        foreach ($schema as $key => $field) {
+            if ($input === ($field['input'] ?? '') && ('select' !== $input || count(taoOptions($field)) > 1)) {
+                return [$key];
+            }
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Gesendete Nutzlast und record:get gleich? Checkbox als Bool, Dateien als UUID (auch Pfad im Payload), Insert-Tag-Flags der
+ * Adressen ignoriert, Rest streng nach canon().
+ *
+ * @return list<string> Abweichungen
+ */
+function taoDiff(array $schema, array $sent, array $got, string $path = ''): array
+{
+    $bad = [];
+    $uuidOf = static fn (mixed $value): string => match (true) {
+        is_array($value) => (string) ($value['uuid'] ?? ''),
+        is_string($value) && str_starts_with($value, 'files/') => (string) (uuidOf($value) ?? ''),
+        default => (string) $value,
+    };
+
+    foreach ($schema as $key => $field) {
+        $here = ltrim("$path.$key", '.');
+        $a = $sent[$key] ?? null;
+        $b = $got[$key] ?? null;
+        $input = (string) ($field['input'] ?? '');
+
+        if ('list' === $input) {
+            if (!is_array($b) || count((array) $a) !== count($b)) {
+                $bad[] = "$here Länge";
+
+                continue;
+            }
+
+            foreach (array_values((array) $a) as $i => $entry) {
+                $bad = [...$bad, ...taoDiff((array) $field['fields'], (array) $entry, (array) array_values($b)[$i], "$here[$i]")];
+            }
+
+            continue;
+        }
+
+        $same = match (true) {
+            'checkbox' === $input => (bool) $a === (bool) $b,
+            'fileTree' === $input => array_map($uuidOf, (array) (is_array($a) && !isset($a['uuid']) ? $a : [$a])) === array_map($uuidOf, (array) (is_array($b) && !isset($b['uuid']) ? $b : [$b])),
+            'url' === $input => preg_replace('/\|(url)?attr(?=}})/', '', (string) $b) === $a,
+            default => canon($a) === canon($b),
+        };
+        $same || $bad[] = $here;
+    }
+
+    return $bad;
+}
+
+/**
+ * Schema von rsce_data aus agent:describe; null, wenn describe scheitert oder kein rsce_data-Feld liefert (ein leeres Schema [] ist ein
+ * Element ohne Felder, z. B. Wrapper-Ende).
+ *
+ * @return array<string, array<string, mixed>>|null
+ */
+function taoSchema(string $table, string $type): array|null
+{
+    [$exit, $json] = console(['agent:describe', $table, '--type='.$type, '--operator=it-admin']);
+
+    return 0 === $exit && is_array($json['fields']['rsce_data']['schema'] ?? null) ? $json['fields']['rsce_data']['schema'] : null;
+}
+
+/**
+ * Datei-Werte vergleichbar machen: {uuid, path} → uuid, auch in Listen.
+ */
+function normFile(mixed $value): mixed
+{
+    return is_array($value) ? (isset($value['uuid']) ? (string) $value['uuid'] : array_map('normFile', $value)) : $value;
+}
+
+/**
+ * Gespeicherter Wert gegen die gesendete Nutzlast: record:get des frisch angelegten Fixtures (vor jeder Kopie) liefert jedes gesendete
+ * Feld gleich (Dateien als UUID); zusätzlich $sql: Rohspalte per SQL.
+ *
+ * @param array<string, mixed> $sent
+ */
+function l2Stored(string $table, string $type, int $id, array $sent, string $extra = ''): void
+{
+    if ($id <= 0) {
+        return;
+    }
+
+    [$exit, $json] = console(['agent:record:get', $table, (string) $id, '--operator=it-admin']);
+    $record = (array) ($json['record'] ?? []);
+    $bad = array_keys(array_filter($sent, static fn (mixed $value, string $field): bool => 'type' !== $field && canon(normFile($value)) !== canon(normFile($record[$field] ?? null)), ARRAY_FILTER_USE_BOTH));
+    row($table, $type, 'fixture-gespeichert', 'it-admin', 0 === $exit && [] === $bad && '' === $extra ? 'ok' : 'fehler', 0 === $exit && [] === $bad && '' === $extra
+        ? count($sent).' gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie'
+        : "Exit $exit, abweichend: ".implode(', ', $bad).('' === $extra ? '' : "; $extra"));
+}
+
+/**
+ * Rocksolid Columns: Stop-Zeile, die der Callback des Bundles anlegt, über regulären record:update messen und Start-Kopien: erwartete
+ * Anzahl der vom Bundle angelegten Stops aus der Regel von Columns::onsubmitCallback() (nächstes Spalten-Element hinter der Einfügestelle),
+ * Anzahl, Typ und sorting = Kopie + 1 geprüft; Kopien danach gelöscht, Stops stehen in der Registry.
+ */
+function l2Stops(string $start, string $stop, int $startId, int $stopId, int $article): void
+{
+    $columns = array_column(sql('SHOW COLUMNS FROM tl_content'), 0);
+    $admin = '--operator=it-admin';
+
+    // Regulärer record:update am erzeugten Stop: nur invisible ändert sich, zurück gleich dem Ausgangszustand (ohne tstamp).
+    $before = fullRow('tl_content', $stopId, $columns);
+    [$exit, $json] = console(['agent:record:update', 'tl_content', (string) $stopId, $admin], ['invisible' => true]);
+    $mid = fullRow('tl_content', $stopId, $columns);
+    [$exit2] = console(['agent:record:update', 'tl_content', (string) $stopId, $admin], ['invisible' => false]);
+    $after = fullRow('tl_content', $stopId, $columns);
+    $changed = array_values(array_diff(array_keys(array_diff_assoc($mid, $before)), ['tstamp']));
+    $back = array_diff(array_keys(array_diff_assoc($after, $before)), ['tstamp', 'invisible']);
+    row('tl_content', $stop, 'update', 'it-admin', 0 === $exit && 0 === $exit2 && ['invisible'] === $changed && [] === $back ? 'ok' : 'fehler', 0 === $exit && 0 === $exit2 && ['invisible'] === $changed && [] === $back
+        ? 'record:update an der vom Bundle angelegten Stop-Zeile: nur invisible geändert (SQL), zurückgesetzt'
+        : "Exit $exit/$exit2, geändert: ".implode(', ', $changed).', Rest nach Rückweg: '.implode(', ', $back).' '.($json['error'] ?? ''));
+
+    // Kopien des Starts: einmal direkt hinter dem Start, einmal hinter dem Stop.
+    $next = static fn (int $sorting): string => (string) (sql("SELECT type FROM tl_content WHERE pid = $article AND ptable = 'tl_article' AND type IN ('rs_column_start', 'rs_column_stop', 'rs_columns_start', 'rs_columns_stop') AND sorting > $sorting ORDER BY sorting, id LIMIT 1")[0][0] ?? '');
+    $expect = static fn (string $following): int => '' === $following || ('rs_columns_start' === $start && 'rs_column_stop' === $following) || ('rs_column_start' === $start && in_array($following, ['rs_column_start', 'rs_columns_stop'], true)) ? 1 : 0;
+
+    [, $get] = console(['agent:record:get', 'tl_content', (string) $startId, '--palette', $admin]);
+
+    foreach (['hinter dem Start' => $startId, 'hinter dem Stop' => $stopId] as $where => $after) {
+        $sorting = (int) sql("SELECT sorting FROM tl_content WHERE id = $after")[0][0];
+        $want = $expect($next($sorting));
+        [$exit, $created] = console(['agent:record:create', 'tl_content', '--after='.$after, $admin], uniquePayload('tl_content', (array) ($get['record'] ?? [])));
+        $rows = array_map(static fn (int $id): array => sql("SELECT id, type, sorting FROM tl_content WHERE id = $id")[0], (array) $GLOBALS['callbackRows']);
+        $copy = (int) ($created['id'] ?? 0);
+        $copySorting = $copy > 0 ? (int) sql("SELECT sorting FROM tl_content WHERE id = $copy")[0][0] : 0;
+        $ok = 0 === $exit && $copy > 0 && count($rows) === $want && [] === array_filter($rows, static fn (array $r): bool => $r[1] !== $stop || (int) $r[2] !== $copySorting + 1);
+        row('tl_content', $start, 'hinter dem Start' === $where ? 'stop-kopie-start' : 'stop-kopie-stop', 'it-admin', $ok ? 'ok' : 'fehler', $ok
+            ? "Kopie $where: das Bundle legte $want Stop(s) an (erwartet nach Columns::onsubmitCallback(), SQL), Typ $stop, sorting = Kopie + 1; Kopie und Stops registriert"
+            : "Kopie $where: Exit $exit, vom Bundle angelegt ".json_encode($rows).", erwartet $want");
+        $copy > 0 && console(['agent:record:delete', 'tl_content', (string) $copy, $admin]);
+    }
+}
+
+/**
+ * Fixtures dieser Stufe; die Beispiele laufen danach durch lifecycle() (wenn das Segment sie umfasst).
+ */
+function l2Fixtures(): void
+{
+    global $marker, $version, $taoIds, $samples;
+
+    $universe = typeUniverse();
+    $want = static fn (string $table, string $type): bool => array_key_exists($type, $universe[$table] ?? []) && (wanted("$table:$type") || wantedMatrix('rsce-tao') && str_starts_with($type, 'rsce_tao_'));
+    $any = [];
+
+    foreach ([['tl_content', [...TAO_CONTENT, 'accordionSingle', 'player', 'rs_columns_start', 'rs_columns_stop', 'rs_column_start', 'rs_column_stop']], ['tl_module', [...TAO_MODULE, 'faqlist']], ['tl_form_field', ['altcha']]] as [$table, $types]) {
+        foreach ($types as $type) {
+            $want($table, $type) && $any[] = "$table:$type";
+        }
+    }
+
+    // Kalender-Feed (nur wo ein Backend-Modul die Tabelle bearbeitet) auch für version:restore.
+    $feedModule = [] !== array_filter(inventory()['globals']['BE_MOD'] ?? [], static fn ($group): bool => is_array($group) && [] !== array_filter($group, static fn ($module): bool => is_array($module) && in_array('tl_calendar_feed', (array) ($module['tables'] ?? []), true)));
+    $feed = $feedModule && (wanted('tl_calendar_feed:-') || wantedMatrix('version'));
+
+    if ([] === $any && !$feed) {
+        return;
+    }
+
+    $page = (int) (sql("SELECT id FROM tl_page WHERE alias = 'content-elements'")[0][0] ?? 0);
+    $theme = (int) l1bBase('theme');
+    $files = l1bFiles();
+    $ctx = ['png' => $files['png'], 'pngPath' => $files['pngPath'], 'mp4' => $files['mp4'], 'page' => $page];
+
+    if ($feed) {
+        l1bFixture('tl_calendar_feed', '-', [], ['title' => "$marker-feed", 'alias' => "$marker-feed", 'language' => 'de', 'calendars' => [(int) sql('SELECT MIN(id) FROM tl_calendar')[0][0]], 'format' => 'rss', 'source' => 'source_teaser', 'maxItems' => 25, 'description' => 'acli'], true);
+    }
+
+    if ([] === $any) {
+        return;
+    }
+
+    // Eigener Testartikel unter der Demo-Seite; je Rocksolid-Paar ein weiterer, damit der Callback des Bundles (nächstes Element im
+    // Artikel) eindeutig ist.
+    $makeArticle = static function (string $name) use ($marker, $page): int {
+        [, $json] = console(['agent:record:create', 'tl_article', '--into='.$page, '--operator=it-admin'], ['title' => "$marker-l2-$name"]);
+
+        return (int) ($json['id'] ?? 0);
+    };
+    $article = $makeArticle('inhalt');
+
+    if ($article <= 0 || 0 === $page) {
+        row('tl_content', '-', 'fixture', 'it-admin', 'fehler', 'Testartikel unter der Demo-Seite content-elements nicht angelegt');
+
+        return;
+    }
+
+    $plain = [
+        'accordionSingle' => ['title' => "$marker-akkordeon", 'mooHeadline' => 'acli Bereich', 'mooStyle' => 'acli-style', 'mooClasses' => ['acli-a', 'acli-b'], 'text' => '<p>acli Akkordeon Ä &amp; „Text“</p>', 'addImage' => true, 'singleSRC' => $ctx['png'], 'fullsize' => true, 'size' => [100, 80, 'crop'], 'floating' => 'left', 'overwriteMeta' => true, 'alt' => 'acli alt', 'imageTitle' => 'acli Titel', 'caption' => 'acli Legende', 'cssID' => ['acli-id', 'acli-klasse']],
+        'player' => ['title' => "$marker-player", 'playerSRC' => [$ctx['mp4']], 'posterSRC' => $ctx['png'], 'playerOptions' => ['player_autoplay', 'player_loop'], 'playerSize' => ['640', '360'], 'playerPreload' => 'metadata', 'playerCaption' => 'acli Untertitel', 'playerStart' => '0:05', 'playerStop' => '0:30', 'cssID' => ['acli-id', 'acli-klasse']],
+    ];
+
+    foreach ($plain as $type => $values) {
+        // Felder, die die Version nicht kennt (5.3: kein Interner Titel in tl_content), weglassen.
+        if (!$want('tl_content', $type)) {
+            continue;
+        }
+
+        $values = array_intersect_key($values, dcaOf('tl_content')['fields']);
+        $id = l1bFixture('tl_content', $type, ['--into='.$article], ['type' => $type, ...$values], true);
+        $extra = '';
+
+        if ('player' === $type && $id > 0) {
+            // Rohspalte: serialisierte Liste der Binär-UUIDs gleich der MP4-UUID.
+            $stored = array_map(static fn ($uuid): string => strtolower(bin2hex((string) $uuid)), (array) @unserialize((string) hex2bin((string) (sql("SELECT HEX(playerSRC) FROM tl_content WHERE id = $id")[0][0] ?? '')), ['allowed_classes' => false]));
+            [str_replace('-', '', $ctx['mp4'])] === $stored || $extra = 'playerSRC roh '.json_encode($stored);
+        }
+
+        l2Stored('tl_content', $type, $id, $values, $extra);
+
+        // Datei vor dem Element löschen: ohne --force Konflikt (Verwendung), mit --force weg; das Element bleibt les- und löschbar.
+        if ('player' === $type && $id > 0) {
+            $root = dirname($files['pngPath']);
+            [$exit, $up] = console(['agent:file:upload', $root, 'gone.mp4', '--operator=it-admin'], "\0\0\0\x18ftypmp42\0\0\0\0mp42isom");
+            $gone = 0 === $exit ? (int) (console(['agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], ['type' => 'player', 'playerSRC' => [(string) $up['uuid']]])[1]['id'] ?? 0) : 0;
+
+            if ($gone <= 0) {
+                row('tl_content', 'player', 'datei-vor-element-loeschen', 'it-admin', 'fehler', 'Vorbereitung: Datei oder Element nicht angelegt');
+
+                continue;
+            }
+
+            $path = "$root/gone.mp4";
+            [$e1, $j1] = console(['agent:file:delete', $path, '--operator=it-admin']);
+            $kept = onDisk($path);
+            [$e2, $j2] = console(['agent:file:delete', $path, '--force', '--operator=it-admin']);
+            $removed = !onDisk($path) && 0 === fileRows($path);
+            [$e3, $j3] = console(['agent:record:get', 'tl_content', (string) $gone, '--operator=it-admin']);
+            $rawKept = '' !== (string) (sql("SELECT HEX(playerSRC) FROM tl_content WHERE id = $gone")[0][0] ?? '');
+            [$e4, $j4] = console(['agent:record:delete', 'tl_content', (string) $gone, '--operator=it-admin']);
+            $deleted = [] === present([['tl_content', $gone]]);
+            $ok = 4 === $e1 && $kept && 0 === $e2 && $removed && 0 === $e4 && $deleted;
+            row('tl_content', 'player', 'datei-vor-element-loeschen', 'it-admin', $ok ? 'ok' : 'fehler', $ok
+                ? "Datei ohne --force: Exit 4 {$j1['code']}, Datei bleibt; mit --force gelöscht (Platte und tl_files, SQL); Element danach record:get Exit $e3 (".($rawKept ? 'tote UUID bleibt in der Spalte' : 'Spalte leer').'), record:delete Exit 0, Zeile weg'
+                : "delete ohne force Exit $e1, Datei bleibt ".($kept ? 'ja' : 'nein').", mit force Exit $e2, entfernt ".($removed ? 'ja' : 'nein').", get Exit $e3, delete Exit $e4, Zeile weg ".($deleted ? 'ja' : 'nein'));
+        }
+    }
+
+    // Rocksolid Columns: nur Starts anlegen; die Stop-Zeile legt onsubmitCallback() des Bundles selbst an (console() registriert sie).
+    foreach (['rs_columns_start' => ['rs_columns_large' => '3', 'rs_columns_medium' => '2', 'rs_columns_small' => '1', 'cssID' => ['acli-id', 'acli-klasse']], 'rs_column_start' => ['cssID' => ['acli-id', 'acli-klasse']]] as $start => $values) {
+        $stop = substr($start, 0, -5).'stop';
+
+        if (!$want('tl_content', $start) && !$want('tl_content', $stop)) {
+            continue;
+        }
+
+        $own = $makeArticle($start);
+        $GLOBALS['callbackRows'] = [];
+        $startId = $own > 0 ? l1bFixture('tl_content', $start, ['--into='.$own], ['type' => $start, ...$values], true, $want('tl_content', $start)) : 0;
+        $rows = array_map(static fn (int $id): array => sql("SELECT id, type, pid, ptable, sorting FROM tl_content WHERE id = $id")[0], (array) $GLOBALS['callbackRows']);
+        [$startPid, $startSorting] = $startId > 0 ? sql("SELECT pid, sorting FROM tl_content WHERE id = $startId")[0] : [0, 0];
+        $ok = $startId > 0 && 1 === count($rows) && [$stop, $own, 'tl_article', (int) $startSorting + 1] === [$rows[0][1], (int) $rows[0][2], $rows[0][3], (int) $rows[0][4]]
+            && [$start, $stop] === array_column(sql("SELECT type FROM tl_content WHERE pid = $own AND ptable = 'tl_article' ORDER BY sorting, id"), 0);
+        row('tl_content', $start, 'stop-vom-bundle', 'it-admin', $ok ? 'ok' : 'fehler', $ok
+            ? "nur der Start angelegt; Columns::onsubmitCallback() des Bundles legte genau 1 Stop an (id {$rows[0][0]}, Typ $stop, gleicher Artikel, sorting ".$rows[0][4].' = Start '.$startSorting.' + 1, Reihenfolge Start, Stop per SQL); beide registriert und aufgeräumt'
+            : "Start $startId, vom Bundle angelegte Zeilen: ".json_encode($rows).' (erwartet genau 1 Stop direkt nach dem Start)');
+
+        // Der Stop als Beispiel: Messung über get/update/Kopie der vom Bundle angelegten Zeile.
+        if ($ok && $want('tl_content', $stop) && !array_filter($samples, static fn (array $s): bool => 'tl_content' === $s[0] && $s[1] === $stop)) {
+            $samples[] = ['tl_content', $stop, (int) $rows[0][0]];
+        }
+
+        $ok && l2Stops($start, $stop, $startId, (int) $rows[0][0], $own);
+    }
+
+    // TAO-Elemente und -Module mit gefüllter Nutzlast.
+    foreach ([['tl_content', TAO_CONTENT], ['tl_module', TAO_MODULE]] as [$table, $types]) {
+        foreach ($types as $type) {
+            if (!$want($table, $type)) {
+                continue;
+            }
+
+            $schema = taoSchema($table, $type);
+
+            if (null === $schema) {
+                row($table, $type, 'fixture', 'it-admin', 'fehler', 'agent:describe liefert kein rsce_data-Schema; Fixture nicht angelegt');
+
+                continue;
+            }
+
+            $data = taoFill($schema, $ctx);
+            $id = l1bFixture($table, $type, 'tl_content' === $table ? ['--into='.$article] : ['--into='.$theme], ['type' => $type, ...('tl_module' === $table ? ['name' => "$marker-$type"] : []), 'rsce_data' => [] === $data ? new stdClass() : $data], true, wanted("$table:$type"));
+            $id > 0 && $taoIds["$table:$type"] = $id;
+            $id > 0 || row($table, $type, 'fixture', 'it-admin', 'fehler', 'Fixture nicht angelegt (siehe Zeile fixture)');
+        }
+    }
+
+    // faqlist, altcha.
+    if ($want('tl_module', 'faqlist')) {
+        $values = ['faq_categories' => [(int) sql('SELECT MIN(id) FROM tl_faq_category')[0][0]], 'faq_readerModule' => (int) (sql("SELECT MIN(id) FROM tl_module WHERE type = 'faqreader'")[0][0] ?? 0), 'cssID' => ['acli-id', 'acli-klasse']];
+        l2Stored('tl_module', 'faqlist', l1bFixture('tl_module', 'faqlist', ['--into='.$theme], ['name' => "$marker-faqlist", 'type' => 'faqlist', ...$values], true), $values);
+    }
+
+    if ($want('tl_form_field', 'altcha')) {
+        $values = ['name' => 'schutz', 'label' => 'Altcha', 'altchaAuto' => 'onfocus', 'altchaHideLogo' => true, 'altchaHideFooter' => true, 'altchaFloating' => true, 'class' => 'acli'];
+        l2Stored('tl_form_field', 'altcha', l1bFixture('tl_form_field', 'altcha', ['--into='.l1bBase('form')], ['type' => 'altcha', ...$values], true), $values);
+    }
+}
+
+/**
+ * RSCE-Elemente und -Module der Produktion (rsce_tao_*): Nachweise unabhängig vom Befehl. (1) record:get liefert die gefüllte
+ * Nutzlast zurück; (2) get --palette → create: rsce_data von Original und Kopie byte-gleich (HEX) und record:get der Kopie gleich
+ * der gesendeten Nutzlast; (3) ein Unterwert (in einer Liste: Eintrag 2, erstes Textfeld) geändert: nur dieser Wert ändert sich
+ * (JSON der Spalte vor/nach), neue Version, dropped leer. Backend-Orakel bleibt tests/Integration/RsceTest.php (testTaoRoundTrip).
+ */
+function taoMatrix(): void
+{
+    global $taoIds, $samples;
+
+    $admin = '--operator=it-admin';
+
+    foreach ($taoIds as $key => $id) {
+        [$table, $type] = explode(':', $key);
+        $out = static fn (string $operation, bool $ok, string $good, string $bad) => row($table, $type, $operation, 'it-admin', $ok ? 'ok' : 'fehler', $ok ? $good : $bad);
+        $schema = taoSchema($table, $type);
+
+        if (null === $schema) {
+            row($table, $type, 'rsce-payload', 'it-admin', 'fehler', 'agent:describe liefert kein rsce_data-Schema');
+
+            continue;
+        }
+
+        $hex = static fn (int $row): string => (string) (sql("SELECT HEX(rsce_data) FROM $table WHERE id = $row")[0][0] ?? '');
+        $json = static fn (int $row): array => (array) json_decode((string) hex2bin($hex($row)), true);
+
+        // (1) gelesen = gesendet: Original wurde aus taoFill() angelegt, der Rohwert der Spalte ist die Referenz.
+        [$exit, $get] = console(['agent:record:get', $table, (string) $id, $admin]);
+        $got = (array) ($get['record']['rsce_data'] ?? []);
+        $sent = taoFill($schema, ['png' => l1bFiles()['png'], 'pngPath' => l1bFiles()['pngPath'], 'mp4' => l1bFiles()['mp4'], 'page' => (int) sql("SELECT id FROM tl_page WHERE alias = 'content-elements'")[0][0]]);
+        $bad = taoDiff($schema, $sent, $got);
+        $lists = array_map(static fn (string $name): string => $name.' '.count((array) $sent[$name]).(isset($schema[$name]['fields']) && [] !== array_filter((array) $schema[$name]['fields'], static fn (array $f): bool => 'list' === ($f['input'] ?? '')) ? ' ('.implode(', ', array_map(static fn (string $inner): string => "$inner ".implode('+', array_map(static fn ($entry): int => count((array) ($entry[$inner] ?? [])), (array) $sent[$name])), array_keys(array_filter((array) $schema[$name]['fields'], static fn (array $f): bool => 'list' === ($f['input'] ?? '')))) ).')' : ''), array_keys(array_filter($schema, static fn (array $f): bool => 'list' === ($f['input'] ?? ''))));
+        $out('rsce-payload', 0 === $exit && [] === $bad, ([] === $schema ? 'Element ohne Felder (Wrapper-Ende), rsce_data leer gesendet und gelesen' : count($schema).' Felder gefüllt gesendet und von record:get gleich zurück'.([] === $lists ? '' : '; Listen: '.implode(', ', $lists)).'; Feldarten '.implode(', ', taoKinds($schema)).' (Dateien als UUID bzw. Pfad, Checkbox bool, Insert-Tag-Flag der Adresse normalisiert)'), 'Exit '.$exit.', abweichend: '.implode(', ', $bad));
+
+        // (2) get --palette → create: Bytes gleich, Kopie gleich Payload.
+        [$exit, $palette] = console(['agent:record:get', $table, (string) $id, '--palette', $admin]);
+        [$exit, $created] = 0 === $exit ? console(['agent:record:create', $table, ...('tl_content' === $table ? ['--after='.$id] : ['--into='.sql("SELECT pid FROM tl_module WHERE id = $id")[0][0]]), $admin], uniquePayload($table, $palette['record'] ?? [])) : [$exit, $palette];
+
+        if (0 !== $exit) {
+            $out('rsce-bytes', false, '', 'Exit '.$exit.' '.json_encode($created, JSON_UNESCAPED_UNICODE));
+
+            continue;
+        }
+
+        $copy = (int) $created['id'];
+        [, $getCopy] = console(['agent:record:get', $table, (string) $copy, $admin]);
+        $bad = taoDiff($schema, $sent, (array) ($getCopy['record']['rsce_data'] ?? []));
+        $out('rsce-bytes', '' !== $hex($id) && $hex($id) === $hex($copy) && [] === $bad, 'rsce_data von Original und Kopie byte-gleich (HEX, '.strlen($hex($id)) / 2 .' Bytes, SQL); record:get der Kopie gleich der gesendeten Nutzlast', 'HEX gleich: '.($hex($id) === $hex($copy) ? 'ja' : 'nein').', record:get der Kopie abweichend: '.implode(', ', $bad));
+
+        // (3) Teiländerung: ein Unterwert, übrige Werte unverändert.
+        $path = taoMutable($schema, $json($copy));
+
+        if (null === $path) {
+            [] === $schema ? row($table, $type, 'rsce-teilupdate', 'it-admin', '-', 'Schema ohne Felder') : $out('rsce-teilupdate', false, '', 'kein änderbares Feld im Schema');
+        } else {
+            $before = $json($copy);
+            $versions = static fn (): int => (int) sql("SELECT COUNT(*) FROM tl_version WHERE fromTable = '$table' AND pid = $copy")[0][0];
+            $count = $versions();
+            $expected = $before;
+            $target = &$expected;
+
+            foreach ($path as $step) {
+                $target = &$target[$step];
+            }
+
+            $fieldSchema = $schema;
+
+            foreach (array_filter($path, 'is_string') as $step) {
+                $fieldSchema = $fieldSchema[$step]['fields'] ?? [$step => $fieldSchema[$step] ?? []];
+            }
+
+            $leaf = (array) ($fieldSchema[end($path)] ?? []);
+            $target = match ($leaf['input'] ?? '') {
+                'select' => (static fn (array $o): string => $o[(int) array_search((string) $target, $o, true) + 1] ?? $o[0])(taoOptions($leaf)),
+                default => 'Geändert Ü & ö',
+            };
+            unset($target);
+            $change = [$path[0] => $expected[$path[0]]];
+            [$exit, $update] = console(['agent:record:update', $table, (string) $copy, $admin], ['rsce_data' => $change]);
+            $after = $json($copy);
+            $out('rsce-teilupdate', 0 === $exit && $after === $expected && $after !== $before && [] === ($update['dropped'] ?? null) && $versions() === $count + 1, 'Wert '.implode('.', $path).' geändert: JSON der Spalte gleich vorher bis auf diesen Wert (SQL), neue Version, dropped leer'.(is_array($before[$path[0]] ?? null) ? ', Liste ganz gesendet' : ''), 'Exit '.$exit.' '.($update['error'] ?? '').', Spalte wie erwartet: '.($after === $expected ? 'ja' : 'nein').', dropped '.json_encode($update['dropped'] ?? null));
+        }
+
+        [$exit] = console(['agent:record:delete', $table, (string) $copy, $admin]);
+        0 === $exit || row($table, $type, 'aufraeumen', 'it-admin', 'fehler', "Kopie $copy bleibt stehen");
+    }
+}
+
 $timezone = new DateTimeZone(trim(run(['ddev', 'exec', 'php', '-r', 'echo date_default_timezone_get();'])[1]));
 $adminCreate = [];
 $samples = [];
@@ -2247,12 +2982,23 @@ $frontBase = null;
 $denyContext = null;
 
 // Abbruchsicher: Reste früherer Läufe weg, am Ende (auch nach Ausnahme, exit, SIGINT/SIGTERM) räumt cleanup() alles Angelegte ab.
+$filesStart = filesRows();
+$sideStart = [mails(), array_values(array_diff_key(frontGet('/?acli=XID'), [2 => 1]))];
 sweep();
 register_shutdown_function(static function (): void {
     global $segmentLabel, $start, $version;
 
     $result = cleanup();
     row('-', $segmentLabel, 'aufraeumen-ende', 'it-admin', $result['status'], $result['evidence']);
+
+    // Segmentende (nach allen Matrizen und dem Aufräumen): Startseite gleich und erreichbar; Mailpit-Zähler gleich (auch nach den Matrizen,
+    // die Mails prüfen: Booking, Notification Center, Mitgliederverzeichnis; sie räumen ihre Nachrichten selbst).
+    global $sideStart;
+    $end = [mails(), array_values(array_diff_key(frontGet('/?acli=XID'), [2 => 1]))];
+    $mailing = array_values(array_filter(['tl_event_registration', 'tl_nc_notification', 'tl_nc_gateway', 'member-directory'], static fn (string $name): bool => wantedMatrix($name)));
+    $frontOk = $end[1] === $sideStart[1] && 200 === $end[1][0];
+    $mailOk = $end[0] >= 0 && $end[0] === $sideStart[0];
+    row('-', $segmentLabel, 'seiteneffekte-ende', 'it-admin', $frontOk && $mailOk ? 'ok' : 'fehler', 'Segmentende: Startseite '.($frontOk ? '(Status 200, Prüfsumme des Körpers) wie vor dem Lauf' : 'ABWEICHEND oder nicht erreichbar '.json_encode($sideStart[1]).' → '.json_encode($end[1])).'; Mailpit '.$sideStart[0].' → '.$end[0].([] === $mailing ? '' : ' (Matrizen mit gewollten Mails: '.implode(', ', $mailing).')'));
     fwrite(STDERR, sprintf("%s Segment %s: %.1f min\n", $version, $segmentLabel, (microtime(true) - $start) / 60));
 });
 
@@ -2360,6 +3106,7 @@ try {
     }
 
     l1bFixtures();
+    l2Fixtures();
 
     foreach ($samples as $sample) {
         [$table, $type, $id] = $sample;
@@ -2387,6 +3134,7 @@ try {
     }
 
     l1bMatrix();
+    wantedMatrix('rsce-tao') && taoMatrix();
 } finally {
     // Fixtures und alle Kopien weg (auch nach Abbruch): Löschergebnis, Kinderreste und der Zustand der Tabellen werden geprüft.
     $cleaned = cleanup();
@@ -2394,9 +3142,19 @@ try {
     if (null !== $frontBase && wanted('tl_page:root') && 0 === (int) sql("SELECT COUNT(*) FROM tl_page WHERE dns IN ('acli-root.invalid', 'acli-fb.invalid')")[0][0]) {
         frontRow('root', 'frontend-nach-aufraeumen', 'nach dem Aufräumen');
     }
+    // L2: Mailpit-Zähler und Startseite (Contao-Cache umgangen: je Abruf eigene Abfragezeichenfolge) vor dem Lauf und nach dem Aufräumen gleich.
+    global $sideStart;
+    $sideEnd = [mails(), array_values(array_diff_key(frontGet('/?acli=XID'), [2 => 1]))];
+    $sideOk = $sideEnd === $sideStart && $sideStart[0] >= 0 && 200 === $sideStart[1][0];
+    row('-', $segmentLabel, 'seiteneffekte', 'it-admin', $sideOk ? 'ok' : 'fehler', $sideOk
+        ? "nach den Fixtures und dem Aufräumen: Mailpit {$sideStart[0]} Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich"
+        : 'Mailpit '.$sideStart[0].' → '.$sideEnd[0].', Startseite '.json_encode($sideStart[1]).' → '.json_encode($sideEnd[1]).' (erwartet gleiche Werte und Status 200)');
     $partsEnd = scopeParts(false);
     $differs = array_keys(array_filter($partsEnd, static fn (string $sum, string $table): bool => ($scopeStart[$table] ?? null) !== $sum, ARRAY_FILTER_USE_BOTH));
-    row('-', $segmentLabel, 'zustand', 'it-admin', [] === $differs ? 'ok' : 'fehler', [] === $differs ? 'CHECKSUM TABLE der '.count($partsEnd).' Matrix-Tabellen (ohne tl_version, tl_undo) wie vor den Fixtures' : 'nach dem Aufräumen anders als vor den Fixtures: '.implode(', ', $differs));
+    // Eine leere Abfrage prüft nichts: Tabellen müssen auf beiden Seiten stehen.
+    $differs = array_values(array_unique([...$differs, ...array_diff(array_keys($scopeStart), array_keys($partsEnd))]));
+    $empty = [] === $partsEnd || [] === $scopeStart;
+    row('-', $segmentLabel, 'zustand', 'it-admin', [] === $differs && !$empty ? 'ok' : 'fehler', $empty ? 'CHECKSUM-Abfrage lieferte keine Tabellen (nichts verglichen)' : ([] === $differs ? 'CHECKSUM TABLE der '.count($partsEnd).' Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures' : 'nach dem Aufräumen anders als vor den Fixtures: '.implode(', ', $differs).(in_array('tl_files', $differs, true) ? ' (Zeilen-IDs: '.implode(', ', array_slice(array_unique([...array_keys(array_diff_assoc($filesNow = filesRows(), $filesStart)), ...array_keys(array_diff_assoc($filesStart, $filesNow))]), 0, 8)).')' : '')));
 }
 
 // Bewusst gesperrt oder nicht über DC_Table: kein Schreibweg.
