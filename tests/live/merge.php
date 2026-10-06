@@ -16,7 +16,7 @@ if ('' === $out || [] === $files) {
     exit(2);
 }
 
-const SCAFFOLD = ['-', 'version-restore', 'aufraeumen', 'aufraeumen-ende', 'zustand', 'vorlauf-sweep'];
+const SCAFFOLD = ['-', 'version-restore', 'aufraeumen', 'aufraeumen-ende', 'zustand', 'vorlauf-sweep', 'fixture'];
 
 $base = static fn (string $table, string $type): string => 'tl_page' === $table && '-' === $type ? 'regular' : (string) strtok($type, ' ');
 $rows = [];

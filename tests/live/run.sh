@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Abdeckungsmatrix (M6, M8, B2, N2, R2, MD2, E1, L1a) je Version einzeln auf den DDEV-Testinstanzen; Ergebnis docs/abdeckung.tsv.
+# Abdeckungsmatrix (M6, M8, B2, N2, R2, MD2, E1, L1a, L1b) je Version einzeln auf den DDEV-Testinstanzen; Ergebnis docs/abdeckung.tsv.
 # Aufruf: tests/live/run.sh              beide Versionen nacheinander, dann zusammenführen
 #         tests/live/run.sh 5.3          nur diese Version (Zwischenstand in $ACLI_WORK, Standard /tmp/acli-matrix-work)
 #         tests/live/run.sh merge        vorhandene Zwischenstände zu docs/abdeckung.tsv zusammenführen
-# Lang (je Version 40 bis 90 Minuten): nie zwei Läufe gleichzeitig, nie parallel zu Schreibtests auf derselben Instanz.
+# Lang (je Version 45 bis 90 Minuten, seit L1b ca. 45 bis 50): nie zwei Läufe gleichzeitig, nie parallel zu Schreibtests auf derselben Instanz.
 # ACLI_SEGMENTS="tl_content,tl_module tl_page,tl_form"  Segmente (Leerzeichen getrennt, je Segment eine ACLI_ONLY-Liste, disjunkt);
 #         jedes Segment ist ein eigener Prozess mit eigener Ausgabe; merge.php führt sie nach Zeilenschlüssel zusammen und meldet
 #         Überlappungen. Ohne Angabe: ein Lauf mit allem.

@@ -14,7 +14,9 @@ declare(strict_types=1);
  *
  * ACLI_ONLY: Liste disjunkter Segmente (Kommas, keines ein Präfix eines anderen), z. B. "tl_content,tl_files"; Beispiel-
  * Schlüssel "tabelle:typ" und Matrixnamen (tl_files, tl_nc_gateway, tl_nc_notification, tl_event_registration, rsce,
- * eigene, member-directory, templates, prod, gesperrt, version, fehlt) beginnen mit einem Segment. Ohne Angabe läuft alles.
+ * eigene, member-directory, templates, prod, gesperrt, version, fehlt; L1b: tl_page-fehlerseite, tl_page-rootkonflikt, tl_page-kaskade,
+ * tl_form-kaskade, tl_form_field-upload, tl_node-nodepicker, tl_module-verweise, tl_content-elternwechsel) beginnen mit einem Segment.
+ * Ohne Angabe läuft alles.
  * tests/live/run.sh führt Segmente einzeln aus und fügt sie über tests/live/merge.php zusammen.
  * ACLI_ABORT_AFTER_CREATES=<n>: Gegenprobe, wirft nach dem n-ten Anlegen; die Registry muss alles wieder abräumen.
  *
@@ -189,7 +191,7 @@ function row(string $table, string $type, string $operation, string $role, strin
     }
 
     // Typen mit Beispiel für die fehlt-Zeilen: nur echte Messzeilen, nicht die des Gerüsts.
-    if ('-' !== $table && !in_array($operation, ['-', 'version-restore', 'aufraeumen', 'aufraeumen-ende', 'zustand', 'vorlauf-sweep'], true)) {
+    if ('-' !== $table && !in_array($operation, ['-', 'version-restore', 'aufraeumen', 'aufraeumen-ende', 'zustand', 'vorlauf-sweep', 'fixture'], true)) {
         $emitted[$table][baseType($table, $type)] = true;
     }
 
@@ -558,6 +560,21 @@ function deniedProven(string $table, string $message): bool
         return $calendar > 0 && !in_array((string) $calendar, userRights('h.lewis', 'calendars') ?? [(string) $calendar], true);
     }
 
+    // Seiten und Artikel anlegen: PagePermissionVoter verlangt am Elternteil Seite bearbeiten (1) und Hierarchie (2), bei Artikeln
+    // Artikel bearbeiten (4) und Artikelhierarchie (5); Beleg ist das Seitenrecht chmod der Seite in der Datenbank (pageAllowed()).
+    if (preg_match('/Not enough permissions to create \[Subject: Source: (tl_page|tl_article)\]/', $message, $m)) {
+        global $denyContext;
+        [$sampleTable, $sampleId] = $denyContext ?? [null, 0];
+
+        if ($sampleTable !== $m[1]) {
+            return false;
+        }
+
+        $page = 'tl_page' === $m[1] ? (int) (sql("SELECT pid FROM tl_page WHERE id = $sampleId")[0][0] ?? 0) : (int) (sql("SELECT pid FROM tl_article WHERE id = $sampleId")[0][0] ?? 0);
+
+        return $page > 0 && ('tl_page' === $m[1] ? !pageAllowed('h.lewis', $page, 1) || !pageAllowed('h.lewis', $page, 2) : !pageAllowed('h.lewis', $page, 4) || !pageAllowed('h.lewis', $page, 5));
+    }
+
     if (preg_match('/may not access module "([^"]+)"/', $message, $m)) {
         $own = @unserialize(sql("SELECT modules FROM tl_user WHERE username = 'h.lewis'")[0][0] ?? '', ['allowed_classes' => false]) ?: [];
 
@@ -565,6 +582,32 @@ function deniedProven(string $table, string $message): bool
     }
 
     return false;
+}
+
+/**
+ * Hat der Backend-Benutzer das Seitenrecht $flag (1 Seite bearbeiten, 2 Hierarchie, 3 löschen, 4 Artikel, 5 Artikelhierarchie,
+ * 6 Artikel löschen) an der Seite? Wie BackendAccessVoter::isAllowed(): maßgebend ist chmod der ersten Seite mit includeChmod
+ * (die Seite selbst, sonst nach oben); w = alle, g = Gruppe der Seite, u = Besitzer. Ohne eine solche Seite (Standardrechte der
+ * Installation) gilt das Recht als vorhanden, damit daraus nie eine Verweigerung "belegt" wird.
+ */
+function pageAllowed(string $username, int $page, int $flag): bool
+{
+    [$userId, $groups] = sql("SELECT id, `groups` FROM tl_user WHERE username = '$username'")[0];
+    $groupIds = array_map('intval', @unserialize((string) $groups, ['allowed_classes' => false]) ?: []);
+
+    for ($current = $page; $current > 0;) {
+        [$pid, $include, $owner, $group, $chmod] = sql("SELECT pid, includeChmod, cuser, cgroup, chmod FROM tl_page WHERE id = $current")[0] + [null, null, null, null, null];
+
+        if ('1' === $include) {
+            $permission = ['w'.$flag, ...(in_array((int) $group, $groupIds, true) ? ['g'.$flag] : []), ...((int) $owner === (int) $userId ? ['u'.$flag] : [])];
+
+            return [] !== array_intersect($permission, (array) @unserialize((string) $chmod, ['allowed_classes' => false]));
+        }
+
+        $current = (int) $pid;
+    }
+
+    return true;
 }
 
 /**
@@ -603,6 +646,12 @@ function uniquePayload(string $table, array $payload): array
     if ('tl_nc_language' === $table) {
         $payload['language'] = 'fr';
         $payload['fallback'] = false;
+    }
+
+    // Wurzelseiten: jede Kopie auf eigener Domain (ein zweiter Fallback derselben Domain wäre ein Konflikt).
+    if ('tl_page' === $table && 'root' === ($payload['type'] ?? null) && '' !== (string) ($payload['dns'] ?? '')) {
+        static $copies = 0;
+        $payload['dns'] = $marker.'-'.++$copies.'.invalid';
     }
 
     foreach ($payload as $field => $value) {
@@ -661,9 +710,9 @@ function deadReferences(string $table, int $id, array $fields): string|null
 /**
  * Ein Beispiel durch den Lebenszyklus. Ohne Rechte endet die Kette beim ersten verweigerten Schritt.
  */
-function lifecycle(string $table, string $type, int $id, string $role): void
+function lifecycle(string $table, string $type, int $id, string $role, array $special = []): void
 {
-    global $adminCreate, $version;
+    global $adminCreate, $version, $denyContext;
 
     $operator = '--operator='.$role;
     $columns = array_column(sql("SHOW COLUMNS FROM $table"), 0);
@@ -732,7 +781,8 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     if ('tl_member' === $table && array_key_exists('dirAlias', $payload)) {
         $regenerated[] = 'dirAlias';
     }
-    $position = positionOf($columns, $rawOriginal, $id);
+    $position = $special['position'] ?? positionOf($columns, $rawOriginal, $id);
+    $denyContext = [$table, $id];
     $mailsBefore = 'tl_member' === $table ? mails() : null;
     $maxBefore = sql("SELECT MAX(id) FROM $table")[0][0];
     $scopeBefore = scope();
@@ -872,7 +922,11 @@ function lifecycle(string $table, string $type, int $id, string $role): void
 
     if ('tl_page' === $table) {
         $articles = (int) sql("SELECT COUNT(*) FROM tl_article WHERE pid = $copy")[0][0];
-        row($table, $type, 'auto-artikel', $role, $articles > 0 ? 'ok' : 'fehler', "$articles Artikel");
+        [$expected, $why] = expectedArticles($copy, $role);
+        row($table, $type, 'auto-artikel', $role, $articles === $expected ? 'ok' : 'fehler', "$articles Artikel, erwartet $expected: $why");
+
+        // Demo-Host mit der Kopie einer Wurzel: Routing, Sprachwahl und 404 unverändert (frisch abgerufen).
+        in_array(baseType($table, $type), ['root', 'rootfallback'], true) && 'it-admin' === $role && frontRow($type, 'frontend-kopie', 'mit Kopie auf eigener Domain');
     }
 
     if (null !== $mailsBefore) {
@@ -914,11 +968,12 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     // Verschieben braucht eine Elterntabelle; eine Spalte sorting allein (z. B. tl_maplibre_location, Liste nach Titel) reicht nicht.
     if (in_array('sorting', $columns, true) && in_array('pid', $columns, true)) {
         $before = scope();
-        [$exit, $json] = console(['agent:record:move', $table, (string) $copy, '--before='.$id, $operator]);
+        $sibling = (int) ($special['sibling'] ?? $id);
+        [$exit, $json] = console(['agent:record:move', $table, (string) $copy, '--before='.$sibling, $operator]);
         [$status, $evidence] = failed($exit, $json, $before, 0 === $exit ? $before : scope());
 
         if ('ok' === $status) {
-            [[$sortCopy, $sortSample]] = sql("SELECT (SELECT sorting FROM $table WHERE id = $copy), (SELECT sorting FROM $table WHERE id = $id)");
+            [[$sortCopy, $sortSample]] = sql("SELECT (SELECT sorting FROM $table WHERE id = $copy), (SELECT sorting FROM $table WHERE id = $sibling)");
             [$status, $evidence] = (int) $sortCopy < (int) $sortSample ? ['ok', "sorting $sortCopy vor $sortSample"] : ['fehler', "sorting $sortCopy nicht vor $sortSample"];
         }
 
@@ -1168,7 +1223,7 @@ function sweep(): void
 {
     global $segmentLabel;
 
-    $fixed = ['tl_layout' => "`name` = 'acli-modern'", 'tl_page' => "`dns` = 'acli-root.invalid'", 'tl_autolink' => "`tag` = 'acli-wurzel'", 'tl_maplibre_location' => "`title` = 'Acli Matrix Geocoding'"];
+    $fixed = ['tl_layout' => "`name` = 'acli-modern'", 'tl_page' => "`dns` IN ('acli-root.invalid', 'acli-fb.invalid')", 'tl_autolink' => "`tag` = 'acli-wurzel'", 'tl_maplibre_location' => "`title` = 'Acli Matrix Geocoding'"];
     $tables = "'".implode("','", array_diff(WATCHED, ['tl_version', 'tl_undo']))."'";
     $conditions = [];
 
@@ -1473,9 +1528,723 @@ function positionOf(array $columns, array $raw, int $id): array
     return $position;
 }
 
+/*
+ * L1b: Fixtures für Typen mit Risiko (Seiten, Inhalte, Module, Formularfelder, Nodes). Alles nur über die Bridge angelegt
+ * (record:create, Registry in console()), aufgeräumt von cleanup(). Pflichtfelder stammen aus agent:describe der jeweiligen
+ * Instanz; ein Typ, den die Instanz nicht registriert, bekommt kein Fixture.
+ */
+
+/**
+ * Erwartete Auto-Artikel einer neuen Seite, unabhängig vom Befehl aus Contaos eigenen Regeln abgeleitet: Seitentypen mit
+ * contentComposition=false (PageRegistry::DISABLE_CONTENT_COMPOSITION, AsPage der Controller: root, redirect, news_feed, calendar_feed;
+ * forward, logout), Fehlerseiten 401/403/404 nur ohne Autoforward (ErrorPageController), und der ContentCompositionVoter lässt
+ * einen Artikel nur zu, wenn die Seitenkette ein Layout mit Artikelmodul (mod=0) liefert (PageModel::loadDetails: eigenes Layout,
+ * sonst subpageLayout/Layout des ersten Elternteils mit includeLayout). Redakteur zusätzlich mit Recht auf tl_article.
+ *
+ * @return array{int, string} erwartete Anzahl und Begründung
+ */
+function expectedArticles(int $page, string $role): array
+{
+    [$type, $autoforward, $include, $layout] = sql("SELECT type, autoforward, includeLayout, layout FROM tl_page WHERE id = $page")[0];
+
+    if (in_array($type, ['root', 'forward', 'logout', 'redirect', 'news_feed', 'calendar_feed'], true)) {
+        return [0, "Seitentyp $type ohne Inhaltszusammenstellung (contentComposition=false)"];
+    }
+
+    if (in_array($type, ['error_401', 'error_403', 'error_404'], true) && '1' === $autoforward) {
+        return [0, 'Fehlerseite mit Autoforward'];
+    }
+
+    $layoutId = '1' === $include ? (int) $layout : 0;
+    [$parent] = sql("SELECT pid FROM tl_page WHERE id = $page")[0];
+
+    for ($parent = (int) $parent; 0 === $layoutId && $parent > 0;) {
+        [$pid, $parentInclude, $parentLayout, $sub] = sql("SELECT pid, includeLayout, layout, subpageLayout FROM tl_page WHERE id = $parent")[0];
+        '1' === $parentInclude && $layoutId = (int) ($sub ?: $parentLayout);
+        $parent = (int) $pid;
+    }
+
+    if (0 === $layoutId) {
+        return [0, 'kein Layout in der Seitenkette (ContentCompositionVoter verweigert den Artikel)'];
+    }
+
+    $modules = (array) @unserialize((string) (sql("SELECT modules FROM tl_layout WHERE id = $layoutId")[0][0] ?? ''), ['allowed_classes' => false]);
+    $article = [] !== array_filter($modules, static fn ($config): bool => is_array($config) && 0 === (int) ($config['mod'] ?? -1) && '' !== (string) ($config['col'] ?? ''));
+
+    if (!$article) {
+        return [0, "Layout $layoutId ohne Artikelmodul"];
+    }
+
+    if ('it-admin' !== $role && null !== tableDenied('h.lewis', 'tl_article', 'create')) {
+        return [0, 'Redakteur darf keine Artikel anlegen: '.tableDenied('h.lewis', 'tl_article', 'create')];
+    }
+
+    return [1, "Layout $layoutId mit Artikelmodul"];
+}
+
+/**
+ * Antwort des Demo-Hosts ohne Cache: je Abruf eine neue Abfragezeichenfolge (eigener Cache-Schlüssel), Contao-Cache muss miss
+ * melden; Seitenkörper ohne Anfrage-Token, Nonce und die eigene Zeichenfolge.
+ *
+ * @param list<string> $headers
+ *
+ * @return array{int, string, string, string} Status, Location, Contao-Cache, Prüfsumme des Körpers
+ */
+function frontGet(string $path, array $headers = []): array
+{
+    global $dir;
+
+    $x = bin2hex(random_bytes(4));
+    $url = 'https://'.basename($dir).'.ddev.site'.str_replace('XID', $x, $path);
+    [, $out] = run(['curl', '-sk', '-i', ...array_merge(...array_map(static fn (string $header): array => ['-H', $header], $headers)), $url]);
+    [$head, $body] = explode("\r\n\r\n", $out, 2) + [1 => ''];
+    preg_match('/^HTTP\/[\d.]+ (\d+)/', $head, $status);
+    preg_match('/^location: (.*)$/mi', $head, $location);
+    preg_match('/^contao-cache: (.*)$/mi', $head, $cache);
+    $body = (string) preg_replace(['/(REQUEST_TOKEN" value=")[^"]*/', '/nonce="[^"]*"/'], ['$1', 'nonce=""'], str_replace($x, 'XID', $body));
+
+    return [(int) ($status[1] ?? 0), trim($location[1] ?? ''), trim($cache[1] ?? ''), md5($body)];
+}
+
+/**
+ * Demo-Host frisch abgerufen: Startseite ohne und mit Sprachwahl (Accept-Language it, de) und eine nicht vorhandene Seite (404).
+ *
+ * @return array<string, array{int, string, string, string}>
+ */
+function frontSnap(): array
+{
+    return [
+        '/' => frontGet('/?acli=XID'),
+        '/ it' => frontGet('/?acli=XID', ['Accept-Language: it']),
+        '/ de' => frontGet('/?acli=XID', ['Accept-Language: de']),
+        '404' => frontGet('/acli-404-XID'),
+    ];
+}
+
+/**
+ * Zeile Demo-Host gegen den Stand vor den Root-Schritten ($frontBase).
+ */
+function frontRow(string $type, string $operation, string $stage): void
+{
+    global $frontBase;
+
+    if (null === $frontBase) {
+        return;
+    }
+
+    $now = frontSnap();
+    $same = array_keys(array_filter($now, static fn (array $snap, string $url): bool => array_slice($snap, 0, 2) === array_slice($frontBase[$url], 0, 2) && $snap[3] === $frontBase[$url][3], ARRAY_FILTER_USE_BOTH));
+    $fresh = [] === array_filter($now, static fn (array $snap): bool => !str_starts_with($snap[2], 'miss'));
+    $differs = array_diff(array_keys($now), $same);
+    row('tl_page', $type, $operation, 'it-admin', [] === $differs && $fresh ? 'ok' : 'fehler', [] === $differs && $fresh
+        ? "Demo-Host $stage: / ohne und mit Accept-Language it/de und 404 frisch abgerufen (Contao-Cache miss), Status ".implode('/', array_map(static fn (array $snap): int => $snap[0], $now)).', Seitenkörper gleich wie vor den Root-Schritten'
+        : "Demo-Host $stage: abweichend ".implode(', ', $differs).($fresh ? '' : '; Antwort kam aus dem Cache'));
+}
+
+/**
+ * Fixture über die Bridge anlegen und (wenn gewünscht) als Beispiel für den Lebenszyklus vormerken. Nur Typen, die die Instanz
+ * registriert; ein Beispiel mit gleicher Bezeichnung (Demo) wird nicht doppelt gemessen. $force: auch ohne Segment als Grundlage anlegen.
+ * $special: Position der Kopie ('position') und Geschwister zum Verschieben ('sibling'), wenn die Kopie nicht neben dem Original liegen kann.
+ */
+function l1bFixture(string $table, string $type, array $position, array $values, bool $force = false, bool $sample = true, array $special = []): int
+{
+    global $samples;
+
+    $asSample = $sample && (wanted("$table:$type") || wantedMatrix('version'));
+    $universe = typeUniverse();
+
+    if ((isset($universe[$table]) && !array_key_exists(baseType($table, $type), $universe[$table])) || (!$asSample && !$force)) {
+        return 0;
+    }
+
+    foreach ($samples as [$sampleTable, $sampleType]) {
+        if ($sampleTable === $table && $sampleType === $type) {
+            return 0;
+        }
+    }
+
+    [$exit, $json] = console(['agent:record:create', $table, ...$position, '--operator=it-admin'], $values);
+
+    if (0 !== $exit) {
+        row($table, $type, 'fixture', 'it-admin', ...status($exit, $json));
+
+        return 0;
+    }
+
+    $asSample && $samples[] = [$table, $type, (int) $json['id'], $special];
+
+    return (int) $json['id'];
+}
+
+/**
+ * Gemeinsame Grundlagen der Fixtures, je Lauf einmal angelegt: Wurzel mit Layout, Sprungziel, Mitgliedergruppe,
+ * Benachrichtigungen, Formular, Node, Testdateien. 0, wenn nicht anlegbar.
+ */
+function l1bBase(string $name): int|string
+{
+    global $marker;
+    static $ids = [];
+
+    if (array_key_exists($name, $ids)) {
+        return $ids[$name];
+    }
+
+    $ids[$name] = 0;
+
+    // Stand des Demo-Hosts vor dem ersten Root-Schritt (Vergleichswert für frontRow()).
+    if ('root' === $name) {
+        global $frontBase;
+        $frontBase ??= frontSnap();
+    }
+
+    $ids[$name] = match ($name) {
+        'layout' => (int) (sql("SELECT layout FROM tl_page WHERE type = 'root' AND includeLayout = 1 AND layout > 0 ORDER BY id LIMIT 1")[0][0] ?? 0),
+        'root' => l1bFixture('tl_page', 'root', [], ['title' => "$marker-root", 'alias' => "$marker-root", 'type' => 'root', 'language' => 'it', 'dns' => 'acli-root.invalid', 'disableLanguageRedirect' => true, 'published' => true, 'includeLayout' => true, 'layout' => l1bBase('layout')], true),
+        'page' => ($root = l1bBase('root')) > 0 ? l1bFixture('tl_page', 'regular (Layout der Wurzel)', ['--into='.$root], ['title' => "$marker-seite", 'alias' => "$marker-seite", 'type' => 'regular'], true) : 0,
+        'group' => l1bFixture('tl_member_group', 'acli', [], ['name' => "$marker-gruppe"], true, false),
+        'notification-registration' => [] !== sql("SHOW TABLES LIKE 'tl_nc_notification'") ? l1bFixture('tl_nc_notification', 'member_registration', [], ['title' => "$marker-registrierung", 'type' => 'member_registration'], true, false) : 0,
+        'notification-password' => [] !== sql("SHOW TABLES LIKE 'tl_nc_notification'") ? l1bFixture('tl_nc_notification', 'member_password', [], ['title' => "$marker-passwort", 'type' => 'member_password'], true, false) : 0,
+        'form' => l1bFixture('tl_form', 'acli', [], ['title' => "$marker-formular"], true, false),
+        'article' => (int) sql("SELECT a.id FROM tl_article a JOIN tl_page p ON p.id = a.pid WHERE p.alias = 'content-elements' ORDER BY a.sorting LIMIT 1")[0][0],
+        'theme' => (int) sql('SELECT MIN(id) FROM tl_theme')[0][0],
+        'folder' => l1bFiles()['folder'],
+        'upload' => l1bFiles()['upload'],
+        'png' => l1bFiles()['png'],
+        'node' => ($folder = l1bFixture('tl_node', 'folder', [], ['name' => "$marker-ordner"], true)) > 0
+            ? l1bFixture('tl_node', 'content', ['--into='.$folder], ['name' => "$marker-inhalt"], true) : 0,
+        default => throw new LogicException("Grundlage $name"),
+    };
+
+    return $ids[$name];
+}
+
+/**
+ * Testdateien aus agent:file:mkdir und agent:file:upload: Arbeitsordner files/acli-test/<marker>-l1b mit Unterordner up und einem
+ * 1x1-PNG. UUIDs als Text.
+ *
+ * @return array{folder: string, upload: string, png: string}
+ */
+function l1bFiles(): array
+{
+    global $marker;
+    static $files = null;
+
+    if (null !== $files) {
+        return $files;
+    }
+
+    $root = "files/acli-test/$marker-l1b";
+    $files = ['folder' => '', 'upload' => '', 'png' => ''];
+    registerPath($root);
+    [$exit, $json] = console(['agent:file:mkdir', "$root/up", '--operator=it-admin']);
+
+    if (0 !== $exit) {
+        row('tl_files', 'acli-l1b', 'fixture', 'it-admin', ...status($exit, $json));
+
+        return $files;
+    }
+
+    $files['upload'] = (string) ($json['uuid'] ?? '');
+    $files['folder'] = (string) (uuidOf($root) ?? '');
+    $png = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    [$exit, $json] = console(['agent:file:upload', $root, 'pic.png', '--operator=it-admin'], $png);
+    $files['png'] = 0 === $exit ? (string) ($json['uuid'] ?? '') : '';
+    0 === $exit || row('tl_files', 'acli-l1b', 'fixture', 'it-admin', ...status($exit, $json));
+
+    return $files;
+}
+
+/**
+ * Läuft mindestens eines der Beispiele "tabelle:typ" in diesem Lauf?
+ *
+ * @param list<string> $types
+ */
+function l1bAny(string $table, array $types): bool
+{
+    return wantedMatrix('version') || [] !== array_filter($types, static fn (string $type): bool => wanted("$table:$type"));
+}
+
+/**
+ * Alle Fixtures dieser Stufe; die Beispiele laufen danach durch lifecycle().
+ */
+function l1bFixtures(): void
+{
+    global $marker, $version, $frontBase, $samples;
+
+    $theme = (int) l1bBase('theme');
+    $universe = typeUniverse();
+    $sampled = static fn (string $table, string $type): bool => [] !== array_filter($samples, static fn (array $sample): bool => $sample[0] === $table && $sample[1] === $type);
+
+    // Seiten: Wurzel mit eigener Domain und Sprache, darunter alle Seitentypen; Fallback-Wurzel mit Favicon und robots.txt.
+    $pages = ['root', 'rootfallback', 'regular (Layout der Wurzel)', 'regular (ohne Layout)', 'forward', 'redirect', 'logout', 'error_401', 'error_403', 'error_404', 'error_503', 'news_feed', 'calendar_feed'];
+
+    if (l1bAny('tl_page', $pages)) {
+        $root = (int) l1bBase('root');
+        $jump = (int) l1bBase('page');
+
+        // Fallback-Wurzel auf eigener Domain mit Favicon und robots.txt, darunter eine Seite ohne Layout in der Kette.
+        $fallback = 0;
+        $plain = 0;
+
+        if (l1bAny('tl_page', ['rootfallback', 'regular (ohne Layout)', 'error_401', 'error_403', 'error_404', 'error_503'])) {
+            $fallback = l1bFixture('tl_page', 'rootfallback', [], ['title' => "$marker-fallback", 'alias' => "$marker-fallback", 'type' => 'root', 'language' => 'de', 'dns' => 'acli-fb.invalid', 'fallback' => true, 'published' => true, 'robotsTxt' => "User-agent: *\nDisallow: /acli-test/\n", 'favicon' => l1bBase('png')], true);
+            $plain = $fallback > 0 ? l1bFixture('tl_page', 'regular (ohne Layout)', ['--into='.$fallback], ['title' => "$marker-ohne-layout", 'alias' => "$marker-ohne-layout", 'type' => 'regular'], true) : 0;
+            frontRow('rootfallback', 'frontend-nach-anlegen', 'nach Fallback-Wurzel acli-fb.invalid');
+        }
+
+        if ($root > 0) {
+            frontRow('root', 'frontend-nach-anlegen', 'nach Root acli-root.invalid');
+            l1bFixture('tl_page', 'forward', ['--into='.$root], ['title' => "$marker-weiterleitung", 'alias' => "$marker-weiterleitung", 'type' => 'forward', 'jumpTo' => $jump, 'redirect' => 'temporary']);
+            l1bFixture('tl_page', 'redirect', ['--into='.$root], ['title' => "$marker-extern", 'alias' => "$marker-extern", 'type' => 'redirect', 'url' => 'https://example.invalid/acli', 'redirect' => 'permanent']);
+            l1bFixture('tl_page', 'logout', ['--into='.$root], ['title' => "$marker-abmelden", 'alias' => "$marker-abmelden", 'type' => 'logout', 'jumpTo' => $jump]);
+
+            // Contao erlaubt je Wurzel eine Fehlerseite je Typ (PageTypeAccessVoter): das Original liegt in der Fallback-Wurzel (ohne
+            // Layout), die Kopie in der Wurzel mit Layout (dort kann ein Auto-Artikel entstehen), Geschwister zum Verschieben ist die Sprungseite.
+            foreach (['error_401', 'error_403', 'error_404', 'error_503'] as $error) {
+                $fallback > 0 && l1bFixture('tl_page', $error, ['--into='.$fallback], ['title' => "$marker-$error", 'type' => $error], false, true, ['position' => ['--into='.$root], 'sibling' => $jump]);
+            }
+
+            l1bFixture('tl_page', 'news_feed', ['--into='.$root], ['title' => "$marker-newsfeed", 'alias' => "$marker-newsfeed", 'type' => 'news_feed', 'newsArchives' => [(int) sql('SELECT MIN(id) FROM tl_news_archive')[0][0]], 'maxFeedItems' => 25]);
+            l1bFixture('tl_page', 'calendar_feed', ['--into='.$root], ['title' => "$marker-terminfeed", 'alias' => "$marker-terminfeed", 'type' => 'calendar_feed', 'eventCalendars' => [(int) (sql('SELECT MIN(id) FROM tl_calendar')[0][0] ?? 0)], 'maxFeedItems' => 25, 'feedRecurrenceLimit' => 10]);
+        }
+    }
+
+    // Inhaltselemente im Demo-Artikel.
+    $article = (int) l1bBase('article');
+    $contents = [
+        'unfiltered_html' => static fn (): array => ['unfilteredHtml' => '<p>acli unfiltered</p>'],
+        'login' => static fn (): array => [],
+        'template' => static fn (): array => ['data' => [['key' => 'acli', 'value' => '1']]],
+        'accordionStart' => static fn (): array => ['mooHeadline' => 'acli', 'mooStyle' => 'acli-style'],
+        'accordionStop' => static fn (): array => [],
+        'sliderStart' => static fn (): array => ['sliderDelay' => '3000', 'sliderSpeed' => '300', 'sliderStartSlide' => '0', 'sliderContinuous' => true],
+        'sliderStop' => static fn (): array => [],
+        'change_password' => static fn (): array => [],
+        'close_account' => static fn (): array => [],
+        'two_factor' => static fn (): array => [],
+        'manage_passkeys' => static fn (): array => [],
+        'image' => static fn (): array => ['singleSRC' => l1bBase('png')],
+        'nodes' => static fn (): array => ['nodes' => [(int) l1bBase('node')]],
+    ];
+
+    foreach ($contents as $type => $values) {
+        if (array_key_exists($type, $universe['tl_content']) && !$sampled('tl_content', $type) && l1bAny('tl_content', [$type])) {
+            l1bFixture('tl_content', $type, ['--into='.$article], ['type' => $type, ...$values()]);
+        }
+    }
+
+    // Module im Demo-Thema, Verweise nur auf eigene Gruppen, Seiten, Benachrichtigungen.
+    $editable = ['firstname', 'lastname', 'email'];
+    $modules = [
+        'registration' => static fn (): array => ['editable' => $editable, 'reg_groups' => [(int) l1bBase('group')], 'reg_allowLogin' => true, 'reg_activate' => true, 'jumpTo' => (int) l1bBase('page'), 'reg_jumpTo' => (int) l1bBase('page'), 'reg_text' => 'Hallo ##domain##'],
+        'closeAccount' => static fn (): array => ['reg_close' => 'close_delete', 'reg_deleteDir' => true, 'jumpTo' => (int) l1bBase('page')],
+        'two_factor' => static fn (): array => [],
+        'comments' => static fn (): array => ['com_order' => 'descending', 'perPage' => '10', 'com_moderate' => true, 'com_bbcode' => true, 'com_template' => 'com_default'],
+        'form' => static fn (): array => ['form' => (int) l1bBase('form')],
+        'template' => static fn (): array => ['data' => [['key' => 'acli', 'value' => '1']]],
+        'unfiltered_html' => static fn (): array => ['unfilteredHtml' => '<p>acli unfiltered</p>'],
+        'root_page_dependent_modules' => static fn (): array => [],
+        'registrationNotificationCenter' => static fn (): array => ['editable' => $editable, 'reg_groups' => [(int) l1bBase('group')], 'jumpTo' => (int) l1bBase('page'), 'reg_jumpTo' => (int) l1bBase('page'), 'nc_notification' => (int) l1bBase('notification-registration')],
+        'lostPasswordNotificationCenter' => static fn (): array => ['reg_skipName' => true, 'disableCaptcha' => true, 'jumpTo' => (int) l1bBase('page'), 'reg_jumpTo' => (int) l1bBase('page'), 'nc_lost_password_jumpTo' => (int) l1bBase('page'), 'nc_notification' => (int) l1bBase('notification-password')],
+        'member_directory_account' => static fn (): array => ['dirMaxWidth' => '400'],
+        'member_directory_access' => static fn (): array => ['dirGroups' => [(int) l1bBase('group')], 'jumpTo' => (int) l1bBase('page'), 'dirRegisterPage' => (int) l1bBase('page'), 'dirMaxWidth' => '400'],
+        'member_directory_apply' => static fn (): array => ['editable' => $editable, 'dirGroups' => [(int) l1bBase('group')], 'dirPrivacyPage' => (int) l1bBase('page'), 'dirCaptcha' => true, 'dirMaxWidth' => '400'],
+        'nodes' => static fn (): array => ['nodes' => [(int) l1bBase('node')], 'nodesWrapper' => true],
+    ];
+
+    foreach ($modules as $type => $values) {
+        if (array_key_exists($type, $universe['tl_module']) && !$sampled('tl_module', $type) && l1bAny('tl_module', [$type])) {
+            l1bFixture('tl_module', $type, ['--into='.$theme], ['name' => "$marker-$type", 'type' => $type, ...$values()]);
+        }
+    }
+
+    // Formularfelder in einem eigenen, von nichts referenzierten Formular.
+    $options = static fn (): array => [['value' => 'g1', 'label' => 'Gruppe', 'default' => false, 'group' => true], ['value' => 'a', 'label' => 'A', 'default' => true, 'group' => false], ['value' => 'b', 'label' => 'B', 'default' => false, 'group' => false]];
+    $fields = [
+        'html' => static fn (): array => ['html' => '<p>acli</p>'],
+        'fieldsetStart' => static fn (): array => ['label' => 'acli Gruppe', 'class' => 'acli'],
+        'fieldsetStop' => static fn (): array => [],
+        'radio' => static fn (): array => ['name' => 'wahl', 'label' => 'Wahl', 'mandatory' => true, 'options' => $options()],
+        'range' => static fn (): array => ['name' => 'bereich', 'label' => 'Bereich', 'minval' => '1', 'maxval' => '10', 'step' => '1', 'value' => '5'],
+        'hidden' => static fn (): array => ['name' => 'verborgen', 'value' => 'acli'],
+        'upload (storeFile)' => static fn (): array => ['type' => 'upload', 'name' => 'datei', 'label' => 'Datei', 'mandatory' => true, 'extensions' => 'jpg,png', 'maxlength' => '1000000', 'storeFile' => true, 'uploadFolder' => l1bBase('upload'), 'useHomeDir' => false, 'doNotOverwrite' => true],
+        'checkbox (Optionsgruppe)' => static fn (): array => ['type' => 'checkbox', 'name' => 'auswahl', 'label' => 'Auswahl', 'options' => $options()],
+        'password (Pflicht, Länge)' => static fn (): array => ['type' => 'password', 'name' => 'kennwort', 'label' => 'Kennwort', 'mandatory' => true, 'minlength' => '8', 'maxlength' => '40'],
+    ];
+
+    foreach ($fields as $type => $values) {
+        if (l1bAny('tl_form_field', [$type]) && !$sampled('tl_form_field', $type)) {
+            l1bFixture('tl_form_field', $type, ['--into='.l1bBase('form')], ['type' => strtok($type, ' '), ...$values()]);
+        }
+    }
+
+    // Nodes (terminal42/contao-node): Wurzelordner und darunter ein Inhalts-Node.
+    if (l1bAny('tl_node', ['folder', 'content'])) {
+        l1bBase('node');
+    }
+}
+
+
+/**
+ * Liegt die Seite in den Seitenmounts des Backend-Benutzers (Mount selbst oder darunter, Benutzer und Gruppen)?
+ */
+function inPageMounts(string $username, int $page): bool
+{
+    $mounts = array_map('intval', userRights($username, 'pagemounts') ?? []);
+
+    for ($current = $page; $current > 0;) {
+        if (in_array($current, $mounts, true)) {
+            return true;
+        }
+
+        $current = (int) (sql("SELECT pid FROM tl_page WHERE id = $current")[0][0] ?? 0);
+    }
+
+    return [] === $mounts && null === userRights($username, 'pagemounts');
+}
+
+/**
+ * Eine Verweigerung oder Sperre mit unverändertem Zustand als Zeile (Exit, Code und Zustand geprüft, sonst fehler).
+ *
+ * @param list<string>|null $codes erlaubte Codes
+ */
+function l1bRefusal(string $table, string $type, string $operation, string $role, int $exit, array $json, int $want, array $codes, bool $same, string $note, string $status, bool $proven = false): void
+{
+    $ok = $exit === $want && in_array($json['code'] ?? null, $codes, true) && $same;
+    row($table, $type, $operation, $role, $ok ? $status : 'fehler', $ok
+        ? "Exit $want ".($json['code'] ?? '').': '.mb_substr((string) ($json['error'] ?? ''), 0, 120)." | $note; Zustand unverändert"
+        : "erwartet Exit $want ".implode('/', $codes).($same ? '' : ', Zustand verändert').", erhalten Exit $exit ".($json['code'] ?? '?').': '.mb_substr((string) ($json['error'] ?? ''), 0, 120), $ok && $proven);
+}
+
+/**
+ * Ganze Zeilen (alle Spalten) als Text, für den Vergleich vor und nach Löschen und Undo.
+ *
+ * @param list<array{string, int}> $rows
+ *
+ * @return array<string, array<string, string>>
+ */
+function l1bSnapshot(array $rows): array
+{
+    $snapshot = [];
+
+    foreach ($rows as [$table, $id]) {
+        $snapshot["$table#$id"] = fullRow($table, $id, array_column(sql("SHOW COLUMNS FROM $table"), 0));
+    }
+
+    return $snapshot;
+}
+
+/**
+ * Kaskade: Eltern mit Kindern löschen (Probelauf, echtes Löschen, Zahlen der Kaskade gegen SQL), Undo stellt alle Zeilen
+ * mit denselben IDs und Spaltenwerten wieder her.
+ *
+ * @param list<array{string, int}> $rows       Elternzeile zuerst, alle Kindzeilen danach
+ * @param array<string, int>       $expected   erwartete Kaskade (Tabelle → Anzahl der Kinder)
+ */
+function l1bCascade(string $table, string $type, array $rows, array $expected): void
+{
+    [$parentTable, $parentId] = $rows[0];
+    $before = l1bSnapshot($rows);
+    $scope = scope();
+    [$exit, $json] = console(['agent:record:delete', $parentTable, (string) $parentId, '--dry-run', '--operator=it-admin']);
+    $ok = 0 === $exit && $expected == ($json['cascade'] ?? null) && scope() === $scope && [] === array_diff(array_map('serialize', $rows), array_map('serialize', present($rows)));
+    row($table, $type, 'kaskade-probelauf', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Kaskade '.json_encode($expected).' wie in SQL gezählt, nichts gelöscht, CHECKSUM der Matrix-Tabellen gleich' : "Exit $exit, Kaskade ".json_encode($json['cascade'] ?? null).' erwartet '.json_encode($expected));
+
+    [$exit, $json] = console(['agent:record:delete', $parentTable, (string) $parentId, '--operator=it-admin']);
+    $gone = [] === present($rows);
+    $ok = 0 === $exit && $gone && $expected == ($json['cascade'] ?? null);
+    row($table, $type, 'kaskade-loeschen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Eltern und '.array_sum($expected).' Kindzeilen weg (SQL), Kaskade '.json_encode($expected) : "Exit $exit, Zeilen weg: ".($gone ? 'ja' : 'nein').', Kaskade '.json_encode($json['cascade'] ?? null));
+
+    if (0 !== $exit || !isset($json['undo_id'])) {
+        return;
+    }
+
+    [$exit, $undo] = console(['agent:undo', (string) $json['undo_id'], '--operator=it-admin']);
+    $after = [] === present($rows) ? [] : l1bSnapshot($rows);
+    $differs = array_keys(array_filter($before, static fn (array $row, string $key): bool => ($after[$key] ?? null) !== $row, ARRAY_FILTER_USE_BOTH));
+    $ok = 0 === $exit && [] === $differs && count($after) === count($before);
+    row($table, $type, 'kaskade-undo', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? count($before).' Zeilen mit denselben IDs, alle Spalten byte-gleich wie vor dem Löschen' : "Exit $exit, abweichend oder fehlend: ".implode(', ', $differs ?: array_diff(array_keys($before), array_keys($after))));
+}
+
+function l1bMatrix(): void
+{
+    global $marker, $samples;
+
+    $article = (int) l1bBase('article');
+    $root = (int) l1bBase('root');
+    $sample = static fn (string $table, string $type): int => (int) (array_values(array_filter($samples, static fn (array $s): bool => $s[0] === $table && $s[1] === $type))[0][2] ?? 0);
+
+    // Zweite Fehlerseite desselben Typs in einer Wurzel: Contao verweigert (PageTypeAccessVoter), auch dem Administrator.
+    if (wantedMatrix('tl_page-fehlerseite') && ($error = $sample('tl_page', 'error_404')) > 0) {
+        $before = scope();
+        $max = sql('SELECT MAX(id) FROM tl_page')[0][0];
+        [$exit, $json] = console(['agent:record:create', 'tl_page', '--after='.$error, '--operator=it-admin'], ['title' => "$marker-zweite-404", 'type' => 'error_404']);
+        $parent = (int) sql("SELECT pid FROM tl_page WHERE id = $error")[0][0];
+        $count = (int) sql("SELECT COUNT(*) FROM tl_page WHERE pid = $parent AND type = 'error_404'")[0][0];
+        l1bRefusal('tl_page', 'error_404', 'zweite-pro-wurzel', 'it-admin', $exit, $json, 3, ['denied'], scope() === $before && sql('SELECT MAX(id) FROM tl_page')[0][0] === $max && 1 === $count,
+            "Wurzel $parent hat schon eine Seite error_404 (SQL), PageTypeAccessVoter erlaubt nur eine je Wurzel; das Backend bietet das Anlegen ebenfalls nicht", 'grenze');
+    }
+
+    // Zweiter Fallback derselben Domain: Konflikt (tl_page::checkFallback), nichts angelegt.
+    if (wantedMatrix('tl_page-rootkonflikt') && ($fallback = $sample('tl_page', 'rootfallback')) > 0) {
+        $before = scope();
+        $max = sql('SELECT MAX(id) FROM tl_page')[0][0];
+        [$exit, $json] = console(['agent:record:create', 'tl_page', '--operator=it-admin'], ['title' => "$marker-zweiter-fallback", 'type' => 'root', 'language' => 'fr', 'dns' => 'acli-fb.invalid', 'fallback' => true]);
+        $other = (int) sql("SELECT COUNT(*) FROM tl_page WHERE type = 'root' AND fallback = 1 AND dns = 'acli-fb.invalid'")[0][0];
+        l1bRefusal('tl_page', 'rootfallback', 'fallback-konflikt', 'it-admin', $exit, $json, 2, ['validation'], scope() === $before && sql('SELECT MAX(id) FROM tl_page')[0][0] === $max && 1 === $other && array_key_exists('fallback', (array) ($json['fields'] ?? [])),
+            'erwarteter Konflikt: acli-fb.invalid hat schon einen Fallback (SQL), Feld fallback beanstandet', 'ok');
+        frontRow('rootfallback', 'frontend-nach-konflikt', 'nach dem Konflikt');
+    }
+
+    // Seite → Artikel → Inhalt.
+    if (wantedMatrix('tl_page-kaskade') && $root > 0) {
+        $page = l1bFixture('tl_page', 'regular (Kaskade)', ['--into='.$root], ['title' => "$marker-kaskade", 'alias' => "$marker-kaskade", 'type' => 'regular'], true, false);
+        $first = (int) (sql("SELECT id FROM tl_article WHERE pid = $page ORDER BY id LIMIT 1")[0][0] ?? 0);
+
+        if ($page > 0 && 0 === $first) {
+            [, $created] = console(['agent:record:create', 'tl_article', '--into='.$page, '--operator=it-admin'], ['title' => "$marker-artikel-1"]);
+            $first = (int) ($created['id'] ?? 0);
+        }
+
+        [, $second] = console(['agent:record:create', 'tl_article', '--into='.$page, '--operator=it-admin'], ['title' => "$marker-artikel-2"]);
+        $rows = [['tl_page', $page], ['tl_article', $first], ['tl_article', (int) ($second['id'] ?? 0)]];
+
+        foreach ([$first, (int) ($second['id'] ?? 0)] as $articleId) {
+            [, $content] = console(['agent:record:create', 'tl_content', '--into='.$articleId, '--operator=it-admin'], ['type' => 'text', 'text' => '<p>acli kaskade</p>']);
+            $rows[] = ['tl_content', (int) ($content['id'] ?? 0)];
+        }
+
+        in_array(0, array_column($rows, 1), true)
+            ? row('tl_page', 'seite→artikel→inhalt', 'kaskade-loeschen', 'it-admin', 'fehler', 'Vorbereitung: Seite, Artikel oder Inhalt nicht angelegt')
+            : l1bCascade('tl_page', 'seite→artikel→inhalt', $rows, ['tl_article' => 2, 'tl_content' => 2]);
+    }
+
+    // Formular → Felder.
+    if (wantedMatrix('tl_form-kaskade')) {
+        $form = l1bFixture('tl_form', 'acli (Kaskade)', [], ['title' => "$marker-kaskade-formular"], true, false);
+        $rows = [['tl_form', $form]];
+
+        foreach ([['type' => 'text', 'name' => 'feld_a'], ['type' => 'hidden', 'name' => 'feld_b', 'value' => 'x']] as $values) {
+            [, $field] = console(['agent:record:create', 'tl_form_field', '--into='.$form, '--operator=it-admin'], $values);
+            $rows[] = ['tl_form_field', (int) ($field['id'] ?? 0)];
+        }
+
+        $form > 0 && !in_array(0, array_column($rows, 1), true)
+            ? l1bCascade('tl_form', 'formular→felder', $rows, ['tl_form_field' => 2])
+            : row('tl_form', 'formular→felder', 'kaskade-loeschen', 'it-admin', 'fehler', 'Vorbereitung: Formular oder Felder nicht angelegt');
+    }
+
+    // Elternwechsel eines Inhalts: in einen anderen Artikel (erlaubt), in einen fehlenden (gesperrt), als Redakteur in eine Seite
+    // außerhalb seiner Seitenmounts (verweigert).
+    if (wantedMatrix('tl_content-elternwechsel') && $root > 0) {
+        $page = (int) l1bBase('page');
+        $target = (int) (sql("SELECT id FROM tl_article WHERE pid = $page ORDER BY id LIMIT 1")[0][0] ?? 0);
+
+        if ($page > 0 && 0 === $target) {
+            [, $created] = console(['agent:record:create', 'tl_article', '--into='.$page, '--operator=it-admin'], ['title' => "$marker-ziel"]);
+            $target = (int) ($created['id'] ?? 0);
+        }
+
+        [, $content] = console(['agent:record:create', 'tl_content', '--into='.$article, '--operator=it-admin'], ['type' => 'text', 'text' => '<p>acli elternwechsel</p>']);
+        $id = (int) ($content['id'] ?? 0);
+
+        if ($id > 0 && $target > 0) {
+            $columns = array_column(sql('SHOW COLUMNS FROM tl_content'), 0);
+            $row0 = fullRow('tl_content', $id, $columns);
+            $scope = scope();
+
+            [$exit, $json] = console(['agent:record:move', 'tl_content', (string) $id, '--into=999999', '--operator=it-admin']);
+            l1bRefusal('tl_content', 'text', 'elternwechsel-fehlender-artikel', 'it-admin', $exit, $json, 3, ['denied'], scope() === $scope && fullRow('tl_content', $id, $columns) === $row0 && '0' === sql('SELECT COUNT(*) FROM tl_article WHERE id = 999999')[0][0], 'Zielartikel 999999 gibt es nicht (SQL); ArticleContentVoter::hasAccessToRecord verneint ein fehlendes Elternteil, auch für den Administrator', 'grenze');
+
+            [$exit, $json] = console(['agent:record:move', 'tl_content', (string) $id, '--into='.$target, '--operator=it-editor']);
+            $outside = !inPageMounts('h.lewis', (int) sql("SELECT pid FROM tl_article WHERE id = $target")[0][0]);
+            l1bRefusal('tl_content', 'text', 'elternwechsel', 'it-editor', $exit, $json, 3, ['denied'], scope() === $scope && fullRow('tl_content', $id, $columns) === $row0 && $outside,
+                "Zielartikel $target liegt auf Seite ".sql("SELECT pid FROM tl_article WHERE id = $target")[0][0].' außerhalb der Seitenmounts von h.lewis (SQL, Seitenbaum)', 'verweigert', true);
+
+            [$exit, $json] = console(['agent:record:move', 'tl_content', (string) $id, '--into='.$target, '--operator=it-admin']);
+            $row1 = fullRow('tl_content', $id, $columns);
+            $changed = array_keys(array_filter($row1, static fn (string $value, string $column): bool => $value !== $row0[$column], ARRAY_FILTER_USE_BOTH));
+            $ok = 0 === $exit && (string) $target === $row1['pid'] && 'tl_article' === $row1['ptable'] && [] === array_diff($changed, ['pid', 'sorting', 'tstamp']);
+            row('tl_content', 'text', 'elternwechsel', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "pid $article → $target (SQL), nur ".implode(', ', $changed).' geändert' : "Exit $exit, geändert: ".implode(', ', $changed).' '.($json['error'] ?? ''));
+        } else {
+            row('tl_content', 'text', 'elternwechsel', 'it-admin', 'fehler', 'Vorbereitung: Inhalt oder Zielartikel nicht angelegt');
+        }
+    }
+
+    wantedMatrix('tl_node-nodepicker') && l1bNodePicker();
+    wantedMatrix('tl_module-verweise') && l1bReferences();
+    wantedMatrix('tl_form_field-upload') && l1bUpload();
+}
+
+/**
+ * nodePicker (terminal42/contao-node): die ID eines echten Nodes landet in tl_content.nodes bzw. tl_module.nodes und kommt über
+ * record:get unverändert zurück; eine nicht vorhandene ID wird geprüft (Zustand unverändert oder als Grenze belegt).
+ */
+function l1bNodePicker(): void
+{
+    global $marker;
+
+    $node = (int) l1bBase('node');
+    $theme = (int) l1bBase('theme');
+    $article = (int) l1bBase('article');
+
+    if ($node <= 0) {
+        row('tl_node', 'content', 'nodepicker', 'it-admin', 'fehler', 'Vorbereitung: Node nicht angelegt');
+
+        return;
+    }
+
+    foreach ([
+        ['tl_content', ['--into='.$article], ['type' => 'nodes']],
+        ['tl_module', ['--into='.$theme], ['name' => "$marker-nodepicker", 'type' => 'nodes']],
+    ] as [$table, $position, $values]) {
+        $columns = array_column(sql("SHOW COLUMNS FROM $table"), 0);
+        [$exit, $json] = console(['agent:record:create', $table, ...$position, '--operator=it-admin'], [...$values, 'nodes' => [$node]]);
+        $id = (int) ($json['id'] ?? 0);
+
+        if (0 !== $exit || $id <= 0) {
+            row($table, 'nodes', 'nodepicker', 'it-admin', ...status($exit, $json));
+
+            continue;
+        }
+
+        $stored = (array) @unserialize((string) sql("SELECT nodes FROM $table WHERE id = $id")[0][0], ['allowed_classes' => false]);
+        [, $get] = console(['agent:record:get', $table, (string) $id, '--palette', '--operator=it-admin']);
+        $ok = [$node] === array_map('intval', $stored) && [$node] === array_map('intval', (array) ($get['record']['nodes'] ?? []));
+        row($table, 'nodes', 'nodepicker', 'it-admin', $ok ? 'ok' : 'fehler', "Node-ID $node → gespeichert ".json_encode($stored).' (SQL), record:get liefert '.json_encode($get['record']['nodes'] ?? null));
+
+        $row0 = fullRow($table, $id, $columns);
+        $scope = scope();
+        [$exit, $json] = console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], ['nodes' => [999999]]);
+        $same = scope() === $scope && fullRow($table, $id, $columns) === $row0;
+
+        if (0 === $exit) {
+            $raw = sql("SELECT nodes FROM $table WHERE id = $id")[0][0];
+            console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], ['nodes' => [$node]]);
+            row($table, 'nodes', 'nodepicker-ungueltig', 'it-admin', 'grenze', "Exit 0: die ID 999999 (kein Node, SQL: ".sql('SELECT COUNT(*) FROM tl_node WHERE id = 999999')[0][0]." Zeilen) wird gespeichert ($raw); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf $node zurückgesetzt");
+        } else {
+            l1bRefusal($table, 'nodes', 'nodepicker-ungueltig', 'it-admin', $exit, $json, 2, ['validation', 'invalid_input'], $same, 'nicht vorhandene Node-ID 999999 abgelehnt', 'gesperrt');
+        }
+    }
+}
+
+/**
+ * Verweise der Registrierungs-, Konto- und Mitgliederverzeichnis-Module: gültige Ziele (eigene Gruppen, Seiten,
+ * Benachrichtigungen) werden gespeichert, nicht vorhandene (999999) abgelehnt oder als Grenze belegt; Mitglieder-, Mail- und
+ * Dateibestand bleiben bei allem unverändert.
+ */
+function l1bReferences(): void
+{
+    global $samples;
+
+    $fields = [
+        'registration' => ['reg_groups' => 'list', 'jumpTo' => 'page', 'reg_jumpTo' => 'page'],
+        'closeAccount' => ['jumpTo' => 'page'],
+        'registrationNotificationCenter' => ['nc_notification' => 'scalar', 'reg_groups' => 'list', 'jumpTo' => 'page', 'reg_jumpTo' => 'page'],
+        'lostPasswordNotificationCenter' => ['nc_notification' => 'scalar', 'nc_lost_password_jumpTo' => 'page', 'jumpTo' => 'page'],
+        'member_directory_access' => ['dirGroups' => 'list', 'dirRegisterPage' => 'page', 'jumpTo' => 'page'],
+        'member_directory_apply' => ['dirGroups' => 'list', 'dirPrivacyPage' => 'page'],
+    ];
+    $table = 'tl_module';
+    $columns = array_column(sql("SHOW COLUMNS FROM $table"), 0);
+    $side = static fn (): array => [(int) sql('SELECT COUNT(*) FROM tl_member')[0][0], mails(), md5(serialize(sql('CHECKSUM TABLE tl_files'))), (int) sql('SELECT COUNT(*) FROM tl_member_group')[0][0], (int) sql('SELECT COUNT(*) FROM tl_message_queue')[0][0]];
+
+    foreach ($fields as $type => $refs) {
+        $id = (int) (array_values(array_filter($samples, static fn (array $s): bool => 'tl_module' === $s[0] && $s[1] === $type))[0][2] ?? 0);
+
+        if ($id <= 0 || !wantedMatrix('tl_module-verweise')) {
+            continue;
+        }
+
+        $sideBefore = $side();
+        [, $get] = console(['agent:record:get', $table, (string) $id, '--palette', '--operator=it-admin']);
+        $record = $get['record'] ?? [];
+        $notes = [];
+        $accepted = [];
+        $bad = [];
+
+        foreach ($refs as $field => $kind) {
+            $valid = $record[$field] ?? null;
+
+            // Gültiger Verweis: die Fixture trägt ihn (Rundlauf in lifecycle()); hier ein zweites gültiges Ziel und zurück.
+            $other = match ($kind) {
+                'list' => [1],
+                'page' => 2,
+                default => null,
+            };
+            $row0 = fullRow($table, $id, $columns);
+
+            if (null !== $other && null !== $valid) {
+                [$exit, $json] = console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], [$field => $other]);
+                [, $now] = console(['agent:record:get', $table, (string) $id, '--palette', '--operator=it-admin']);
+                0 === $exit && canon($now['record'][$field] ?? null) === canon($other) ? $notes[] = "$field gültig" : $bad[] = "$field gültig: Exit $exit ".($json['code'] ?? '');
+                console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], [$field => $valid]);
+            }
+
+            $row0 = fullRow($table, $id, $columns);
+            $scope = scope();
+            [$exit, $json] = console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], [$field => 'list' === $kind ? [999999] : 999999]);
+
+            if (0 === $exit) {
+                $accepted[] = $field;
+                console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], [$field => $valid]);
+            } elseif (2 === $exit && scope() === $scope && fullRow($table, $id, $columns) === $row0) {
+                $notes[] = "$field ungültig abgelehnt ({$json['code']})";
+            } else {
+                $bad[] = "$field ungültig: Exit $exit ".($json['code'] ?? '?').(scope() === $scope ? '' : ', Zustand verändert');
+            }
+        }
+
+        $same = $side() === $sideBefore;
+        $evidence = implode('; ', $notes).([] === $accepted ? '' : '; Contao speichert nicht vorhandene Seiten-ID ohne Prüfung (PageTree::validator prüft ohne rootNodes nur Format und Pflicht, das Backend-Formular speichert sie genauso): '.implode(', ', $accepted).' (danach zurückgesetzt)').([] === $bad ? '' : '; FEHLER: '.implode(', ', $bad)).'; Mitglieder, Gruppen, Mailpit, Warteschlange und tl_files vorher/nachher gleich'.($same ? '' : ' NICHT');
+        row($table, $type, 'verweise', 'it-admin', [] !== $bad || !$same ? 'fehler' : ([] === $accepted ? 'ok' : 'grenze'), $evidence);
+    }
+}
+
+/**
+ * Upload-Feld mit Schaltern: Änderungen an Endungen und storeFile, ungültiger Uploadordner und leere Pflichtendung werden abgelehnt;
+ * dabei entstehen weder Dateien noch Zeilen in tl_files.
+ */
+function l1bUpload(): void
+{
+    global $samples;
+
+    $id = (int) (array_values(array_filter($samples, static fn (array $s): bool => 'tl_form_field' === $s[0] && 'upload (storeFile)' === $s[1]))[0][2] ?? 0);
+
+    if ($id <= 0) {
+        return;
+    }
+
+    $table = 'tl_form_field';
+    $columns = array_column(sql("SHOW COLUMNS FROM $table"), 0);
+    $listing = static fn (): string => disk('find files/acli-test -mindepth 1 | sort').'|'.sql('SELECT COUNT(*) FROM tl_files')[0][0].'|'.md5(serialize(sql('CHECKSUM TABLE tl_files')));
+    $before = $listing();
+    $notes = [];
+    $bad = [];
+
+    foreach ([['extensions', 'png'], ['doNotOverwrite', false], ['storeFile', false], ['storeFile', true], ['useHomeDir', false]] as [$field, $value]) {
+        [$exit, $json] = console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], [$field => $value]);
+        [, $get] = console(['agent:record:get', $table, (string) $id, '--palette', '--operator=it-admin']);
+        0 === $exit && canon($get['record'][$field] ?? null) === canon($value) ? $notes[] = "$field=".json_encode($value) : $bad[] = "$field: Exit $exit ".($json['code'] ?? '?').' '.json_encode($get['record'][$field] ?? null);
+    }
+
+    $row0 = fullRow($table, $id, $columns);
+    $scope = scope();
+
+    foreach ([['uploadFolder', '00000000-0000-4000-8000-000000000000', 'toter Uploadordner'], ['extensions', '', 'Pflichtendung leer']] as [$field, $value, $label]) {
+        [$exit, $json] = console(['agent:record:update', $table, (string) $id, '--operator=it-admin'], [$field => $value]);
+        2 === $exit && scope() === $scope && fullRow($table, $id, $columns) === $row0 ? $notes[] = "$label abgelehnt ({$json['code']})" : $bad[] = "$label: Exit $exit ".($json['code'] ?? '?');
+    }
+
+    $same = $listing() === $before;
+    row($table, 'upload (storeFile)', 'schalter', 'it-admin', [] === $bad && $same ? 'ok' : 'fehler', implode('; ', $notes).([] === $bad ? '' : '; FEHLER: '.implode(', ', $bad)).'; Dateien unter files/acli-test, Zeilen in tl_files und Prüfsumme vorher/nachher '.($same ? 'gleich' : 'VERÄNDERT'));
+}
+
 $timezone = new DateTimeZone(trim(run(['ddev', 'exec', 'php', '-r', 'echo date_default_timezone_get();'])[1]));
 $adminCreate = [];
 $samples = [];
+$frontBase = null;
+$denyContext = null;
 
 // Abbruchsicher: Reste früherer Läufe weg, am Ende (auch nach Ausnahme, exit, SIGINT/SIGTERM) räumt cleanup() alles Angelegte ab.
 sweep();
@@ -1590,7 +2359,11 @@ try {
         $samples[] = [$table, $type, (int) $json['id']];
     }
 
-    foreach ($samples as [$table, $type, $id]) {
+    l1bFixtures();
+
+    foreach ($samples as $sample) {
+        [$table, $type, $id] = $sample;
+
         if (!wanted($table.':'.$type)) {
             continue;
         }
@@ -1601,10 +2374,10 @@ try {
             'tl_calendar' === $table => $id,
             default => (int) sql("SELECT pid FROM tl_calendar_events WHERE id = $id")[0][0],
         };
-        lifecycle($table, $type, $id, 'it-admin');
+        lifecycle($table, $type, $id, 'it-admin', $sample[3] ?? []);
 
         // Redakteur: Inhalte und News sind sein Arbeitsbereich; Booking-Beispiele liegen in einem Kalender ohne seine Rechte.
-        if (in_array($table, ['tl_content', 'tl_news', 'tl_calendar_events', 'tl_faq', 'tl_event_registration'], true) || str_starts_with($type, 'reg_')) {
+        if (([] === ($sample[3] ?? []) && in_array($table, ['tl_content', 'tl_news', 'tl_calendar_events', 'tl_faq', 'tl_event_registration', 'tl_article', 'tl_module', 'tl_form', 'tl_form_field'], true)) || str_starts_with($type, 'reg_') || ('tl_page' === $table && '-' === $type)) {
             lifecycle($table, $type, $id, 'it-editor');
         }
     }
@@ -1612,10 +2385,15 @@ try {
     if (wantedMatrix('version')) {
         versionMatrix();
     }
+
+    l1bMatrix();
 } finally {
     // Fixtures und alle Kopien weg (auch nach Abbruch): Löschergebnis, Kinderreste und der Zustand der Tabellen werden geprüft.
     $cleaned = cleanup();
     row('-', $segmentLabel, 'aufraeumen', 'it-admin', $cleaned['status'], $cleaned['evidence']);
+    if (null !== $frontBase && wanted('tl_page:root') && 0 === (int) sql("SELECT COUNT(*) FROM tl_page WHERE dns IN ('acli-root.invalid', 'acli-fb.invalid')")[0][0]) {
+        frontRow('root', 'frontend-nach-aufraeumen', 'nach dem Aufräumen');
+    }
     $partsEnd = scopeParts(false);
     $differs = array_keys(array_filter($partsEnd, static fn (string $sum, string $table): bool => ($scopeStart[$table] ?? null) !== $sum, ARRAY_FILTER_USE_BOTH));
     row('-', $segmentLabel, 'zustand', 'it-admin', [] === $differs ? 'ok' : 'fehler', [] === $differs ? 'CHECKSUM TABLE der '.count($partsEnd).' Matrix-Tabellen (ohne tl_version, tl_undo) wie vor den Fixtures' : 'nach dem Aufräumen anders als vor den Fixtures: '.implode(', ', $differs));
