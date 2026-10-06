@@ -701,7 +701,7 @@ class RecordWriter
             throw new AgentException('not_found', \sprintf('Version %d of %s.id=%d does not exist.', $version, $table, $id));
         }
 
-        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $version, $operator, $before, $publish, $dryRun, $force): array {
+        return $this->inBackend($operator, $table, $before['ptable'] ?? null, (int) ($before['pid'] ?? 0), ['act' => 'edit', 'id' => $id], function (Request $request) use ($table, $id, $version, $operator, $publish, $dryRun, $force): array {
             // Unter Sperre: reset_fields vergleicht mit dem aktuellen Stand.
             $before = $this->fetchRow($table, $id, true);
             $this->members->assertVersion($table, $before, $version, $publish);
