@@ -8,7 +8,19 @@ declare(strict_types=1);
  * Die Kopie wird am Ende wieder gelöscht. Nur gegen DDEV-Testinstanzen, seriell (gleichzeitige Schreibvorgänge deadlocken).
  *
  * Aufruf: php tests/live/coverage.php <DDEV-Verzeichnis> <5.3|5.7> > zeilen.tsv
- * Spalten: Tabelle, Typ, Operation, Version, Rolle, Status (ok|grenze|verweigert|gesperrt|-|fehler), Nachweis
+ * Spalten: Tabelle, Typ, Operation, Version, Rolle, Status (ok|grenze|verweigert|gesperrt|-|fehler|fehlt), Nachweis
+ * Status fehlt: Typ ist in der Instanz registriert, aber nicht gemessen (kein Beispiel). grenze: gemessen, scheitert an
+ * Contao/Bundle. gesperrt: die Bridge sperrt.
+ *
+ * ACLI_ONLY: Liste disjunkter Segmente (Kommas, keines ein Präfix eines anderen), z. B. "tl_content,tl_files"; Beispiel-
+ * Schlüssel "tabelle:typ" und Matrixnamen (tl_files, tl_nc_gateway, tl_nc_notification, tl_event_registration, rsce,
+ * eigene, member-directory, templates, prod, gesperrt, version, fehlt) beginnen mit einem Segment. Ohne Angabe läuft alles.
+ * tests/live/run.sh führt Segmente einzeln aus und fügt sie über tests/live/merge.php zusammen.
+ * ACLI_ABORT_AFTER_CREATES=<n>: Gegenprobe, wirft nach dem n-ten Anlegen; die Registry muss alles wieder abräumen.
+ *
+ * Aufräumen: jede über agent:record:create angelegte Zeile (Fixtures und jede Kopie) steht sofort in der Registry; cleanup()
+ * löscht Reste idempotent (nach dem Beispielteil per finally, am Ende per register_shutdown_function, auch bei Ausnahme oder
+ * exit) und prüft Löschergebnis, Kinderreste und Dateireste. Nicht abgedeckt: SIGKILL; Rückweg siehe tests/live/run.sh.
  */
 
 require __DIR__.'/../../vendor/autoload.php';
@@ -23,6 +35,42 @@ if (!is_dir($dir.'/.ddev') || !in_array($version, ['5.3', '5.7'], true)) {
 }
 
 $marker = 'acli-'.bin2hex(random_bytes(3));
+$start = microtime(true);
+
+// Segmente aus ACLI_ONLY: Liste, keines ein Präfix eines anderen (sonst liefen Zeilen doppelt).
+$only = array_values(array_filter(array_map('trim', explode(',', getenv('ACLI_ONLY') ?: ''))));
+
+foreach ($only as $a) {
+    foreach ($only as $b) {
+        if ($a !== $b && str_starts_with($a, $b)) {
+            fwrite(STDERR, "ACLI_ONLY: Segment \"$a\" liegt in \"$b\"; Segmente müssen disjunkt sein.\n");
+            exit(2);
+        }
+    }
+}
+
+$only = [] === $only ? null : array_values(array_unique($only));
+$segmentLabel = null === $only ? 'alle' : implode('+', $only);
+
+/**
+ * Läuft das Beispiel mit diesem Schlüssel („tabelle:typ“) in diesem Lauf?
+ */
+function wanted(string $key): bool
+{
+    global $only;
+
+    return null === $only || [] !== array_filter($only, static fn (string $segment): bool => str_starts_with($key, $segment));
+}
+
+/**
+ * Läuft diese Matrix (Name) in diesem Lauf? Der Name beginnt mit einem Segment.
+ */
+function wantedMatrix(string $name): bool
+{
+    global $only;
+
+    return null === $only || [] !== array_filter($only, static fn (string $segment): bool => str_starts_with($name, $segment));
+}
 
 require_once __DIR__.'/ddev-name.php';
 
@@ -48,8 +96,45 @@ function run(array $command, string|null $input = null): array
 function console(array $args, array|string|null $stdin = null): array
 {
     [$exit, $out] = run(['ddev', 'exec', 'contao-console', ...$args], null === $stdin || is_string($stdin) ? $stdin : json_encode($stdin, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $json = json_decode($out, true) ?? ['status' => 'error', 'code' => 'no_json', 'error' => trim(substr($out, 0, 200))];
 
-    return [$exit, json_decode($out, true) ?? ['status' => 'error', 'code' => 'no_json', 'error' => trim(substr($out, 0, 200))]];
+    // Jede angelegte Zeile sofort in die Registry (niedrigster gemeinsamer Punkt: Fixtures, Kopien, Matrizen).
+    if ('agent:record:create' === $args[0] && 0 === $exit && !in_array('--dry-run', $args, true) && isset($json['id'])) {
+        register((string) $args[1], (int) $json['id']);
+    }
+
+    return [$exit, $json];
+}
+
+/**
+ * Registry der Zeilen, die dieser Lauf angelegt hat. $registry: noch nicht bestätigt gelöscht; $history: seit dem letzten
+ * cleanup() angelegt (Kinderreste-Prüfung); $paths: Arbeitsordner auf der Platte.
+ */
+$emitted = [];
+$registry = [];
+$history = [];
+$paths = [];
+$created = 0;
+
+function register(string $table, int $id): void
+{
+    global $registry, $history, $created;
+
+    $registry[] = [$table, $id];
+    $history[] = [$table, $id];
+    ++$created;
+
+    // Gegenprobe: absichtlicher Abbruch mitten im Lauf; cleanup() muss alles abräumen.
+    if (($limit = (int) (getenv('ACLI_ABORT_AFTER_CREATES') ?: 0)) > 0 && $created === $limit) {
+        throw new RuntimeException("Absichtlicher Abbruch nach $created Anlegevorgängen (ACLI_ABORT_AFTER_CREATES), zuletzt $table#$id");
+    }
+}
+
+function registerPath(string $path): void
+{
+    global $paths;
+
+    $paths[$path] = true;
 }
 
 function sql(string $query): array
@@ -95,12 +180,17 @@ function mails(): int
 
 function row(string $table, string $type, string $operation, string $role, string $status, string $evidence = '', bool $proven = false): void
 {
-    global $version;
+    global $version, $emitted;
 
     // Jede Verweigerung braucht einen Rechtebeleg (beim Anlegen schon in lifecycle() geprüft); der Admin darf alles.
     // $proven: der Aufrufer hat den Beleg aus der Datenbank selbst geführt (Dateien, siehe fileRefused()).
     if ('verweigert' === $status && !$proven && !str_starts_with($evidence, 'Admin speichert') && ('it-editor' !== $role || !deniedProven($table, $evidence))) {
         [$status, $evidence] = ['fehler', 'Verweigerung ohne Rechtebeleg: '.$evidence];
+    }
+
+    // Typen mit Beispiel für die fehlt-Zeilen: nur echte Messzeilen, nicht die des Gerüsts.
+    if ('-' !== $table && !in_array($operation, ['-', 'version-restore', 'aufraeumen', 'aufraeumen-ende', 'zustand', 'vorlauf-sweep'], true)) {
+        $emitted[$table][baseType($table, $type)] = true;
     }
 
     echo implode("\t", [$table, $type, $operation, $version, $role, $status, str_replace(["\t", "\n"], ' ', mb_substr($evidence, 0, 300))]), "\n";
@@ -134,14 +224,29 @@ function status(int $exit, array $json): array
 
 // Tabellen, die ein fehlgeschlagener Schritt nicht ändern darf: alle Tabellen der Matrix, Artikel und Inhalte (auch als
 // Nebenwirkung, z. B. Auto-Artikel einer Seite), Versionen und Undo-Daten.
-const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_event_registration', 'tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language', 'tl_event_tags', 'tl_autolink', 'tl_maplibre_location', 'tl_version', 'tl_undo'];
+const WATCHED = ['tl_article', 'tl_content', 'tl_page', 'tl_news', 'tl_news_archive', 'tl_calendar', 'tl_calendar_events', 'tl_faq', 'tl_faq_category', 'tl_form', 'tl_form_field', 'tl_module', 'tl_layout', 'tl_theme', 'tl_member', 'tl_member_group', 'tl_newsletter_recipients', 'tl_event_registration', 'tl_nc_gateway', 'tl_nc_notification', 'tl_nc_message', 'tl_nc_language', 'tl_event_tags', 'tl_autolink', 'tl_maplibre_location', 'tl_node', 'tl_cfg_tag', 'tl_cfg_tag_node', 'tl_version', 'tl_undo'];
 
 /**
  * Prüfsumme über den ganzen Inhalt dieser Tabellen (CHECKSUM TABLE liest jede Zeile).
  */
-function scope(): string
+function scope(bool $history = true): string
 {
-    return md5(serialize(sql('CHECKSUM TABLE '.implode(', ', WATCHED))));
+    return md5(serialize(scopeParts($history)));
+}
+
+/**
+ * Prüfsumme je Tabelle. Nur vorhandene Tabellen (tl_node, tl_cfg_tag, Tag-Relation: je nach Instanz); $history false: ohne
+ * tl_version/tl_undo, die jedes Löschen und Speichern vermehrt (Vergleich vor/nach dem Aufräumen).
+ *
+ * @return array<string, string>
+ */
+function scopeParts(bool $history = true): array
+{
+    static $existing = null;
+    $existing ??= array_column(sql('SHOW TABLES'), 0);
+    $tables = array_filter(WATCHED, static fn (string $table): bool => in_array($table, $existing, true) && ($history || !in_array($table, ['tl_version', 'tl_undo'], true)));
+
+    return array_column(sql('CHECKSUM TABLE '.implode(', ', $tables)), 1, 0);
 }
 
 // SQL-NULL in fullRow(): mysql -B gibt NULL und den Text „NULL“ gleich aus (5.7: tl_content.title enthält „NULL“).
@@ -627,16 +732,7 @@ function lifecycle(string $table, string $type, int $id, string $role): void
     if ('tl_member' === $table && array_key_exists('dirAlias', $payload)) {
         $regenerated[] = 'dirAlias';
     }
-    $position = match (true) {
-        !in_array('pid', $columns, true) => [],
-        in_array('sorting', $columns, true) => ['--after='.$id],
-        default => ['--into='.$rawOriginal['pid']],
-    };
-
-    if (in_array('ptable', $columns, true) && [] !== $position && str_starts_with($position[0], '--into')) {
-        $position[] = '--ptable='.$rawOriginal['ptable'];
-    }
-
+    $position = positionOf($columns, $rawOriginal, $id);
     $mailsBefore = 'tl_member' === $table ? mails() : null;
     $maxBefore = sql("SELECT MAX(id) FROM $table")[0][0];
     $scopeBefore = scope();
@@ -879,9 +975,527 @@ function localMidnight(int $timestamp): int
     return (new DateTimeImmutable('@'.$timestamp))->setTimezone($timezone)->setTime(0, 0)->getTimestamp();
 }
 
+/**
+ * SQL, das bei Fehler wirft (sql() gäbe still eine leere Liste zurück: „nichts vorhanden“ wäre ein falscher Befund).
+ *
+ * @return list<list<string>>
+ */
+function sqlStrict(string $query): array
+{
+    [$exit, $out] = run(['ddev', 'mysql', '-N', '-B', '-e', $query]);
+
+    if (0 !== $exit) {
+        throw new RuntimeException('SQL scheitert: '.mb_substr($query, 0, 200));
+    }
+
+    return '' === $out ? [] : array_map(static fn (string $line) => explode("\t", $line), explode("\n", rtrim($out, "\n")));
+}
+
+/**
+ * Zeilen der Liste, die noch in der Datenbank stehen (eine Abfrage).
+ *
+ * @param list<array{string, int}> $rows
+ *
+ * @return list<array{string, int}>
+ */
+function present(array $rows): array
+{
+    $byTable = [];
+
+    foreach ($rows as [$table, $id]) {
+        $byTable[$table][] = $id;
+    }
+
+    $queries = [];
+
+    foreach ($byTable as $table => $ids) {
+        if (!preg_match('/^\w+$/', $table)) {
+            throw new RuntimeException("Tabellenname $table");
+        }
+
+        $queries[] = "SELECT '$table', id FROM `$table` WHERE id IN (".implode(',', array_unique($ids)).')';
+    }
+
+    return [] === $queries ? [] : array_map(static fn (array $r): array => [$r[0], (int) $r[1]], sqlStrict(implode(' UNION ALL ', $queries)));
+}
+
+/**
+ * Elterntabelle und -ID einer Zeile (DCA ptable bzw. Spalte ptable), null ohne Eltern.
+ *
+ * @return array{string, int}|null
+ */
+function parentOf(string $table, int $id): array|null
+{
+    $columns = array_column(sql("SHOW COLUMNS FROM `$table`"), 0);
+
+    if (!in_array('pid', $columns, true)) {
+        return null;
+    }
+
+    $select = in_array('ptable', $columns, true) ? 'pid, ptable' : 'pid';
+    [$pid, $ptable] = (sql("SELECT $select FROM `$table` WHERE id = $id")[0] ?? []) + [null, null];
+    $ptable = is_string($ptable) && '' !== $ptable && 'NULL' !== $ptable ? $ptable : (dcaOf($table)['config']['ptable'] ?? null);
+
+    return is_string($ptable) && (int) $pid > 0 ? [$ptable, (int) $pid] : null;
+}
+
+/**
+ * Löscht Zeilen über die Bridge (zuerst ohne, dann mit --force), jede einzeln bestätigt; Eltern dürfen dabei nicht verschwinden.
+ *
+ * @param list<array{string, int}> $rows in Anlegereihenfolge
+ *
+ * @return array{list<string>, list<string>, list<string>} gelöscht, offen, Elternverluste (tabelle#id)
+ */
+function deleteRows(array $rows): array
+{
+    global $registry;
+
+    $deleted = [];
+    $open = [];
+    $lostParents = [];
+
+    foreach (array_reverse($rows) as [$table, $id]) {
+        // Schon weg (Kaskade eines früher gelöschten Elternteils).
+        if ([] === present([[$table, $id]])) {
+            continue;
+        }
+
+        $parent = parentOf($table, $id);
+
+        foreach ([[], ['--force']] as $force) {
+            console(['agent:record:delete', $table, (string) $id, '--operator=it-admin', ...$force]);
+
+            if ([] === present([[$table, $id]])) {
+                break;
+            }
+        }
+
+        if ([] !== present([[$table, $id]])) {
+            $open[] = "$table#$id";
+        } else {
+            $deleted[] = "$table#$id";
+
+            // Das Löschen einer Kopie darf den Elternteil nicht mitnehmen (außer er ist selbst eine Kopie dieses Laufs).
+            if (null !== $parent && [] === present([$parent]) && !in_array($parent, $registry, true)) {
+                $lostParents[] = $parent[0].'#'.$parent[1];
+            }
+        }
+    }
+
+    return [$deleted, $open, $lostParents];
+}
+
+/**
+ * Kinder, die nach dem Löschen ihrer Eltern stehen geblieben sind (DCA ctable).
+ *
+ * @param list<array{string, int}> $rows
+ *
+ * @return list<string> kindtabelle:anzahl
+ */
+function orphanChildren(array $rows): array
+{
+    $gone = array_map('unserialize', array_diff(array_map('serialize', $rows), array_map('serialize', present($rows))));
+    $byTable = [];
+
+    foreach ($gone as [$table, $id]) {
+        $byTable[$table][] = $id;
+    }
+
+    $queries = [];
+
+    foreach ($byTable as $table => $ids) {
+        foreach (dcaOf($table)['config']['ctable'] ?? [] as $child) {
+            $columns = array_column(sql("SHOW COLUMNS FROM `$child`"), 0);
+
+            if (in_array('pid', $columns, true)) {
+                $queries[] = "SELECT '$child', COUNT(*) FROM `$child` WHERE pid IN (".implode(',', array_unique($ids)).')'.(in_array('ptable', $columns, true) ? " AND ptable = '$table'" : '');
+            }
+        }
+    }
+
+    return array_map(static fn (array $r): string => $r[0].':'.$r[1], array_filter([] === $queries ? [] : sqlStrict(implode(' UNION ALL ', $queries)), static fn (array $r): bool => (int) $r[1] > 0));
+}
+
+/**
+ * Räumt alles ab, was dieser Lauf angelegt hat: Zeilen der Registry (Reste löschen, jedes Ergebnis bestätigt), Kinderreste,
+ * Arbeitsordner auf der Platte. Idempotent: ohne Reste ein Abfragen-Durchlauf ohne Wirkung.
+ *
+ * @return array{status: string, evidence: string}
+ */
+function cleanup(): array
+{
+    global $registry, $history, $paths, $created;
+
+    $problems = [];
+    $notes = [];
+    $open = present($registry);
+
+    if ([] !== $open) {
+        [$deleted, $left, $lost] = deleteRows($open);
+        $registry = array_map(static fn (string $entry): array => [strstr($entry, '#', true), (int) substr(strstr($entry, '#'), 1)], $left);
+        [] === $deleted || $notes[] = count($deleted).' Reste gelöscht ('.implode(', ', array_slice($deleted, 0, 8)).(count($deleted) > 8 ? ', …' : '').')';
+        [] === $left || $problems[] = 'offen: '.implode(', ', $left);
+        [] === $lost || $problems[] = 'Eltern verschwunden: '.implode(', ', $lost);
+    } else {
+        $registry = [];
+    }
+
+    $children = [] === $history ? [] : orphanChildren($history);
+    $history = [];
+    [] === $children || $problems[] = 'Kinderreste: '.implode(', ', $children);
+
+    foreach (array_keys($paths) as $path) {
+        if (onDisk($path) || fileRows($path) > 0) {
+            console(['agent:file:delete', $path, '--recursive', '--force', '--operator=it-admin']);
+            sql("DELETE FROM tl_version WHERE fromTable = 'tl_files' AND pid NOT IN (SELECT id FROM tl_files)");
+            $notes[] = "Ordner $path gelöscht";
+
+            if (onDisk($path) || fileRows($path) > 0) {
+                $problems[] = "Ordner $path bleibt stehen";
+            }
+        }
+    }
+
+    return ['status' => [] === $problems ? 'ok' : 'fehler', 'evidence' => "$created Zeilen registriert; ".([] === [...$notes, ...$problems] ? 'nichts übrig' : implode('; ', [...$notes, ...$problems]))];
+}
+
+/**
+ * Vorlauf: Reste früherer abgebrochener Läufe mit Marker (acli- und sechs Hexzeichen in Titel, Alias, Name, dns …) und die
+ * festen Namen der Fixtures löschen und melden. Zeilen ohne Marker kennt nur die Registry des eigenen Laufs; run.sh setzt
+ * dafür vorher den Snapshot zurück.
+ */
+function sweep(): void
+{
+    global $segmentLabel;
+
+    $fixed = ['tl_layout' => "`name` = 'acli-modern'", 'tl_page' => "`dns` = 'acli-root.invalid'", 'tl_autolink' => "`tag` = 'acli-wurzel'", 'tl_maplibre_location' => "`title` = 'Acli Matrix Geocoding'"];
+    $tables = "'".implode("','", array_diff(WATCHED, ['tl_version', 'tl_undo']))."'";
+    $conditions = [];
+
+    foreach (sql("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE IN ('varchar', 'char') AND TABLE_NAME IN ($tables) AND TABLE_NAME IN (SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'id')") as [$table, $column]) {
+        $conditions[$table][] = "`$column` REGEXP 'acli-[0-9a-f]{6}([-@.]|$)'";
+    }
+
+    $queries = [];
+
+    foreach ($conditions as $table => $columns) {
+        $queries[] = "SELECT '$table', id FROM `$table` WHERE ".implode(' OR ', [...$columns, ...(isset($fixed[$table]) ? [$fixed[$table]] : [])]);
+    }
+
+    $found = array_map(static fn (array $r): array => [$r[0], (int) $r[1]], [] === $queries ? [] : sqlStrict(implode(' UNION ALL ', $queries)));
+
+    if ([] === $found) {
+        return;
+    }
+
+    fwrite(STDERR, 'Vorlauf-Sweep: '.count($found)." Reste mit Marker gefunden, werden gelöscht.\n");
+    [$deleted, $open] = deleteRows($found);
+    row('-', $segmentLabel, 'vorlauf-sweep', 'it-admin', [] === $open ? 'ok' : 'fehler', count($found).' Reste früherer Läufe: '.implode(', ', array_slice([...$deleted, ...$open], 0, 12)).([] === $open ? ', gelöscht' : ', offen: '.implode(', ', $open)));
+}
+
+/**
+ * Das Typuniversum der Instanz aus agent:inventory (nicht describe --types: das ist rechtegefiltert): registrierte
+ * Inhaltselemente (TL_CTE), Module (FE_MOD), Formularfelder (TL_FFL), Seitentypen (TL_PTY ∪ pages.types ∪ Paletten, auch
+ * die Legacy-Palette rootfallback) und Node-Typen (Optionen des Felds type). Versionsweichen nur hierüber, nie über die
+ * Contao-Version.
+ *
+ * @return array<string, array<string, string|null>> Tabelle → Typ → Klasse
+ */
+function typeUniverse(): array
+{
+    $globals = inventory()['globals'] ?? [];
+    $flat = static function (array $groups): array {
+        $all = [];
+
+        foreach ($groups as $group) {
+            foreach (is_array($group) ? $group : [] as $type => $class) {
+                $all[(string) $type] = is_string($class) ? $class : null;
+            }
+        }
+
+        return $all;
+    };
+    $pages = [];
+
+    foreach ([...array_keys($globals['TL_PTY'] ?? []), ...(inventory()['pages']['types'] ?? []), ...array_keys(dcaOf('tl_page')['palettes'] ?? [])] as $type) {
+        if (!in_array($type, ['__selector__', 'default'], true)) {
+            $pages[(string) $type] = $globals['TL_PTY'][$type] ?? null;
+        }
+    }
+
+    return [
+        'tl_page' => $pages,
+        'tl_content' => $flat($globals['TL_CTE'] ?? []),
+        'tl_module' => $flat($globals['FE_MOD'] ?? []),
+        'tl_form_field' => array_map(static fn ($class): string|null => is_string($class) ? $class : null, $globals['TL_FFL'] ?? []),
+        'tl_node' => array_fill_keys(array_map('strval', dcaOf('tl_node')['fields']['type']['options'] ?? []), null),
+    ];
+}
+
+/**
+ * Typ ohne Zeilen: Grund aus der Palette der Instanz (kein Beispiel, RSCE dynamisch, braucht Datei oder Template).
+ */
+function missingReason(string $table, string $type, string|null $class): string
+{
+    $dcaTable = dcaOf($table);
+
+    if (str_contains((string) $class, 'CustomElement') || str_starts_with($type, 'rsce_')) {
+        return 'RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel';
+    }
+
+    if (!isset(($dcaTable['palettes'] ?? [])[$type])) {
+        return 'kein Beispiel (keine eigene Palette im DCA)';
+    }
+
+    $mandatory = array_values(array_filter(staticPalette($dcaTable, ['type' => $type]), static fn (string $field): bool => (bool) ($dcaTable['fields'][$field]['eval']['mandatory'] ?? false)));
+    $files = array_values(array_filter($mandatory, static fn (string $field): bool => 'fileTree' === ($dcaTable['fields'][$field]['inputType'] ?? null)));
+    $templates = array_values(array_filter($mandatory, static fn (string $field): bool => 1 === preg_match('/tpl|template/i', $field)));
+
+    return match (true) {
+        [] !== $files => 'braucht Datei (Pflichtfeld '.implode(', ', $files).')',
+        [] !== $templates => 'braucht Template (Pflichtfeld '.implode(', ', $templates).')',
+        default => 'kein Beispiel'.([] === $mandatory ? '' : '; Pflichtfelder: '.implode(', ', $mandatory)),
+    };
+}
+
+/**
+ * Grundtyp einer Matrixzeile: ohne Zusatz in Klammern; tl_page '-' ist der Typ regular.
+ */
+function baseType(string $table, string $type): string
+{
+    return 'tl_page' === $table && '-' === $type ? 'regular' : (string) strtok($type, ' ');
+}
+
+/**
+ * Jeder registrierte Typ ohne Beispiel bekommt eine Zeile mit Status fehlt.
+ */
+function missingRows(): void
+{
+    global $emitted, $samples;
+
+    $have = $emitted;
+
+    foreach ($samples as [$table, $type]) {
+        $have[$table][baseType($table, $type)] = true;
+    }
+
+    foreach (typeUniverse() as $table => $types) {
+        foreach ($types as $type => $class) {
+            if (!isset($have[$table][$type])) {
+                row($table, $type, '-', 'it-admin', 'fehlt', missingReason($table, $type, $class));
+            }
+        }
+    }
+}
+
+/**
+ * Spalten, die der Befehl wirklich geschrieben hat, wie mysql -B sie ausgibt (Rückwärtsschrägstrich, Tab, Zeilenumbruch, NUL).
+ */
+function batchText(mixed $value): string
+{
+    return null === $value ? SQL_NULL : strtr((string) $value, ['\\' => '\\\\', "\0" => '\\0', "\n" => '\\n', "\t" => '\\t']);
+}
+
+/**
+ * version:restore je versionierter Tabelle (DCA enableVersioning): Kopie anlegen, Version und Rohzeile festhalten, ein
+ * versioniertes Textfeld ändern (neue Version, abweichender Wert belegt), genau die festgehaltene Version wiederherstellen.
+ * Versionierte Spalten (Schlüssel der Version, ohne id/pid/ptable/sorting und versionize=false; auch tstamp) müssen dem
+ * Zielstand (Daten der Version in tl_version) gleichen, alle anderen dem Stand vor dem Restore (Versions::restore()).
+ * reset_fields, dropped_fields und conflict werden ausgewertet.
+ */
+function versionMatrix(): void
+{
+    global $samples, $versionWhy;
+
+    $versionWhy = [];
+    $versioned = array_keys(array_filter(inventory()['dca'], static fn ($table): bool => is_array($table) && is_array($table['config'] ?? null) && true === ($table['config']['enableVersioning'] ?? false)));
+    $done = [];
+
+    foreach ($samples as [$table, $type, $id]) {
+        // Taugt ein Beispiel nicht (kein Textfeld, Kopie nicht anlegbar), kommt das nächste der Tabelle dran.
+        if (in_array($table, $versioned, true) && !($done[$table] ?? false)) {
+            fwrite(STDERR, "version:restore $table $type #$id\n");
+            $done[$table] = versionRow($table, $type, $id);
+        }
+    }
+
+    foreach ($versioned as $table) {
+        if (!($done[$table] ?? false) && [] !== sql("SHOW TABLES LIKE '$table'")) {
+            row($table, '-', 'version-restore', 'it-admin', 'fehlt', isset($done[$table]) ? 'kein Beispiel: '.($versionWhy[$table] ?? '?') : 'kein Beispiel: Tabelle ohne Matrix-Beispiel');
+        }
+    }
+}
+
+/**
+ * @return bool true, wenn die Zeile ausgegeben wurde (sonst: dieses Beispiel taugt nicht, das nächste versuchen)
+ */
+function versionRow(string $table, string $type, int $id): bool
+{
+    global $versionWhy;
+
+    $role = 'it-admin';
+    $operator = '--operator='.$role;
+    $columns = array_column(sql("SHOW COLUMNS FROM $table"), 0);
+    $dca = dcaOf($table)['fields'] ?? [];
+    [$exit, $json] = console(['agent:record:get', $table, (string) $id, '--palette', $operator]);
+
+    if (0 !== $exit) {
+        $versionWhy[$table] = "get #$id Exit $exit";
+
+        return false;
+    }
+
+    $rawOriginal = fullRow($table, $id, $columns);
+    $payload = uniquePayload($table, $json['record']);
+    $field = null;
+
+    // Ein einfaches Textfeld: Spalte, ohne Muster (rgxp), kein Alias, nicht virtuell oder gesperrt (eindeutige Felder tragen den Marker).
+    foreach ($payload as $name => $value) {
+        $c = $dca[$name] ?? [];
+        $eval = $c['eval'] ?? [];
+
+        if (in_array($c['inputType'] ?? null, ['text', 'textarea'], true) && in_array($name, $columns, true) && !isset($c['targetColumn']) && !isset($eval['rgxp'])
+            && 'alias' !== $name && false !== ($eval['versionize'] ?? null) && !($eval['readonly'] ?? false) && !($eval['disabled'] ?? false)
+            && !($eval['doNotSaveEmpty'] ?? false) && (null === $value || is_string($value)) && '' !== (string) $value) {
+            $field = $name;
+            $maxlength = (int) ($eval['maxlength'] ?? 0);
+            break;
+        }
+    }
+
+    if (null === $field) {
+        $versionWhy[$table] = 'kein änderbares Textfeld in den Beispielen';
+
+        return false;
+    }
+
+    if ('tl_member' === $table && ($payload['login'] ?? false)) {
+        $payload['login'] = false;
+        unset($payload['username']);
+    }
+
+    [$exit, $json] = console(['agent:record:create', $table, ...positionOf($columns, $rawOriginal, $id), $operator, ...pub($table)], $payload);
+
+    if (0 !== $exit) {
+        $versionWhy[$table] = "Kopie von $type #$id nicht anlegbar: Exit $exit ".($json['code'] ?? '?');
+
+        return false;
+    }
+
+    $copy = (int) $json['id'];
+    $held = (int) ($json['version'] ?? 0);
+    $versions = static fn (): array => array_map('intval', array_column(sql("SELECT version FROM tl_version WHERE fromTable = '$table' AND pid = $copy ORDER BY version"), 0));
+
+    if ($held < 1 || !in_array($held, $versions(), true)) {
+        row($table, $type, 'version-restore', $role, 'fehler', "create ohne Version (Antwort {$json['version']}, tl_version: ".implode(',', $versions()).')');
+
+        return true;
+    }
+
+    $row1 = fullRow($table, $copy, $columns);
+    $new = mb_substr((string) $payload[$field].' acli-v', 0, $maxlength > 0 ? $maxlength : null);
+    [$exit, $update] = console(['agent:record:update', $table, (string) $copy, $operator, ...pub($table)], [$field => $new]);
+    $row2 = fullRow($table, $copy, $columns);
+
+    if (0 !== $exit || max($versions()) <= $held || rawEqual($row1[$field], $row2[$field], $dca[$field] ?? [])) {
+        row($table, $type, 'version-restore', $role, 'fehler', "Vorbereitung: update von $field ".(0 !== $exit ? "Exit $exit ".($update['code'] ?? '?').' '.($update['error'] ?? '') : 'ohne neue Version oder ohne abweichenden Wert'));
+
+        return true;
+    }
+
+    $data = (array) @unserialize((string) hex2bin((string) (sql("SELECT HEX(data) FROM tl_version WHERE fromTable = '$table' AND pid = $copy AND version = $held")[0][0] ?? '')), ['allowed_classes' => false]);
+    $before = scope();
+    [$exit, $restore] = console(['agent:version:restore', $table, (string) $copy, (string) $held, $operator, ...pub($table)]);
+    $reset = (array) ($restore['reset_fields'] ?? []);
+    $dropped = (array) ($restore['dropped_fields'] ?? []);
+
+    if (0 !== $exit) {
+        // conflict mit reset_fields: Contao würde Spalten leeren, die die Version nicht kennt; die Bridge verlangt --force (Zustand unverändert belegt).
+        [$status, $evidence] = 4 === $exit && 'conflict' === ($restore['code'] ?? null) && [] !== ($restore['fields'] ?? []) && scope() === $before
+            ? ['grenze', 'conflict ohne --force: '.implode(', ', array_keys($restore['fields'])).'; Daten unverändert']
+            : failed($exit, $restore, $before, scope());
+        row($table, $type, 'version-restore', $role, $status, $evidence);
+    } else {
+        $row3 = fullRow($table, $copy, $columns);
+        $structural = ['id', 'pid', 'ptable', 'sorting'];
+        $target = [];
+        $other = [];
+
+        foreach ($columns as $column) {
+            if (!in_array($column, $structural, true) && array_key_exists($column, $data) && false !== ($dca[$column]['eval']['versionize'] ?? null)) {
+                $target[] = $column;
+            } else {
+                $other[] = $column;
+            }
+        }
+
+        $wrongTarget = array_values(array_filter($target, static fn (string $column): bool => !rawEqual(batchText($data[$column]), $row3[$column], $dca[$column] ?? [])));
+        $wrongOther = array_values(array_filter($other, static fn (string $column): bool => !rawEqual($row2[$column], $row3[$column], $dca[$column] ?? [])));
+        $active = array_map('intval', array_column(sql("SELECT version FROM tl_version WHERE fromTable = '$table' AND pid = $copy AND active = 1"), 0));
+        $problems = [
+            ...(rawEqual($row1[$field], $row3[$field], $dca[$field] ?? []) ? [] : ["$field nicht auf den alten Wert"]),
+            ...([] === $wrongTarget ? [] : ['versionierte Spalten ≠ Zielstand: '.implode(', ', $wrongTarget)]),
+            ...([] === $wrongOther ? [] : ['übrige Spalten ≠ Stand vor Restore: '.implode(', ', $wrongOther)]),
+            ...([] === $reset ? [] : ['reset_fields: '.implode(', ', $reset)]),
+            ...([] === $dropped ? [] : ['dropped_fields: '.implode(', ', $dropped)]),
+            ...([$held] === $active ? [] : ['aktive Version '.implode(',', $active).' statt '.$held]),
+        ];
+        row($table, $type, 'version-restore', $role, [] === $problems ? 'ok' : 'fehler', [] === $problems
+            ? "Version $held von $field wiederhergestellt (Version ".max($versions()).' davor); '.count($target).' versionierte Spalten inkl. tstamp gleich Zielstand, '.count($other).' übrige gleich Stand vor Restore'
+            : implode('; ', $problems));
+    }
+
+    console(['agent:record:delete', $table, (string) $copy, $operator]);
+
+    return true;
+}
+
+/**
+ * Position für record:create einer Kopie neben dem Beispiel.
+ *
+ * @param list<string>          $columns
+ * @param array<string, string> $raw
+ *
+ * @return list<string>
+ */
+function positionOf(array $columns, array $raw, int $id): array
+{
+    $position = match (true) {
+        !in_array('pid', $columns, true) => [],
+        in_array('sorting', $columns, true) => ['--after='.$id],
+        default => ['--into='.$raw['pid']],
+    };
+
+    if (in_array('ptable', $columns, true) && [] !== $position && str_starts_with($position[0], '--into')) {
+        $position[] = '--ptable='.$raw['ptable'];
+    }
+
+    return $position;
+}
+
 $timezone = new DateTimeZone(trim(run(['ddev', 'exec', 'php', '-r', 'echo date_default_timezone_get();'])[1]));
 $adminCreate = [];
 $samples = [];
+
+// Abbruchsicher: Reste früherer Läufe weg, am Ende (auch nach Ausnahme, exit, SIGINT/SIGTERM) räumt cleanup() alles Angelegte ab.
+sweep();
+register_shutdown_function(static function (): void {
+    global $segmentLabel, $start, $version;
+
+    $result = cleanup();
+    row('-', $segmentLabel, 'aufraeumen-ende', 'it-admin', $result['status'], $result['evidence']);
+    fwrite(STDERR, sprintf("%s Segment %s: %.1f min\n", $version, $segmentLabel, (microtime(true) - $start) / 60));
+});
+
+if (function_exists('pcntl_async_signals')) {
+    pcntl_async_signals(true);
+
+    foreach ([SIGINT, SIGTERM] as $signal) {
+        pcntl_signal($signal, static function (): never {
+            exit(130);
+        });
+    }
+}
 
 // Je Typ das erste vollständige Beispiel: Demo-Elemente ohne Bild (singleSRC NULL) würde auch das Backend nicht speichern.
 foreach (sql("SELECT c.type, (SELECT c2.id FROM tl_content c2 WHERE c2.type = c.type AND c2.ptable = 'tl_article' ORDER BY c2.singleSRC IS NULL, c2.id LIMIT 1) FROM tl_content c WHERE c.ptable = 'tl_article' GROUP BY c.type ORDER BY c.type") as [$type, $id]) {
@@ -949,56 +1563,66 @@ if ($hasTable('tl_autolink')) {
 }
 
 $sampleCalendar = 0;
-$only = getenv('ACLI_ONLY') ?: null;
 
 // T0: Bildgrößen-Elemente (tl_image_size_item) und in 5.7 Twig-Layouts (tl_layout, type modern) hat die Demo nicht. Je eine
-// Zeile über die Bridge angelegt, als Muster verwendet und am Ende wieder gelöscht.
-$fixtures = [];
+// Zeile über die Bridge angelegt, als Muster verwendet und am Ende wieder gelöscht (Registry, cleanup()). Vor dem ersten
+// Fixture wird der Zustand festgehalten: nach dem Aufräumen müssen die Tabellen der Matrix (ohne tl_version/tl_undo, die jedes
+// Speichern und Löschen vermehrt) wieder gleich sein.
+$scopeStart = scopeParts(false);
 $imageSize = (int) sql('SELECT MIN(id) FROM tl_image_size')[0][0];
 
-foreach ([
-    ['tl_image_size_item', '-', ['--into='.$imageSize], ['media' => '(min-width: 800px)', 'width' => 800, 'resizeMode' => 'proportional', 'densities' => '1x, 2x']],
-    ...('5.7' === $version ? [['tl_layout', 'modern', ['--into=1'], ['name' => 'acli-modern', 'type' => 'modern', 'template' => 'page/layout']]] : []),
-] as [$table, $type, $position, $values]) {
-    if (null !== $only && !str_starts_with($table.':'.$type, $only)) {
-        continue;
+try {
+    foreach ([
+        ['tl_image_size_item', '-', ['--into='.$imageSize], ['media' => '(min-width: 800px)', 'width' => 800, 'resizeMode' => 'proportional', 'densities' => '1x, 2x']],
+        ...('5.7' === $version ? [['tl_layout', 'modern', ['--into=1'], ['name' => 'acli-modern', 'type' => 'modern', 'template' => 'page/layout']]] : []),
+    ] as [$table, $type, $position, $values]) {
+        // Auch für version:restore (eigene Matrix) nötig, selbst wenn das Beispiel nicht durch den Lebenszyklus läuft.
+        if (!wanted($table.':'.$type) && !wantedMatrix('version')) {
+            continue;
+        }
+
+        [$exit, $json] = console(['agent:record:create', $table, ...$position, '--operator=it-admin'], $values);
+
+        if (0 !== $exit) {
+            throw new RuntimeException("Fixture $table $type: ".json_encode($json));
+        }
+
+        $samples[] = [$table, $type, (int) $json['id']];
     }
 
-    [$exit, $json] = console(['agent:record:create', $table, ...$position, '--operator=it-admin'], $values);
+    foreach ($samples as [$table, $type, $id]) {
+        if (!wanted($table.':'.$type)) {
+            continue;
+        }
 
-    if (0 !== $exit) {
-        throw new RuntimeException("Fixture $table $type: ".json_encode($json));
+        fwrite(STDERR, "$version $table $type #$id\n");
+        $sampleCalendar = match (true) {
+            !str_starts_with($type, 'reg_') => 0,
+            'tl_calendar' === $table => $id,
+            default => (int) sql("SELECT pid FROM tl_calendar_events WHERE id = $id")[0][0],
+        };
+        lifecycle($table, $type, $id, 'it-admin');
+
+        // Redakteur: Inhalte und News sind sein Arbeitsbereich; Booking-Beispiele liegen in einem Kalender ohne seine Rechte.
+        if (in_array($table, ['tl_content', 'tl_news', 'tl_calendar_events', 'tl_faq', 'tl_event_registration'], true) || str_starts_with($type, 'reg_')) {
+            lifecycle($table, $type, $id, 'it-editor');
+        }
     }
 
-    $fixtures[] = [$table, (int) $json['id']];
-    $samples[] = [$table, $type, (int) $json['id']];
-}
-
-foreach ($samples as [$table, $type, $id]) {
-    if (null !== $only && !str_starts_with($table.':'.$type, $only)) {
-        continue;
+    if (wantedMatrix('version')) {
+        versionMatrix();
     }
-
-    fwrite(STDERR, "$version $table $type #$id\n");
-    $sampleCalendar = match (true) {
-        !str_starts_with($type, 'reg_') => 0,
-        'tl_calendar' === $table => $id,
-        default => (int) sql("SELECT pid FROM tl_calendar_events WHERE id = $id")[0][0],
-    };
-    lifecycle($table, $type, $id, 'it-admin');
-
-    // Redakteur: Inhalte und News sind sein Arbeitsbereich; Booking-Beispiele liegen in einem Kalender ohne seine Rechte.
-    if (in_array($table, ['tl_content', 'tl_news', 'tl_calendar_events', 'tl_faq', 'tl_event_registration'], true) || str_starts_with($type, 'reg_')) {
-        lifecycle($table, $type, $id, 'it-editor');
-    }
-}
-
-foreach (array_reverse($fixtures) as [$table, $id]) {
-    console(['agent:record:delete', $table, (string) $id, '--operator=it-admin']);
+} finally {
+    // Fixtures und alle Kopien weg (auch nach Abbruch): Löschergebnis, Kinderreste und der Zustand der Tabellen werden geprüft.
+    $cleaned = cleanup();
+    row('-', $segmentLabel, 'aufraeumen', 'it-admin', $cleaned['status'], $cleaned['evidence']);
+    $partsEnd = scopeParts(false);
+    $differs = array_keys(array_filter($partsEnd, static fn (string $sum, string $table): bool => ($scopeStart[$table] ?? null) !== $sum, ARRAY_FILTER_USE_BOTH));
+    row('-', $segmentLabel, 'zustand', 'it-admin', [] === $differs ? 'ok' : 'fehler', [] === $differs ? 'CHECKSUM TABLE der '.count($partsEnd).' Matrix-Tabellen (ohne tl_version, tl_undo) wie vor den Fixtures' : 'nach dem Aufräumen anders als vor den Fixtures: '.implode(', ', $differs));
 }
 
 // Bewusst gesperrt oder nicht über DC_Table: kein Schreibweg.
-foreach (['tl_user' => 'gesperrt', 'tl_user_group' => 'gesperrt', 'tl_files' => 'grenze', 'tl_settings' => 'grenze'] as $table => $expected) {
+foreach (wantedMatrix('gesperrt') ? ['tl_user' => 'gesperrt', 'tl_user_group' => 'gesperrt', 'tl_files' => 'grenze', 'tl_settings' => 'grenze'] : [] as $table => $expected) {
     [$exit, $json] = console(['agent:record:get', $table, '1']);
     $match = ('gesperrt' === $expected && 3 === $exit) || ('grenze' === $expected && 2 === $exit);
     row($table, '-', 'get', 'it-admin', $match ? $expected : 'fehler', ($json['code'] ?? '').': '.($json['error'] ?? ''));
@@ -1420,6 +2044,7 @@ function filesMatrix(): void
     global $marker;
 
     $w = FILE_BASE.'/'.$marker;
+    registerPath($w);
     $demo = (string) sql("SELECT path FROM tl_files WHERE type = 'file' AND path LIKE 'files/contaodemo/%' ORDER BY id LIMIT 1")[0][0];
     $outside = 'files/contaodemo';
     $new = $outside.'/'.$marker;
@@ -1471,7 +2096,7 @@ function filesMatrix(): void
     }
 }
 
-if (null === $only || str_starts_with('tl_files', $only)) {
+if (wantedMatrix('tl_files')) {
     fwrite(STDERR, "$version tl_files Dateien\n");
     filesMatrix();
 }
@@ -1725,7 +2350,7 @@ function bookingMatrix(): void
     $restore();
 }
 
-if (null === $only || str_starts_with('tl_event_registration', $only)) {
+if (wantedMatrix('tl_event_registration')) {
     fwrite(STDERR, "$version tl_event_registration Booking\n");
     bookingMatrix();
 }
@@ -2205,17 +2830,17 @@ function ncMatrix(): void
     row($N, '-', 'zustand', 'it-admin', scope() === $scopeStart ? 'ok' : 'fehler', scope() === $scopeStart ? 'CHECKSUM TABLE aller Matrix-Tabellen wie vor den NC-Zeilen' : 'Matrix-Tabellen nach den NC-Zeilen verändert');
 }
 
-if (null === $only || str_starts_with('tl_nc_gateway', $only)) {
+if (wantedMatrix('tl_nc_gateway')) {
     fwrite(STDERR, "$version tl_nc_gateway\n");
     gatewayMatrix();
 }
 
-if (null === $only || str_starts_with('tl_nc_notification', $only)) {
+if (wantedMatrix('tl_nc_notification')) {
     fwrite(STDERR, "$version tl_nc_notification Benachrichtigungen\n");
     ncMatrix();
 }
 
-if (null === $only || str_starts_with('rsce', $only)) {
+if (wantedMatrix('rsce')) {
     fwrite(STDERR, "$version RockSolid Custom Elements\n");
     rsceMatrix();
 }
@@ -2450,16 +3075,16 @@ function eigeneMatrix(): void
     }
 }
 
-if ([] !== sql("SHOW TABLES LIKE 'tl_autolink'") && [] !== sql("SHOW TABLES LIKE 'tl_maplibre_location'") && (null === $only || str_starts_with('eigene', $only))) {
+if ([] !== sql("SHOW TABLES LIKE 'tl_autolink'") && [] !== sql("SHOW TABLES LIKE 'tl_maplibre_location'") && (wantedMatrix('eigene'))) {
     fwrite(STDERR, "$version eigene Bundles\n");
     eigeneMatrix();
 }
 
-if ([] !== sql("SHOW TABLES LIKE 'tl_member_location'") && (null === $only || str_starts_with('member-directory', $only))) {
+if ([] !== sql("SHOW TABLES LIKE 'tl_member_location'") && (wantedMatrix('member-directory'))) {
     mdMatrix();
 }
 
-if (null === $only || str_starts_with('templates', $only)) {
+if (wantedMatrix('templates')) {
     fwrite(STDERR, "$version Templates lesen\n");
     templateMatrix();
 }
@@ -2591,7 +3216,12 @@ function prodMatrix(): void
     row('tl_form', 'leads', 'loeschen', 'it-admin', $ok ? 'grenze' : 'fehler', $ok ? 'Probelauf: Kaskade nur tl_form_field; Einsendungen bleiben ohne Formular stehen (Backend gleich, Messung P1)' : "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE));
 }
 
-if ([] !== sql("SHOW TABLES LIKE 'tl_lead'") && [] !== sql("SHOW COLUMNS FROM tl_page LIKE 'og_properties'") && (null === $only || str_starts_with('prod', $only))) {
+if ([] !== sql("SHOW TABLES LIKE 'tl_lead'") && [] !== sql("SHOW COLUMNS FROM tl_page LIKE 'og_properties'") && (wantedMatrix('prod'))) {
     fwrite(STDERR, "$version Prod-Lücken (opengraph3, Leads)\n");
     prodMatrix();
+}
+
+// Typen, die die Instanz registriert, ohne dass die Matrix ein Beispiel hat: sichtbar als fehlt (nach allen anderen Zeilen).
+if (wantedMatrix('fehlt')) {
+    missingRows();
 }
