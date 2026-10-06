@@ -312,6 +312,13 @@ class RecordWriter
 
         $dc = new DcAgent($table);
 
+        // Kaskade (ctable) in eine gesperrte Tabelle: vor jedem Schreiben und jedem ondelete_callback ablehnen, anhand
+        // desselben Löschplans, den delete() bildet (DcAgent::deletePlan(), liest nur). In acli-c53/c57 gibt es keine
+        // solche ctable (06.10.2026); die Sperre gilt für jede installierte Erweiterung.
+        if ([] !== ($locked = array_values(array_intersect(array_keys($dc->deletePlan($id)), [...RecordReader::BLOCKED_TABLES, ...RecordReader::UNREADABLE_TABLES, ...array_keys(self::READ_ONLY_TABLES)])))) {
+            throw new AgentException('denied', \sprintf('Deleting this record would also delete records of table "%s", which agents cannot write.', implode('", "', $locked)));
+        }
+
         // Im Probelauf keine ondelete_callbacks: sie können außerhalb der Datenbank wirken (Dateien, APIs), was kein
         // Rollback zurücknimmt. Die Kaskade steht vorher schon in tl_undo; was ein Callback selbst löscht, fehlt dort ohnehin.
         if ($dryRun) {
@@ -333,6 +340,7 @@ class RecordWriter
                 $cascade[$deleted] = $count;
             }
         }
+
 
         // Verwender, die nach dem Löschen ins Leere zeigen (nur mit --force > 0); agent:undo heilt sie.
         $extra = (null === $usages ? [] : ['usages' => $usages]) + (null === $loss ? [] : ['files_lost' => null === $loss['files_lost'] ? null : (object) $loss['files_lost'], 'newsletter_lost' => $loss['newsletter_lost']]);
@@ -1544,7 +1552,7 @@ class RecordWriter
      */
     private function assertUndoAllowed(string $fromTable, array $data): void
     {
-        $blocked = array_intersect(array_keys($data), [...RecordReader::BLOCKED_TABLES, ...array_keys(self::READ_ONLY_TABLES)]);
+        $blocked = array_intersect(array_keys($data), [...RecordReader::BLOCKED_TABLES, ...RecordReader::UNREADABLE_TABLES, ...array_keys(self::READ_ONLY_TABLES)]);
 
         if ([] !== $blocked) {
             throw new AgentException('denied', \sprintf('Records of table "%s" cannot be restored by agents.', implode('", "', $blocked)));
@@ -1592,6 +1600,10 @@ class RecordWriter
     {
         if (isset(self::READ_ONLY_TABLES[$table])) {
             throw new AgentException('denied', \sprintf('Table "%s" is read-only for agents (%s); change it in the backend.', $table, self::READ_ONLY_TABLES[$table]));
+        }
+
+        if (\in_array($table, RecordReader::UNREADABLE_TABLES, true)) {
+            throw new AgentException('denied', \sprintf('Table "%s" holds copies of other records or tokens and is not writable by agents.', $table));
         }
     }
 

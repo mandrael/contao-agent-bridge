@@ -7,6 +7,7 @@ namespace Mandrael\ContaoAgentBridgeBundle\Backend;
 use Contao\CoreBundle\Exception\RedirectResponseException;
 use Contao\CoreBundle\Security\ContaoCorePermissions;
 use Contao\CoreBundle\Security\DataContainer\UpdateAction;
+use Contao\Database;
 use Contao\DataContainer;
 use Contao\DC_Table;
 use Contao\StringUtil;
@@ -64,6 +65,30 @@ class DcAgent extends DC_Table
     public function setActiveRecord(array $row): void
     {
         $this->objActiveRecord = (object) $row;
+    }
+
+    /**
+     * Löschplan wie DC_Table::delete() (Baum ohne ptable: alle Nachfahren derselben Tabelle, dann je ID die ctable-Kinder),
+     * nur lesend, vor jedem Schreiben und jedem ondelete_callback.
+     *
+     * @return array<string, list<int|string>>
+     */
+    public function deletePlan(int $id): array
+    {
+        $db = Database::getInstance();
+        $plan = [$this->strTable => [$id]];
+
+        if (!$this->ptable && self::MODE_TREE === ($GLOBALS['TL_DCA'][$this->strTable]['list']['sorting']['mode'] ?? null) && $db->fieldExists('pid', $this->strTable)) {
+            $plan[$this->strTable] = [$id, ...$db->getChildRecords($id, $this->strTable)];
+        }
+
+        if (!empty($this->ctable)) {
+            foreach ($plan[$this->strTable] as $child) {
+                $this->deleteChildren($this->strTable, $child, $plan);
+            }
+        }
+
+        return $plan;
     }
 
     /**

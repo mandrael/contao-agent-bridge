@@ -25,7 +25,8 @@ class RecordReader
 
     // Lesend zusätzlich gesperrt: Kopien ganzer Datensätze (auch gesperrter Tabellen mit Passwort-Hashes) und Tokens.
     // tl_preview_link.url ist eine signierte URL, die ohne Anmeldung unveröffentlichte Inhalte zeigt.
-    private const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link'];
+    // Auch schreibend gesperrt (RecordWriter::assertWritable(), assertUndoAllowed()).
+    public const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link'];
 
     // Widgets, die ihren Wert als serialisiertes Array speichern.
     // rowWizard-Spalten, die Agenten schreiben: einfache Werte ohne eigene Pfad-, Rechte- oder Zeilenlogik.

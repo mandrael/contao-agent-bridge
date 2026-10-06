@@ -138,6 +138,37 @@ class ExplorationTest extends IntegrationTestCase
             [$exit, $json] = $this->console($command);
             $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], implode(' ', $command));
         }
+
+        // Ebenso schreibend gesperrt, auf jedem Weg (Matrix L2: update/delete auf tl_preview_link liefen mit Exit 0,
+        // version:restore Exit 4). Nicht vorhandene IDs: die Sperre greift vor dem Nachlesen (sonst not_found).
+        $tables = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link'];
+        $counts = fn (): array => array_map(fn (string $table): ?string => $this->sqlValue("SELECT COUNT(*) FROM $table"), $tables);
+        $before = $counts();
+        foreach ($tables as $table) {
+            foreach ([
+                [['agent:record:update', $table, '999999'], ['url' => '/x']],
+                [['agent:record:update', $table, '999999', '--dry-run'], ['url' => '/x']],
+                [['agent:record:visibility', $table, '999999', '--hide'], null],
+                [['agent:record:move', $table, '999999', '--after=1'], null],
+                [['agent:record:delete', $table, '999999'], null],
+                [['agent:record:create', $table, '--dry-run'], ['url' => '/x']],
+                [['agent:version:restore', $table, '999999', '1'], null],
+            ] as [$command, $stdin]) {
+                [$exit, $json] = $this->console([...$command, '--operator=it-admin'], $stdin);
+                $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], implode(' ', $command).': '.json_encode($json));
+            }
+        }
+
+        // Über tl_undo: Contao erlaubt bei do=undo das Anlegen von Vorschau-Links (PreviewLinkListener::allowUndo()).
+        $agent = $this->sqlValue("SELECT id FROM tl_user WHERE username = 'agent'");
+        $data = addslashes(serialize(['tl_preview_link' => [['id' => 999999, 'url' => '/acli-undo']]]));
+        $this->sql("INSERT INTO tl_undo (pid, tstamp, fromTable, query, affectedRows, data) VALUES ($agent, UNIX_TIMESTAMP(), 'tl_preview_link', '', 1, '$data')");
+        $undo = (string) $this->sqlValue('SELECT MAX(id) FROM tl_undo');
+        [$exit, $json] = $this->console(['agent:undo', $undo, '--operator=it-admin']);
+        $this->sql("DELETE FROM tl_undo WHERE id = $undo");
+        $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], json_encode($json));
+        $this->assertSame('0', $this->sqlValue('SELECT COUNT(*) FROM tl_preview_link WHERE id = 999999'));
+        $this->assertSame($before, $counts());
     }
 
     public function testRestoreDoesNotPrintHiddenValues(): void

@@ -11,6 +11,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   `language` sind lesbar (vorher verborgen, weil ohne Eingabefeld); Werte bleiben geschwärzt wie bisher, `post_data` verborgen.
 
 ### Behoben
+- Vorschau-Links, Undo-, Versions- und Opt-in-Daten (`tl_preview_link`, `tl_undo`, `tl_version`, `tl_opt_in`,
+  `tl_opt_in_related`) waren nur beim Lesen gesperrt: `record:update`/`delete` auf `tl_preview_link` liefen, `version:restore`
+  endete mit Exit 4. Jetzt jeder Schreibweg einschließlich `agent:undo` Exit 3; ebenso `record:delete`, dessen Kaskade Zeilen
+  einer gesperrten Tabelle mitlöschen würde (vor jedem Schreiben). Gefunden in der Matrix L2.
 - `rootPageDependentSelect` (Modul „seitenabhängige Module“, Contao 5.3): ein leerer Wert (`null`/`""`, wie `record:get` ihn
   liefert) endete mit Exit 1 (TypeError im `save_callback`); die Bridge postet jetzt eine leere Liste wie das Backend.
   Gefunden in der Matrix L1b (Fixtures für bisher fehlende Typen).
