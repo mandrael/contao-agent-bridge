@@ -6,6 +6,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Geändert
+- Formulareinsendungen (`terminal42/contao-leads`): `tl_lead_data.name` (Feldname) und `field_id`, `tl_lead.created` und
+  `language` sind lesbar (vorher verborgen, weil ohne Eingabefeld); Werte bleiben geschwärzt wie bisher, `post_data` verborgen.
+
 ### Behoben
 - `rootPageDependentSelect` (Modul „seitenabhängige Module“, Contao 5.3): ein leerer Wert (`null`/`""`, wie `record:get` ihn
   liefert) endete mit Exit 1 (TypeError im `save_callback`); die Bridge postet jetzt eine leere Liste wie das Backend.

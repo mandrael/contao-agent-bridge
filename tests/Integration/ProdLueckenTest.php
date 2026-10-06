@@ -329,7 +329,8 @@ class ProdLueckenTest extends IntegrationTestCase
         $this->sql("UPDATE tl_lead_data SET value = 'a:1:{i:0;s:9:\"geheim-42\";}' WHERE id = $tokenRow");
         $record = $this->ok(['agent:record:get', 'tl_lead_data', (string) $tokenRow])['record'];
         $this->assertSame('[redacted]', $record['value']);
-        $this->assertArrayNotHasKey('name', $record);
+        $this->assertSame('apiToken', $record['name'], 'field name readable, value stays redacted');
+        $this->assertSame($this->sqlValue("SELECT field_id FROM tl_lead_data WHERE id = $tokenRow"), (string) $record['field_id']);
 
         // Filter auf value/label verrieten geschwärzte Werte.
         $json = $this->refused(['agent:record:list', 'tl_lead_data', '--where=value=geheim-42'], null, 3);
@@ -338,6 +339,7 @@ class ProdLueckenTest extends IntegrationTestCase
         // Bezug lesbar, Rohdaten der Einsendung (post_data) nie.
         $lead = $this->ok(['agent:record:get', 'tl_lead', (string) $this->lead])['record'];
         $this->assertSame([$this->form, $this->form, 0], [$lead['main_id'], $lead['form_id'], $lead['member_id']]);
+        $this->assertSame($this->sql("SELECT created, language FROM tl_lead WHERE id = $this->lead")[0], [(string) $lead['created'], (string) $lead['language']], 'time and language readable');
         $this->assertArrayNotHasKey('post_data', $lead);
         $this->refused(['agent:record:list', 'tl_lead', '--fields=id,post_data'], null, 3);
     }

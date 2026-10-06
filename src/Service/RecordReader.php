@@ -37,8 +37,9 @@ class RecordReader
 
     // Spalten ohne Eingabefeld, einzeln geprüft und freigegeben (lesbar, nie schreibbar): Antragsstatus von
     // contao-member-directory (unconfirmed, pending), damit Agenten Antragsteller nicht für Mitglieder halten; terminal42/
-    // contao-leads: Bezug einer Einsendung auf Hauptformular, Formular, Mitglied und Hauptformularfeld (Struktur, kein Geheimnis).
-    private const READABLE_WITHOUT_INPUT = ['tl_member' => ['dirApplication'], 'tl_lead' => ['main_id', 'form_id', 'member_id'], 'tl_lead_data' => ['main_id']];
+    // contao-leads: Bezug einer Einsendung auf Hauptformular, Formular, Mitglied und Formularfeld, Zeitpunkt, Sprache und
+    // Feldname (Struktur, kein Geheimnis; Entscheidung 06.10.2026). post_data (Rohdaten) bleibt verborgen.
+    private const READABLE_WITHOUT_INPUT = ['tl_member' => ['dirApplication'], 'tl_lead' => ['main_id', 'form_id', 'member_id', 'created', 'language'], 'tl_lead_data' => ['main_id', 'field_id', 'name']];
 
     // Einsendungen von terminal42/contao-leads: je Formularfeld eine Zeile (name, value, label).
     private const LEAD_DATA = 'tl_lead_data';
