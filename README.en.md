@@ -9,7 +9,7 @@ callbacks. Every response is JSON.
 **Status: before the first release.** Reading, exploring, updating, creating, moving, deleting with undo and
 versions, files (find, usages, folders, upload, metadata, move, delete) as well as task commands are done and tested against
 the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Registrations (`inspiredminds/contao-event-registration`), the Notification Center (tables, `nc:show`, `nc:check`, delete protection)
-and the RSCE write lock are covered by the matrix; RSCE elements can be explored (`describe --type=rsce_*`), read and written (R1/R2, integration tests, matrix). Templates (`template:*` commands, with write switch), members, own bundles, OpenGraph and form submissions are done and covered by the matrix. Next: themes, further modules and MCP access as a separate package.
+and the RSCE write lock are covered by the matrix; RSCE elements can be explored (`describe --type=rsce_*`), read and written (R1/R2, integration tests, matrix). Templates (`template:*` commands, with write switch), members, own bundles, OpenGraph and form submissions are done and covered by the matrix. Next: themes and further modules; MCP access over HTTPS is built into the core (section "MCP over HTTPS").
 Private repository (`mandrael/contao-agent-bridge`); no publication and no Packagist registration
 without explicit instruction.
 
@@ -30,7 +30,7 @@ without explicit instruction.
 - **`contao-mcp`** (private, `mandrael/contao-mcp`): predecessor with research, roadmap and staging infrastructure
   for an MCP server. It contains no Contao code. `contao-agent-bridge` adopts its principles
   (write contract, rollback) and starts with
-  console commands over SSH; MCP access will follow as a separate package on the same core. `contao-mcp` remains unchanged.
+  console commands over SSH; MCP access over HTTPS is now part of the same package (section "MCP over HTTPS"). `contao-mcp` remains unchanged.
 
 ## Commands
 
@@ -175,6 +175,89 @@ parameters:
     agent_bridge.operators:
         claude: redaktion-agent
 ```
+
+## MCP over HTTPS
+
+The same commands as the CLI, as MCP tools over HTTPS (`https://example.com/_agent-bridge/mcp`) for clients without SSH
+access. **Off by default:** without the switch the route is not registered (404). Every call starts the console command as a
+child process (`--operator` comes from the key, never from the client); write path, permission checks and output are those of the CLI.
+
+**Switch it on** in the Contao installation's `config/config.yaml`, then run `cache:clear` (the switch and every `agent_bridge.mcp.*`
+take effect only after that):
+
+```yaml
+parameters:
+    agent_bridge.operators:
+        claude: redaktion-agent            # the backend user must be an administrator
+    agent_bridge.mcp.enabled: true
+    agent_bridge.mcp.php_binary: /usr/bin/php8.3
+    agent_bridge.mcp.allowed_hosts: [example.com]
+    agent_bridge.mcp.allowed_origins: []
+```
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `agent_bridge.mcp.enabled` | `false` | Register the route |
+| `agent_bridge.mcp.php_binary` | empty | Absolute path to the CLI PHP; **required** as soon as the web PHP is not `cli` (PHP-FPM), otherwise 500 |
+| `agent_bridge.mcp.allowed_hosts` | `[]` | Allowed Host headers; empty = no restriction, set it in production |
+| `agent_bridge.mcp.allowed_origins` | `[]` | Allowed `Origin` headers; requests without `Origin` (Claude Code, Codex) are always allowed, others → 403 |
+| `agent_bridge.mcp.timeout_binary`, `…flock_binary` | `/usr/bin/timeout`, `/usr/bin/flock` | Time limit and write lock run in the child; if the programs are missing the endpoint answers 500 and the log names the parameter |
+| `agent_bridge.mcp.require_https` | `true` | `false` only for local instances without HTTPS (DDEV) |
+| `agent_bridge.mcp.allow_force`, `…allow_publish` | `false` | Offer `--force` and `--publish` at all (see security limits) |
+| `agent_bridge.mcp.rate_limit_failures`, `…rate_limit_calls` | `20`, `120` | Requests per IP in 15 minutes before authentication (a valid key resets it); calls per key and minute |
+
+Contao detects HTTPS through `Request::isSecure()`: behind a reverse proxy set `TRUSTED_PROXIES` in the file `.env`, otherwise
+every request counts as HTTP (403) and the rate limit counts the proxy's address. The child inherits no environment variables of
+the web server (only `PATH`, `HOME`, `APP_ENV=prod`, `LANG`); it reads the file `.env` itself. If the server supplies the database
+connection only through variables of the PHP pool, the child cannot boot.
+
+**Keys** (only for operators whose backend user is an administrator; a disabled or demoted user disables the key at once; only
+the SHA-256 is stored):
+
+```bash
+vendor/bin/contao-console agent:mcp:token create --operator=claude --expires=2027-01-31   # plaintext in the field "token", exactly once
+vendor/bin/contao-console agent:mcp:token list                                            # id, operator, prefix, status, expires, last_used
+vendor/bin/contao-console agent:mcp:token revoke 3                                        # effective at once, no cache:clear
+```
+
+Without `--expires` the key is valid for 90 days, at most about five years (1826 days). Rotation: create a new key, switch the
+client, revoke the old one.
+
+**Claude Code:**
+
+```bash
+export ACLI_MCP_KEY=abm_…    # from agent:mcp:token create
+claude mcp add --transport http contao https://example.com/_agent-bridge/mcp --header "Authorization: Bearer ${ACLI_MCP_KEY}"
+```
+
+The reference `${ACLI_MCP_KEY}` is expanded at startup, so the key is not stored in `~/.claude.json`. Own CA (e.g. mkcert in
+DDEV): set `NODE_EXTRA_CA_CERTS=/path/to/rootCA.pem`.
+
+**Codex** (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.contao]
+url = "https://example.com/_agent-bridge/mcp"
+bearer_token_env_var = "ACLI_MCP_KEY"
+```
+
+Own CA: `CODEX_CA_CERTIFICATE=/path/to/rootCA.pem`. Both clients are verified with read and write calls (for Codex only its MCP
+client without a model run, `docs/recherche/mcp-spike-2026-10-07.md`, German).
+
+**Tools** (names with underscore instead of colon, arguments like the command, payload (JSON object, only for write tools with stdin) in the field `values`): `skill`, `describe`,
+`inventory`, `record_get`, `record_list`, `record_create`, `record_update`, `record_visibility`, `record_move`, `record_delete`,
+`undo`, `version_list`, `version_restore`, `file_list`, `file_get`, `file_meta`, `file_usages`, `file_mkdir`, `file_move`,
+`file_delete`, `event_search`, `page_anchors`, `log_list`, `template_list`, `template_get`, `template_restore`; with the
+extensions also `booking_list` (`inspiredminds/contao-event-registration`) and `nc_show` and `nc_check`
+(`terminal42/notification_center`). **Not a tool:** `agent:mcp:token`, `file:upload`, `template:put`, `template:create`
+(raw bytes over stdin; CLI only).
+
+**Security limits:** POST and DELETE only, HTTPS only, body at most 1 MB (413), one call per request (no batches), no cookies and
+no session, response `Cache-Control: no-store`, no CORS headers. Rate limit (429 with `Retry-After`). Arguments only from a fixed
+allow-list with patterns, `additionalProperties: false`; values starting with `-` are rejected before the process starts. Writes
+run one after another per installation (up to 30 s wait, then `busy`), read tools up to two at a time; time limit 120 s, output at
+most 8 MB. `--force` and `--publish` appear in the schema only if `allow_force`/`allow_publish` are set; otherwise they are
+rejected. The log (`tl_log`) records label, tool, exit and duration per call, never values. More (German): [docs/grenzen.md](docs/grenzen.md), [docs/plan-mcp.md](docs/plan-mcp.md).
 
 ## Making the bridge discoverable for other agents
 

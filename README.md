@@ -9,7 +9,7 @@ DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 **Status: vor der ersten Version.** Lesen, Erkunden, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und
 Versionen, Dateien (finden, Verwendung, Ordner, Upload, Metadaten, verschieben, löschen) sowie Fachbefehle sind fertig und an
 der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Anmeldungen (`inspiredminds/contao-event-registration`), das Notification Center (Tabellen, `nc:show`, `nc:check`, Löschschutz)
-und die RSCE-Schreibsperre sind in der Matrix abgedeckt; RSCE-Elemente sind erkundbar (`describe --type=rsce_*`), lesbar und schreibbar (R1/R2, Integrationstests, Matrix). Templates (`template:*`-Befehle, mit Schreibschalter), Mitglieder, eigene Bundles, OpenGraph und Formulareinsendungen sind fertig und in der Matrix abgedeckt. Als Nächstes folgen Themes, weitere Module und ein MCP-Zugang als eigenes Paket.
+und die RSCE-Schreibsperre sind in der Matrix abgedeckt; RSCE-Elemente sind erkundbar (`describe --type=rsce_*`), lesbar und schreibbar (R1/R2, Integrationstests, Matrix). Templates (`template:*`-Befehle, mit Schreibschalter), Mitglieder, eigene Bundles, OpenGraph und Formulareinsendungen sind fertig und in der Matrix abgedeckt. Als Nächstes folgen Themes und weitere Module; der MCP-Zugang über HTTPS ist im Kern gebaut (Abschnitt „MCP über HTTPS“).
 Privates Repository (`mandrael/contao-agent-bridge`); keine Veröffentlichung und keine Packagist-Anmeldung
 ohne ausdrücklichen Auftrag.
 
@@ -30,7 +30,7 @@ ohne ausdrücklichen Auftrag.
 - **`contao-mcp`** (privat, `mandrael/contao-mcp`): Vorläufer mit Recherche, Roadmap und Staging-Infrastruktur
   für einen MCP-Server. Es gibt dort keinen Contao-Code. `contao-agent-bridge` übernimmt die Grundsätze
   (Schreibvertrag, Rücknahme) und beginnt mit
-  Konsolenbefehlen über SSH; ein MCP-Zugang folgt als eigenes Paket auf demselben Kern. `contao-mcp` bleibt unverändert.
+  Konsolenbefehlen über SSH; der MCP-Zugang über HTTPS ist inzwischen im selben Paket (Abschnitt „MCP über HTTPS“). `contao-mcp` bleibt unverändert.
 
 ## Befehle
 
@@ -175,6 +175,90 @@ parameters:
     agent_bridge.operators:
         claude: redaktion-agent
 ```
+
+## MCP über HTTPS
+
+Dieselben Befehle wie die CLI, als MCP-Werkzeuge über HTTPS (`https://example.com/_agent-bridge/mcp`) für Clients ohne
+SSH-Zugang. **Standardmäßig aus:** ohne Schalter ist die Route nicht registriert (404). Jeder Aufruf startet den Konsolenbefehl
+als Unterprozess (`--operator` aus dem Schlüssel, nie vom Client); Schreibweg, Rechteprüfung und Ausgabe sind die der CLI.
+
+**Einschalten** in `config/config.yaml` der Contao-Installation, danach `cache:clear` (der Schalter und alle `agent_bridge.mcp.*`
+wirken erst danach):
+
+```yaml
+parameters:
+    agent_bridge.operators:
+        claude: redaktion-agent            # Backend-Benutzer muss Administrator sein
+    agent_bridge.mcp.enabled: true
+    agent_bridge.mcp.php_binary: /usr/bin/php8.3
+    agent_bridge.mcp.allowed_hosts: [example.com]
+    agent_bridge.mcp.allowed_origins: []
+```
+
+| Parameter | Standard | Bedeutung |
+|---|---|---|
+| `agent_bridge.mcp.enabled` | `false` | Route registrieren |
+| `agent_bridge.mcp.php_binary` | leer | Absoluter Pfad zum CLI-PHP; **Pflicht**, sobald der Web-PHP nicht `cli` ist (PHP-FPM), sonst 500 |
+| `agent_bridge.mcp.allowed_hosts` | `[]` | Erlaubte Host-Header; leer = keine Einschränkung, in Produktion setzen |
+| `agent_bridge.mcp.allowed_origins` | `[]` | Erlaubte `Origin`-Header; Anfragen ohne `Origin` (Claude Code, Codex) sind immer erlaubt, andere → 403 |
+| `agent_bridge.mcp.timeout_binary`, `…flock_binary` | `/usr/bin/timeout`, `/usr/bin/flock` | Zeitlimit und Schreibsperre laufen im Kind; fehlen die Programme, antwortet der Endpunkt mit 500 und das Protokoll nennt den Parameter |
+| `agent_bridge.mcp.require_https` | `true` | `false` nur für lokale Instanzen ohne HTTPS (DDEV) |
+| `agent_bridge.mcp.allow_force`, `…allow_publish` | `false` | `--force` und `--publish` überhaupt anbieten (siehe Sicherheitsgrenzen) |
+| `agent_bridge.mcp.rate_limit_failures`, `…rate_limit_calls` | `20`, `120` | Anfragen je IP in 15 Minuten vor der Anmeldung (ein gültiger Schlüssel setzt zurück); Aufrufe je Schlüssel und Minute |
+
+HTTPS erkennt Contao über `Request::isSecure()`: hinter einem Reverse-Proxy `TRUSTED_PROXIES` in der Datei `.env` setzen, sonst gilt jede
+Anfrage als HTTP (403) und die Ratenbegrenzung zählt die Adresse des Proxys. Das Kind erbt keine Umgebungsvariablen des
+Webservers (nur `PATH`, `HOME`, `APP_ENV=prod`, `LANG`); es liest die Datei `.env` selbst. Liefert der Server die
+Datenbankverbindung nur über Variablen des PHP-Pools, bootet es nicht.
+
+**Schlüssel** (nur für Operatoren, deren Backend-Benutzer Administrator ist; ein deaktivierter oder herabgestufter Benutzer
+sperrt den Schlüssel sofort, gespeichert wird nur der SHA-256):
+
+```bash
+vendor/bin/contao-console agent:mcp:token create --operator=claude --expires=2027-01-31   # Klartext im Feld "token", genau einmal
+vendor/bin/contao-console agent:mcp:token list                                            # id, operator, prefix, status, expires, last_used
+vendor/bin/contao-console agent:mcp:token revoke 3                                        # wirkt sofort, ohne cache:clear
+```
+
+Ohne `--expires` gilt der Schlüssel 90 Tage, höchstens rund fünf Jahre (1826 Tage). Rotation: neuen Schlüssel anlegen, Client
+umstellen, alten widerrufen.
+
+**Claude Code:**
+
+```bash
+export ACLI_MCP_KEY=abm_…    # aus agent:mcp:token create
+claude mcp add --transport http contao https://example.com/_agent-bridge/mcp --header "Authorization: Bearer ${ACLI_MCP_KEY}"
+```
+
+Der Verweis `${ACLI_MCP_KEY}` wird beim Start ersetzt; der Schlüssel steht so nicht in `~/.claude.json`. Eigene CA (z. B. mkcert in
+DDEV): `NODE_EXTRA_CA_CERTS=/pfad/zu/rootCA.pem` setzen.
+
+**Codex** (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.contao]
+url = "https://example.com/_agent-bridge/mcp"
+bearer_token_env_var = "ACLI_MCP_KEY"
+```
+
+Eigene CA: `CODEX_CA_CERTIFICATE=/pfad/zu/rootCA.pem`. Beide Clients sind mit Lese- und Schreibaufrufen belegt (bei Codex nur der
+MCP-Client ohne Modelllauf, `docs/recherche/mcp-spike-2026-10-07.md`).
+
+**Werkzeuge** (Namen mit Unterstrich statt Doppelpunkt, Argumente wie beim Befehl, Nutzdaten (JSON-Objekt, nur bei Schreibwerkzeugen mit stdin) im Feld `values`): `skill`, `describe`,
+`inventory`, `record_get`, `record_list`, `record_create`, `record_update`, `record_visibility`, `record_move`, `record_delete`,
+`undo`, `version_list`, `version_restore`, `file_list`, `file_get`, `file_meta`, `file_usages`, `file_mkdir`, `file_move`,
+`file_delete`, `event_search`, `page_anchors`, `log_list`, `template_list`, `template_get`, `template_restore`; mit den
+Erweiterungen zusätzlich `booking_list` (`inspiredminds/contao-event-registration`) sowie `nc_show` und `nc_check`
+(`terminal42/notification_center`). **Nicht als Werkzeug:** `agent:mcp:token`, `file:upload`, `template:put`, `template:create`
+(rohe Bytes über stdin; nur über die CLI).
+
+**Sicherheitsgrenzen:** nur POST und DELETE, nur HTTPS, Körper höchstens 1 MB (413), ein Aufruf je Anfrage (keine Stapel),
+keine Cookies und keine Sitzung, Antwort `Cache-Control: no-store`, keine CORS-Header. Ratenbegrenzung (429 mit `Retry-After`).
+Argumente nur nach fester Positivliste mit Mustern, `additionalProperties: false`; Werte mit führendem `-` werden vor dem
+Prozessstart abgelehnt. Schreibaufrufe laufen instanzweit nacheinander (bis 30 s Wartezeit, dann `busy`), Lesewerkzeuge bis zu
+zwei gleichzeitig; Zeitlimit 120 s, Ausgabe höchstens 8 MB. `--force` und `--publish` stehen nur im Schema, wenn
+`allow_force`/`allow_publish` gesetzt sind; sonst werden sie abgelehnt. Das Protokoll (`tl_log`) nennt je Aufruf Etikett, Werkzeug,
+Exit und Dauer, nie Werte. Mehr: [docs/grenzen.md](docs/grenzen.md), [docs/plan-mcp.md](docs/plan-mcp.md).
 
 ## Für fremde Agenten auffindbar machen
 

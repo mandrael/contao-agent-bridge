@@ -301,6 +301,19 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 - Hochgeladene Dateien einer Einsendung zählen in `file:usages`; `file:delete` endet ohne `--force` mit Exit 4. Ein gelöschtes
   Formular lässt seine Einsendungen stehen.
 
+## MCP-Werkzeuge
+
+Ist die Bridge als MCP-Server angebunden (HTTPS, Einrichtung im README, Abschnitt „MCP über HTTPS“), entspricht jedes Werkzeug einem
+`agent:*`-Befehl (`record_get` = `record:get`, Nutzdaten im Feld `values`, `--operator` setzt der Server aus dem Schlüssel). Antwort,
+Exit-Codes und Fehlercodes sind die der CLI (Tabelle oben); Exit 1 erscheint nur als allgemeiner interner Fehler, Einzelheiten stehen
+im Backend-Protokoll. Nicht als Werkzeug: `file:upload`, `template:put`, `template:create` (nur CLI). `--force` und `--publish`
+gibt es nur, wenn der Betreiber sie freigegeben hat; sonst nicht versuchen, Mensch fragen.
+
+- `busy` (Exit 4): ein anderer Schreibvorgang läuft auf der Installation; **später erneut**, nicht parallel.
+- „Status unbekannt“ (Zeitlimit): der Vorgang kann ausgeführt worden sein. **Nicht blind wiederholen**, zuerst mit `record_get`
+  (bzw. `file_get`) den Ist-Zustand prüfen.
+- 429 (zu viele Anfragen): nach `Retry-After` warten.
+
 ## Grenzen
 
 Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,

@@ -299,6 +299,19 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
 - Files uploaded with a submission count in `file:usages`; `file:delete` ends with exit 4 without `--force`. Deleting a form keeps
   its submissions.
 
+## MCP tools
+
+If the bridge is connected as an MCP server (HTTPS, setup in the README, section "MCP over HTTPS"), every tool corresponds to an
+`agent:*` command (`record_get` = `record:get`, payload in the field `values`, the server sets `--operator` from the key). Response,
+exit codes and error codes are those of the CLI (table above); exit 1 shows up only as a generic internal error, details are in the
+backend log. Not available as a tool: `file:upload`, `template:put`, `template:create` (CLI only). `--force` and `--publish` exist
+only if the operator has enabled them; otherwise do not try, ask a human.
+
+- `busy` (exit 4): another write is running on the installation; **retry later**, not in parallel.
+- "Status unknown" (time limit): the operation may have been executed. **Do not repeat it blindly**; first check the current state
+  with `record_get` (or `file_get`).
+- 429 (too many requests): wait for `Retry-After`.
+
 ## Limits
 
 Blocked: `tl_user`, `tl_user_group` (read and write); not readable through the read commands: `tl_undo`, `tl_version`,

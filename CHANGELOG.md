@@ -7,6 +7,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Geändert
+- PHP-Mindestversion der Bridge jetzt `^8.2` (vorher `^8.1`; `symfony/psr-http-message-bridge` 7.4 verlangt 8.2, produktive Installationen 8.3);
+  getestet nur mit 8.3 und 8.4. Neue Pflichtabhängigkeiten für MCP: `mcp/sdk` `~0.8.1`, `nyholm/psr7` `^1.8`,
+  `symfony/psr-http-message-bridge` `^7.4`, `symfony/rate-limiter` und `symfony/lock` (je `^6.4 || ^7.0`). Vor dem Update auf einer
+  Installation `composer update mandrael/contao-agent-bridge --with-dependencies` die Liste der mitgehobenen Pakete ansehen.
 - Formulareinsendungen (`terminal42/contao-leads`): `tl_lead_data.name` (Feldname) und `field_id`, `tl_lead.created` und
   `language` sind lesbar (vorher verborgen, weil ohne Eingabefeld); Werte bleiben geschwärzt wie bisher, `post_data` verborgen.
 
@@ -41,6 +45,16 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   beide Meldungen (Bridge-Text bis 0.5.3, Bundle-Text ab 0.5.4).
 
 ### Hinzugefügt
+- MCP über HTTPS im Kern (`docs/plan-mcp.md`; Spike und Review `docs/recherche/mcp-spike-2026-10-07.md`): Route
+  `/_agent-bridge/mcp` nur mit `agent_bridge.mcp.enabled: true` (Standard aus, wirkt nach `cache:clear`), 29 Werkzeuge aus fester
+  Positivliste (`booking_list`, `nc_show`, `nc_check` nur mit der jeweiligen Erweiterung), argv baut nur der Server, Ausführung
+  als Unterprozess mit bereinigter Umgebung, Zeitlimit 120 s und Schreibsperre im Kind (`flock`, `timeout`), Ausgabe höchstens
+  8 MB. Zugangsschlüssel in der Tabelle `tl_agent_bridge_token` (nur SHA-256), verwaltet mit `agent:mcp:token create|list|revoke`,
+  nur für Operatoren mit Administrator-Benutzer, bei jeder Anfrage erneut geprüft. Grenzen: nur HTTPS (`require_https`), Host- und
+  Origin-Liste, Körper höchstens 1 MB, keine Cookies, `Cache-Control: no-store`, Ratenbegrenzung (20 Fehlversuche je IP in
+  15 Minuten, 120 Aufrufe je Schlüssel und Minute), `--force`/`--publish` nur mit `allow_force`/`allow_publish`. Nicht als
+  Werkzeug: `file:upload`, `template:put`, `template:create`. Mit Claude Code und dem MCP-Client von Codex belegt (README,
+  Abschnitt „MCP über HTTPS“; SKILL und `docs/grenzen.md` ergänzt).
 - E2 eigene Bundles (`docs/plan-eigene-bundles.md`, „Nach der Planprüfung“; Messung
   `docs/recherche/eigene-bundles-messung-2026-10-04.md`), Kern-Code, je aktiv nur mit dem Bundle:
   `mandrael/contao-autolink`: Schreiben in `tl_autolink`, nach dem der Begriff `regex=1` hat und sich `regex` oder `tag` ändern
