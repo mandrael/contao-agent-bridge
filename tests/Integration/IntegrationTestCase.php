@@ -27,6 +27,11 @@ abstract class IntegrationTestCase extends TestCase
         $this->dir = $dir;
     }
 
+    protected function instanceDir(): string
+    {
+        return $this->dir;
+    }
+
     /**
      * @param list<string>              $args
      * @param array<string, mixed>|string|null $stdin JSON-Werte oder rohe Bytes (agent:file:upload)

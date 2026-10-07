@@ -134,14 +134,14 @@ class ExplorationTest extends IntegrationTestCase
 
         // Undo- und Versionsdaten enthalten ganze Datensätze, auch Backend-Benutzer mit Passwort-Hash.
         // Vorschau-Links enthalten signierte URLs, die ohne Anmeldung die Vorschau öffnen.
-        foreach ([['agent:record:get', 'tl_undo', '1'], ['agent:record:list', 'tl_version'], ['agent:record:list', 'tl_opt_in'], ['agent:record:list', 'tl_preview_link']] as $command) {
+        foreach ([['agent:record:get', 'tl_undo', '1'], ['agent:record:list', 'tl_version'], ['agent:record:list', 'tl_opt_in'], ['agent:record:list', 'tl_preview_link'], ['agent:record:list', 'tl_agent_bridge_token']] as $command) {
             [$exit, $json] = $this->console($command);
             $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], implode(' ', $command));
         }
 
         // Ebenso schreibend gesperrt, auf jedem Weg (Matrix L2: update/delete auf tl_preview_link liefen mit Exit 0,
         // version:restore Exit 4). Nicht vorhandene IDs: die Sperre greift vor dem Nachlesen (sonst not_found).
-        $tables = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link'];
+        $tables = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link', 'tl_agent_bridge_token'];
         $counts = fn (): array => array_map(fn (string $table): ?string => $this->sqlValue("SELECT COUNT(*) FROM $table"), $tables);
         $before = $counts();
         foreach ($tables as $table) {

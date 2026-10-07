@@ -4,6 +4,26 @@ parameters:
     agent_bridge.operators: {}
     # Hinweis auf stderr nach cache:clear, about und schreibendem SQL. false = aus (wirkt nach dem nächsten Container-Neubau).
     agent_bridge.console_hint: true
+    # MCP über HTTPS. Aus = Route nicht registriert (wirkt nach cache:clear). Die Zugangsschlüssel stehen in der Tabelle
+    # tl_agent_bridge_token (agent:mcp:token), nicht hier.
+    agent_bridge.mcp.enabled: false
+    # Absoluter Pfad zum CLI-PHP; Pflicht, sobald der Web-PHP nicht cli ist (FPM).
+    agent_bridge.mcp.php_binary: ~
+    # Zeitlimit und Schreibsperre laufen im Kind (flock, timeout); fehlen die Programme, antwortet der Endpunkt mit 500 und einer
+    # klaren Meldung im Protokoll.
+    agent_bridge.mcp.timeout_binary: /usr/bin/timeout
+    agent_bridge.mcp.flock_binary: /usr/bin/flock
+    # false nur für lokale Instanzen ohne HTTPS (DDEV); HTTPS erkennt Request::isSecure() mit Contaos Trusted Proxies.
+    agent_bridge.mcp.require_https: true
+    # Erlaubte Host- und Origin-Header; Anfragen ohne Origin sind immer erlaubt, leere Host-Liste = keine Einschränkung.
+    agent_bridge.mcp.allowed_hosts: []
+    agent_bridge.mcp.allowed_origins: []
+    # --force und --publish über MCP nur, wenn ein Mensch das ausdrücklich freigibt.
+    agent_bridge.mcp.allow_force: false
+    agent_bridge.mcp.allow_publish: false
+    # Ratenbegrenzung: Anfragen je IP in 15 Minuten vor der Anmeldung (ein gültiger Schlüssel setzt zurück), Aufrufe je Schlüssel und Minute.
+    agent_bridge.mcp.rate_limit_failures: 20
+    agent_bridge.mcp.rate_limit_calls: 120
 
 services:
     _defaults:
@@ -21,6 +41,11 @@ services:
             - '../src/Backend/DcFolderAgent.php'
             - '../src/Backend/DryRunStop.php'
             - '../src/Backend/AgentUpload.php'
+            # Je Anfrage vom Controller gebaut
+            - '../src/Mcp/ToolDispatcher.php'
+            - '../src/Mcp/RunLock.php'
+            - '../src/Mcp/BucketedLockFactory.php'
+            - '../src/Mcp/McpConfigException.php'
             # Nur mit inspiredminds/contao-event-registration, siehe MandraelContaoAgentBridgeExtension
             - '../src/Command/BookingListCommand.php'
             # Nur mit terminal42/notification_center
@@ -72,6 +97,32 @@ services:
     Mandrael\ContaoAgentBridgeBundle\Service\PageAnchors:
         arguments:
             $compositor: '@contao.fragment.compositor'
+
+    Mandrael\ContaoAgentBridgeBundle\Mcp\ConsoleRunner:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $phpBinary: '%agent_bridge.mcp.php_binary%'
+            $timeoutBinary: '%agent_bridge.mcp.timeout_binary%'
+            $flockBinary: '%agent_bridge.mcp.flock_binary%'
+
+    Mandrael\ContaoAgentBridgeBundle\Mcp\TokenStore:
+        arguments:
+            $operators: '%agent_bridge.operators%'
+
+    Mandrael\ContaoAgentBridgeBundle\Mcp\McpController:
+        public: true
+        tags: [controller.service_arguments]
+        arguments:
+            $cache: '@cache.app'
+            $projectDir: '%kernel.project_dir%'
+            $enabled: '%agent_bridge.mcp.enabled%'
+            $requireHttps: '%agent_bridge.mcp.require_https%'
+            $allowedHosts: '%agent_bridge.mcp.allowed_hosts%'
+            $allowedOrigins: '%agent_bridge.mcp.allowed_origins%'
+            $allowForce: '%agent_bridge.mcp.allow_force%'
+            $allowPublish: '%agent_bridge.mcp.allow_publish%'
+            $failureLimit: '%agent_bridge.mcp.rate_limit_failures%'
+            $callLimit: '%agent_bridge.mcp.rate_limit_calls%'
 
     Mandrael\ContaoAgentBridgeBundle\Service\LogReader:
         arguments:
