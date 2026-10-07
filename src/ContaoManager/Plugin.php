@@ -10,6 +10,7 @@ use Contao\ManagerPlugin\Bundle\Config\BundleConfig;
 use Contao\ManagerPlugin\Bundle\Parser\ParserInterface;
 use Contao\ManagerPlugin\Routing\RoutingPluginInterface;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\McpController;
+use Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthController;
 use Mandrael\ContaoAgentBridgeBundle\MandraelContaoAgentBridgeBundle;
 use Symfony\Component\Config\Loader\LoaderResolverInterface;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -44,6 +45,27 @@ class Plugin implements BundlePluginInterface, RoutingPluginInterface
             '/_agent-bridge/mcp',
             ['_controller' => McpController::class, '_stateless' => true, '_token_check' => false],
             methods: ['POST', 'DELETE', 'GET'], // GET beantwortet der Controller mit 405 statt der 404 von Contaos Seitenrouter
+        ));
+
+        if (!$container->hasParameter('agent_bridge.mcp.oauth.enabled') || true !== $container->getParameter('agent_bridge.mcp.oauth.enabled')) {
+            return $collection;
+        }
+
+        // Issuer = https://<host>[:port] ohne Pfad; sonst bricht der Bau des Routing-Caches (cache:clear) ab.
+        if (!preg_match('#^https://[a-z0-9.-]+(:\d+)?$#D', (string) $container->getParameter('agent_bridge.mcp.oauth.issuer'))) {
+            throw new \InvalidArgumentException('agent_bridge.mcp.oauth.issuer must be https://<host>[:port] without path or trailing slash.');
+        }
+
+        // Metadaten und Token-Endpunkt ohne Firewall und Sitzung; die Freigabe mit _scope backend (Contao-Login, 2FA, CSRF).
+        $public = ['_stateless' => true, '_token_check' => false];
+        $collection->add('agent_bridge_oauth_resource', new Route('/.well-known/oauth-protected-resource'.OAuthController::MCP_PATH, ['_controller' => OAuthController::class.'::protectedResource'] + $public, methods: ['GET']));
+        $collection->add('agent_bridge_oauth_resource_root', new Route('/.well-known/oauth-protected-resource', ['_controller' => OAuthController::class.'::protectedResource'] + $public, methods: ['GET']));
+        $collection->add('agent_bridge_oauth_server', new Route('/.well-known/oauth-authorization-server', ['_controller' => OAuthController::class.'::authorizationServer'] + $public, methods: ['GET']));
+        $collection->add('agent_bridge_oauth_token', new Route('/_agent-bridge/oauth/token', ['_controller' => OAuthController::class.'::token'] + $public, methods: ['POST']));
+        $collection->add('agent_bridge_oauth_authorize', new Route(
+            $container->getParameter('contao.backend.route_prefix').'/agent-bridge/oauth/authorize',
+            ['_controller' => OAuthController::class.'::authorize', '_scope' => 'backend'],
+            methods: ['GET', 'POST'],
         ));
 
         return $collection;

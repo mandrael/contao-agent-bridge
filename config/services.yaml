@@ -24,6 +24,12 @@ parameters:
     # Ratenbegrenzung: Anfragen je IP in 15 Minuten vor der Anmeldung (ein gültiger Schlüssel setzt zurück), Aufrufe je Schlüssel und Minute.
     agent_bridge.mcp.rate_limit_failures: 20
     agent_bridge.mcp.rate_limit_calls: 120
+    # OAuth am MCP-Endpunkt (nur zusammen mit agent_bridge.mcp.enabled; wirkt nach cache:clear). issuer Pflicht bei an:
+    # https://<host>[:port] ohne Pfad. Clients nur über CIMD von diesen Hosts (exakt).
+    agent_bridge.mcp.oauth.enabled: false
+    agent_bridge.mcp.oauth.issuer: ''
+    agent_bridge.mcp.oauth.client_hosts: ['claude.ai']
+    agent_bridge.mcp.oauth.grant_days: 90
 
 services:
     _defaults:
@@ -46,6 +52,7 @@ services:
             - '../src/Mcp/RunLock.php'
             - '../src/Mcp/BucketedLockFactory.php'
             - '../src/Mcp/McpConfigException.php'
+            - '../src/Mcp/OAuth/{OAuthId,OAuthClient,OAuthAccessToken,OAuthAuthCode,OAuthRefreshToken,LoopbackAuthCodeGrant}.php'
             # Nur mit inspiredminds/contao-event-registration, siehe MandraelContaoAgentBridgeExtension
             - '../src/Command/BookingListCommand.php'
             # Nur mit terminal42/notification_center
@@ -123,6 +130,30 @@ services:
             $allowPublish: '%agent_bridge.mcp.allow_publish%'
             $failureLimit: '%agent_bridge.mcp.rate_limit_failures%'
             $callLimit: '%agent_bridge.mcp.rate_limit_calls%'
+            $oauthEnabled: '%agent_bridge.mcp.oauth.enabled%'
+            $issuer: '%agent_bridge.mcp.oauth.issuer%'
+
+    Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthStore:
+        arguments:
+            $cache: '@cache.app'
+            $operators: '%agent_bridge.operators%'
+            $clientHosts: '%agent_bridge.mcp.oauth.client_hosts%'
+            $grantDays: '%agent_bridge.mcp.oauth.grant_days%'
+
+    # Schlüssel für Codes und Refresh-Tokens per HKDF aus dem Kernel-Schlüssel; nie ausgeben oder loggen.
+    Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthController:
+        public: true
+        tags: [controller.service_arguments]
+        arguments:
+            $csrf: '@contao.csrf.token_manager'
+            $csrfTokenName: '%contao.csrf_token_name%'
+            $secret: '%kernel.secret%'
+            $operators: '%agent_bridge.operators%'
+            $mcpEnabled: '%agent_bridge.mcp.enabled%'
+            $oauthEnabled: '%agent_bridge.mcp.oauth.enabled%'
+            $issuer: '%agent_bridge.mcp.oauth.issuer%'
+            $backendPrefix: '%contao.backend.route_prefix%'
+            $requireHttps: '%agent_bridge.mcp.require_https%'
 
     Mandrael\ContaoAgentBridgeBundle\Service\LogReader:
         arguments:

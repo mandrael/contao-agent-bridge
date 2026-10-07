@@ -49,6 +49,9 @@ final class McpController
         private readonly bool $allowPublish,
         private readonly int $failureLimit,
         private readonly int $callLimit,
+        private readonly OAuth\OAuthStore|null $oauth = null,
+        private readonly bool $oauthEnabled = false,
+        private readonly string $issuer = '',
     ) {
     }
 
@@ -93,10 +96,18 @@ final class McpController
         }
 
         // Schema "Bearer" ohne Beachtung der Groß-/Kleinschreibung (RFC 7235)
-        $key = 1 === preg_match('/^Bearer +(\S+)$/Di', (string) $request->headers->get('Authorization', ''), $m) ? $this->tokens->authenticate($m[1]) : null;
+        $bearer = 1 === preg_match('/^Bearer +(\S+)$/Di', (string) $request->headers->get('Authorization', ''), $m) ? $m[1] : null;
+        $key = match (true) {
+            null === $bearer => null,
+            $this->oauthEnabled && null !== $this->oauth && str_starts_with($bearer, OAuth\OAuthAccessToken::PREFIX) => $this->oauth->authenticateAccess($bearer, $this->issuer.OAuth\OAuthController::MCP_PATH),
+            default => $this->tokens->authenticate($bearer),
+        };
 
         if (null === $key) {
-            return $this->error(401, 'unauthorized', ['WWW-Authenticate' => 'Bearer']);
+            // Mit OAuth: Hinweis auf die Resource-Metadaten (RFC 9728), sonst startet Claude keine Anmeldung.
+            $challenge = $this->oauthEnabled ? \sprintf('Bearer resource_metadata="%s/.well-known/oauth-protected-resource%s", scope="%s"', $this->issuer, OAuth\OAuthController::MCP_PATH, OAuth\OAuthStore::SCOPE).(null !== $bearer ? ', error="invalid_token"' : '') : 'Bearer';
+
+            return $this->error(401, 'unauthorized', ['WWW-Authenticate' => $challenge]);
         }
 
         $ipLimiter->reset();

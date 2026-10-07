@@ -119,7 +119,7 @@ class TokenStore
         }
     }
 
-    private function adminProblem(string $operator): string|null
+    public function adminProblem(string $operator): string|null
     {
         $username = $this->operators[$operator] ?? null;
 
