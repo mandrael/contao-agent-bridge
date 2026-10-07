@@ -129,6 +129,8 @@ final class OAuthController
             $problem = match (true) {
                 'code' !== ($q['response_type'] ?? null) => 'response_type',
                 !\is_string($q['code_challenge'] ?? null) || 'S256' !== ($q['code_challenge_method'] ?? null) => 'pkce',
+                // league trimmt state; der Client erwartet ihn unverändert zurück, darum Randleerzeichen gar nicht annehmen
+                \is_string($q['state'] ?? null) && $q['state'] !== trim($q['state']) => 'state',
                 !$this->resourceMatches($q['resource'] ?? null) => 'resource',
                 null === $doc => 'client',
                 !LoopbackAuthCodeGrant::allowed($uri, $doc['redirect_uris'], $clientId) => 'redirect',
@@ -143,7 +145,8 @@ final class OAuthController
                 return $this->page(403, 'forbidden');
             }
 
-            $operators = array_keys(array_filter($this->operators, fn (string $u, string $op): bool => $u === $user->username && null === $this->tokens->adminProblem($op), ARRAY_FILTER_USE_BOTH));
+            // Etiketten über 64 Zeichen passen nicht in tl_agent_bridge_oauth.operator: nicht anbieten statt 500
+            $operators = array_keys(array_filter($this->operators, fn (string $u, string $op): bool => $u === $user->username && \strlen($op) <= 64 && null === $this->tokens->adminProblem($op), ARRAY_FILTER_USE_BOTH));
 
             if ([] === $operators) {
                 return $this->page(403, 'no_operator');
@@ -151,8 +154,7 @@ final class OAuthController
 
             $server = $this->server();
             $authRequest = $server->validateAuthorizationRequest($this->psr($request));
-            // Wie league (trim) auf allen Wegen, auch beim Ablehnen: der Client vergleicht den zurückgegebenen Wert
-            $state = \is_string($q['state'] ?? null) && '' !== trim($q['state']) ? trim($q['state']) : null;
+            $state = \is_string($q['state'] ?? null) && '' !== $q['state'] ? $q['state'] : null;
 
             if ($request->isMethod('GET')) {
                 return $this->page(200, null, [

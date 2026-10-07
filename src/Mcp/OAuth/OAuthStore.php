@@ -358,6 +358,18 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
     }
 
     /**
+     * Für abgelaufene Refresh-Tokens (ReplayAwareRefreshTokenGrant): nur lesen; war das Token schon verbraucht, ist es ein Replay.
+     */
+    public function revokeGrantIfRefreshReused(string $tokenId): void
+    {
+        $row = $this->connection->fetchAssociative("SELECT grant_id, revoked FROM tl_agent_bridge_oauth_token WHERE token_hash = ? AND kind = 'refresh'", [hash('sha256', $tokenId)]);
+
+        if (false !== $row && '' !== (string) $row['revoked']) {
+            $this->revokeGrant((string) $row['grant_id'], 'refresh token reused');
+        }
+    }
+
+    /**
      * @return non-empty-string|null Grant-Kennung, wenn das Token frisch war und der Grant gültig ist
      */
     private function consume(string $kind, string $id): string|null

@@ -48,6 +48,18 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   beide Meldungen (Bridge-Text bis 0.5.3, Bundle-Text ab 0.5.4).
 
 ### Hinzugefügt
+- OAuth am MCP-Endpunkt (`docs/plan-mcp-oauth.md`; Spike `docs/recherche/oauth-spike-2026-10-07.md`; Gutachten
+  `docs/gutachten/gutachten-*-oauth-*`), nur mit `agent_bridge.mcp.oauth.enabled: true` neben `agent_bridge.mcp.enabled` (Standard aus,
+  wirkt nach `cache:clear`): Autorisierungsserver mit Authorization Code und PKCE (S256), Client-Beschreibung per CIMD nur von
+  `agent_bridge.mcp.oauth.client_hosts` (Standard `claude.ai`), Metadaten (RFC 9728, RFC 8414), Freigabeseite im Contao-Backend (Login
+  samt Zwei-Faktor, nur Administratoren mit Operator, CSRF, `iss`) und Token-Endpunkt `/_agent-bridge/oauth/token`. Access-Token
+  (`abo_`, 1 Stunde) und Refresh-Token (30 Tage, rollierend, Wiederverwendung widerruft die Freigabe) liegen nur als SHA-256 in der
+  Datenbank; der MCP-Endpunkt nimmt sie neben den festen Schlüsseln (`abm_`) an (401 mit `WWW-Authenticate`, 403 `insufficient_scope`).
+  Pflichtparameter `agent_bridge.mcp.oauth.issuer` (`https://<host>[:port]`), `grant_days` 1 bis 1826 (Standard 90). Neuer Befehl
+  `agent:mcp:oauth list|revoke <grant_id>` (nie als MCP-Werkzeug). Mit Claude Code 2.1.290 belegt; claude.ai, Handy und Cowork
+  stehen aus. Neue Pflichtabhängigkeit `league/oauth2-server` `^9.4` (zieht `league/event`, `defuse/php-encryption`,
+  `paragonie/random_compat`) und zwei neue Tabellen `tl_agent_bridge_oauth`, `tl_agent_bridge_oauth_token` (`contao:migrate`).
+  Dokumentiert in README (Abschnitt „MCP über HTTPS“), SKILL und `docs/grenzen.md`.
 - MCP über HTTPS im Kern (`docs/plan-mcp.md`; Spike und Review `docs/recherche/mcp-spike-2026-10-07.md`): Route
   `/_agent-bridge/mcp` nur mit `agent_bridge.mcp.enabled: true` (Standard aus, wirkt nach `cache:clear`), 29 Werkzeuge aus fester
   Positivliste (`booking_list`, `nc_show`, `nc_check` nur mit der jeweiligen Erweiterung), argv baut nur der Server, Ausführung

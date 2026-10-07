@@ -313,6 +313,9 @@ gibt es nur, wenn der Betreiber sie freigegeben hat; sonst nicht versuchen, Mens
 - „Status unbekannt“ (Zeitlimit): der Vorgang kann ausgeführt worden sein. **Nicht blind wiederholen**, zuerst mit `record_get`
   (bzw. `file_get`) den Ist-Zustand prüfen.
 - 429 (zu viele Anfragen): nach `Retry-After` warten.
+- OAuth (Anmeldung im Backend statt festem Schlüssel) ist Sache der Einrichtung; nichts selbst einrichten. 401 mit `WWW-Authenticate`: Anmeldung
+  abgelaufen oder widerrufen, **Mensch neu anmelden lassen**, nicht wiederholen. 403 `insufficient_scope`: dem Token fehlt der Scope `mcp`, neu anmelden.
+  `agent:mcp:oauth` gibt es nicht als Werkzeug.
 
 ## Grenzen
 

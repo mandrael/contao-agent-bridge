@@ -311,6 +311,9 @@ only if the operator has enabled them; otherwise do not try, ask a human.
 - "Status unknown" (time limit): the operation may have been executed. **Do not repeat it blindly**; first check the current state
   with `record_get` (or `file_get`).
 - 429 (too many requests): wait for `Retry-After`.
+- OAuth (sign-in in the backend instead of a fixed key) is a setup matter; do not set it up yourself. 401 with `WWW-Authenticate`: sign-in
+  expired or revoked, **have a human sign in again**, do not retry. 403 `insufficient_scope`: the token lacks the scope `mcp`, sign in again.
+  `agent:mcp:oauth` is not available as a tool.
 
 ## Limits
 

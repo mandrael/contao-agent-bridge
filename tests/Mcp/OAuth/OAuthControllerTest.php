@@ -270,8 +270,11 @@ class OAuthControllerTest extends TestCase
         $expired = $this->craftRefreshToken('expired-unused-id', $grant, time() - 60);
         $this->db->insert('tl_agent_bridge_oauth_token', ['kind' => 'refresh', 'token_hash' => hash('sha256', 'expired-unused-id'), 'grant_id' => $grant, 'expires' => time() - 60]);
 
-        $this->assertSame([400, self::INVALID_GRANT], $this->token($controller, ['grant_type' => 'refresh_token', 'refresh_token' => $expired, 'client_id' => 'https://claude.ai/oauth/a']));
-        $this->assertNotNull($store->authenticateAccess($live['access_token'], 'https://cms.example/_agent-bridge/mcp'), 'a first use of an expired token is no replay');
+        // Zweimal: der erste Versuch darf das abgelaufene Token nicht verbrauchen, sonst hielte der zweite es für ein Replay
+        foreach ([1, 2] as $attempt) {
+            $this->assertSame([400, self::INVALID_GRANT], $this->token($controller, ['grant_type' => 'refresh_token', 'refresh_token' => $expired, 'client_id' => 'https://claude.ai/oauth/a']));
+            $this->assertNotNull($store->authenticateAccess($live['access_token'], 'https://cms.example/_agent-bridge/mcp'), "attempt $attempt: an unused expired token is no replay");
+        }
     }
 
     public function testASuccessfulExchangeResetsTheFailureCounter(): void

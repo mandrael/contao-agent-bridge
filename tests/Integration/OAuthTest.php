@@ -582,12 +582,19 @@ class OAuthTest extends IntegrationTestCase
         $this->ensureClient();
     }
 
-    public function testStateComesBackTrimmedOnEveryPathAndLeagueErrorsCarryIss(): void
+    public function testStateComesBackUnchangedOnEveryPathAndLeagueErrorsCarryIss(): void
     {
         $this->configure(true);
         $jar = new \ArrayObject();
-        $state = bin2hex(random_bytes(5));
-        [$query] = $this->authQuery(4010, ['state' => '  st-'.$state.' ']);
+        $state = 'st-'.bin2hex(random_bytes(5)).' ~.-_x';
+
+        // Randleerzeichen würde league trimmen: Fehlerseite statt einer Antwort mit verändertem state
+        [$query] = $this->authQuery(4010, ['state' => '  '.$state.' ']);
+        [$status, , $page] = $this->approvalPage($jar, 'oauth-a', $query);
+        $this->assertSame(400, $status);
+        $this->assertStringContainsString('state', $page);
+
+        [$query] = $this->authQuery(4010, ['state' => $state]);
         [, , $page] = $this->approvalPage($jar, 'oauth-a', $query);
         [$token, $action] = $this->form($page);
 
@@ -595,17 +602,17 @@ class OAuthTest extends IntegrationTestCase
             [$status, $headers] = $this->request($jar, 'POST', $action, ['REQUEST_TOKEN' => $token, 'decision' => $decision, 'operator' => 'it-oauth-a']);
             parse_str((string) parse_url($headers['location'][0] ?? '', PHP_URL_QUERY), $params);
             $this->assertSame(302, $status);
-            $this->assertSame(['st-'.$state, $this->base()], [$params['state'] ?? null, $params['iss'] ?? null], $decision);
+            $this->assertSame([$state, $this->base()], [$params['state'] ?? null, $params['iss'] ?? null], $decision);
         }
 
-        // Fehler aus league (unbekannter Scope): Weiterleitung mit Fehler, getrimmtem state und iss
-        [$query] = $this->authQuery(4011, ['state' => ' st-'.$state.' ', 'scope' => 'bogus']);
+        // Fehler aus league (unbekannter Scope): Weiterleitung mit Fehler, state und iss
+        [$query] = $this->authQuery(4011, ['state' => $state, 'scope' => 'bogus']);
         [$status, $headers] = $this->approvalPage($jar, 'oauth-a', $query);
         $location = $headers['location'][0] ?? '';
         parse_str((string) parse_url($location, PHP_URL_QUERY), $params);
         $this->assertSame(302, $status);
         $this->assertSame('localhost:4011', parse_url($location, PHP_URL_HOST).':'.parse_url($location, PHP_URL_PORT));
-        $this->assertSame(['invalid_scope', 'st-'.$state, $this->base()], [$params['error'] ?? null, $params['state'] ?? null, $params['iss'] ?? null]);
+        $this->assertSame(['invalid_scope', $state, $this->base()], [$params['error'] ?? null, $params['state'] ?? null, $params['iss'] ?? null]);
     }
 
     public function testTheBodyOfTheTokenEndpointIsLimited(): void

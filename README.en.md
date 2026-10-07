@@ -70,7 +70,7 @@ without explicit instruction.
 | `agent:template:restore <id> --operator=<label>` | Restores the state before a `template:put` byte for byte (ID from its result), only if the file is still as the bridge wrote it; admin operators only while the switch is open |
 | `agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
 | `agent:mcp:token create --operator=<label> [--expires=YYYY-MM-DD]`<br>`agent:mcp:token list`<br>`agent:mcp:token revoke <id>` | Access keys for the MCP endpoint (HTTPS, switch `agent_bridge.mcp.enabled`): `create` prints the key exactly once (only the hash is stored, valid 90 days by default, only for operators whose backend user is an administrator), `revoke` takes effect immediately; never offered as an MCP tool |
-| `agent:mcp:oauth list`<br>`agent:mcp:oauth revoke <grant_id>` | OAuth grants of the MCP endpoint (switch `agent_bridge.mcp.oauth.enabled`, given in the backend by administrators): `revoke` takes effect immediately on access and refresh tokens; never offered as an MCP tool |
+| `agent:mcp:oauth list`<br>`agent:mcp:oauth revoke <grant_id>` | OAuth grants of the MCP endpoint (switch `agent_bridge.mcp.oauth.enabled`; given by administrators in the backend, never via CLI): `list` shows id, client, operator, user, status, expiry and last use, `revoke` takes effect at once on access and refresh tokens; never an MCP tool |
 | `agent:skill [--lang=de\|en] [--format=text\|json] [--snippet]` | "START HERE": agent guide (`SKILL.md`) of the installed version as plain text with a header line (bundle and Contao version); `--format=json` in the usual envelope; `--snippet` prints a paragraph for the agent's `CLAUDE.md`/`AGENTS.md` instead (project path, PHP binary, operator labels only); no path argument, read from the package directory (read only) |
 
 Positions: `--into` appends to the end of the children of `<pid>`, `--after` places behind, `--before` in front of the sibling.
@@ -206,6 +206,10 @@ parameters:
 | `agent_bridge.mcp.require_https` | `true` | `false` only for local instances without HTTPS (DDEV) |
 | `agent_bridge.mcp.allow_force`, `…allow_publish` | `false` | Offer `--force` and `--publish` at all (see security limits) |
 | `agent_bridge.mcp.rate_limit_failures`, `…rate_limit_calls` | `20`, `120` | Requests per IP in 15 minutes before authentication (a valid key resets it); calls per key and minute |
+| `agent_bridge.mcp.oauth.enabled` | `false` | OAuth sign-in in addition to the fixed keys (only together with `agent_bridge.mcp.enabled`, see below) |
+| `agent_bridge.mcp.oauth.issuer` | empty | **Required with OAuth:** public address of the installation, `https://<host>[:port]` without path and without trailing slash; otherwise `cache:clear` aborts |
+| `agent_bridge.mcp.oauth.client_hosts` | `[claude.ai]` | Hosts clients may load their description (CIMD) from (exact match) |
+| `agent_bridge.mcp.oauth.grant_days` | `90` | Lifetime of a grant in days, 1 to 1826 (otherwise `cache:clear` aborts) |
 
 Contao detects HTTPS through `Request::isSecure()`: behind a reverse proxy set `TRUSTED_PROXIES` in the file `.env`, otherwise
 every request counts as HTTP (403) and the rate limit counts the proxy's address. The child inherits no environment variables of
@@ -244,6 +248,49 @@ bearer_token_env_var = "ACLI_MCP_KEY"
 
 Own CA: `CODEX_CA_CERTIFICATE=/path/to/rootCA.pem`. Both clients are verified with read and write calls (for Codex only its MCP
 client without a model run, `docs/recherche/mcp-spike-2026-10-07.md`, German).
+
+**OAuth (sign-in without a fixed key):** For the claude.ai connector (browser, phone, Cowork) and for Claude Code without a key in
+its configuration. **Off by default.** An administrator approves access once in the Contao backend; the client receives short-lived
+tokens and renews them itself. Enable it in `config/config.yaml`, then run `contao:migrate` (two new tables
+`tl_agent_bridge_oauth`, `tl_agent_bridge_oauth_token`) and `cache:clear`:
+
+```yaml
+parameters:
+    agent_bridge.mcp.enabled: true
+    agent_bridge.mcp.oauth.enabled: true
+    agent_bridge.mcp.oauth.issuer: 'https://example.com'   # public address, no path
+    agent_bridge.mcp.oauth.grant_days: 90                  # optional, 1 to 1826
+```
+
+The MCP address in the client must be `<issuer>/_agent-bridge/mcp` (otherwise `invalid_target`). The server provides: the metadata
+`/.well-known/oauth-protected-resource` (also with the path `/_agent-bridge/mcp`) and `/.well-known/oauth-authorization-server`, the
+approval page under the backend path (`/contao/agent-bridge/oauth/authorize`, depending on `contao.backend.route_prefix`) and the token
+endpoint `/_agent-bridge/oauth/token`. Without sign-in the MCP endpoint answers 401 with `WWW-Authenticate`, which is how the client
+starts the sign-in.
+
+**Sign-in = Contao backend login** (with two-factor if enabled). Only an administrator who is mapped to an operator from
+`agent_bridge.operators` can approve; it is not offered during "Switch user". The approval page names client, return address and user and lets
+you pick the operator. Clients are accepted only through their description (CIMD) from `client_hosts`; there is no open registration.
+A grant is as powerful as a fixed administrator key and is re-checked on every request (user, administrator right, mapping, expiry,
+revocation).
+
+**Claude Code with OAuth:** without `--header`; a fixed `Authorization` header switches OAuth off in Claude Code.
+
+```bash
+claude mcp add --transport http contao https://example.com/_agent-bridge/mcp
+# in Claude Code: /mcp, choose "contao" and sign in (or: claude mcp login contao); the browser opens the approval page
+```
+
+Own CA (e.g. mkcert in DDEV): set `NODE_EXTRA_CA_CERTS` here too. **claude.ai:** create the connector with the MCP address and set
+`agent_bridge.mcp.allowed_origins: ['https://claude.ai']`, otherwise the endpoint answers 403 before sign-in if claude.ai sends an
+`Origin`. Whether it does is not yet verified (Claude Code sends none); the acceptance test with claude.ai is still open and needs a
+publicly reachable instance. `allowed_hosts` must contain the host as well.
+
+**Management:** `agent:mcp:oauth list` shows per grant `grant_id`, client, operator, user, status, expiry and last use;
+`agent:mcp:oauth revoke <grant_id>` takes effect at once on access and refresh tokens (no `cache:clear`). The fixed keys (`abm_`) stay
+valid in parallel. Lifetimes: code 5 minutes, access token 1 hour, refresh token 30 days (rolling, renewed on each refresh), grant
+`grant_days` (then sign in again). The log (`tl_log`) shows `via=oauth grant=<grant_id>`, never a token. Limits (approval phishing,
+rate limiting, reuse): [docs/grenzen.md](docs/grenzen.md) (German).
 
 **Tools** (names with underscore instead of colon, arguments like the command, payload (JSON object, only for write tools with stdin) in the field `values`): `skill`, `describe`,
 `inventory`, `record_get`, `record_list`, `record_create`, `record_update`, `record_visibility`, `record_move`, `record_delete`,
