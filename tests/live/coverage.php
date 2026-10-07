@@ -19,7 +19,7 @@ declare(strict_types=1);
  * Ohne Angabe läuft alles. ACLI_SKIP: Liste von Präfixen, die der Lauf auslässt (Rest-Lauf, siehe run.sh); ACLI_LABEL: Name des Segments
  * in den Scaffold-Zeilen (Rest-Lauf: „rest“).
  * L2: Segmente tl_content:accordionSingle, tl_content:player, tl_content:rs_col (Rocksolid Columns), tl_content:rsce_tao, tl_module:faqlist,
- * tl_module:rsce_tao, tl_form_field:altcha, tl_calendar_feed und die Matrix rsce-tao (Nachweise der TAO-Nutzlasten, braucht deren Fixtures).
+ * tl_module:rsce_tao, tl_form_field:altcha, tl_form_field:mp_form_pageswitch, tl_form_field:countryselect, tl_form_field:fieldsetStart (Bedingung; E2, conditionalformfields), tl_calendar_feed und die Matrix rsce-tao (Nachweise der TAO-Nutzlasten, braucht deren Fixtures).
  * tests/live/run.sh führt Segmente einzeln aus und fügt sie über tests/live/merge.php zusammen.
  * ACLI_ABORT_AFTER_CREATES=<n>: Gegenprobe, wirft nach dem n-ten Anlegen; die Registry muss alles wieder abräumen.
  *
@@ -2733,11 +2733,15 @@ function l2Fixtures(): void
     $want = static fn (string $table, string $type): bool => array_key_exists($type, $universe[$table] ?? []) && (wanted("$table:$type") || wantedMatrix('rsce-tao') && str_starts_with($type, 'rsce_tao_'));
     $any = [];
 
-    foreach ([['tl_content', [...TAO_CONTENT, 'accordionSingle', 'player', 'rs_columns_start', 'rs_columns_stop', 'rs_column_start', 'rs_column_stop']], ['tl_module', [...TAO_MODULE, 'faqlist']], ['tl_form_field', ['altcha']]] as [$table, $types]) {
+    foreach ([['tl_content', [...TAO_CONTENT, 'accordionSingle', 'player', 'rs_columns_start', 'rs_columns_stop', 'rs_column_start', 'rs_column_stop']], ['tl_module', [...TAO_MODULE, 'faqlist']], ['tl_form_field', ['altcha', 'mp_form_pageswitch', 'countryselect']]] as [$table, $types]) {
         foreach ($types as $type) {
             $want($table, $type) && $any[] = "$table:$type";
         }
     }
+
+    // Formular-Erweiterungen (E2): conditionalformfields hängt seine Felder an fieldsetStart, kein eigener Typ.
+    $conditional = wanted('tl_form_field:fieldsetStart') && array_key_exists('fieldsetStart', $universe['tl_form_field'] ?? []) && [] !== sql("SHOW COLUMNS FROM tl_form_field LIKE 'isConditionalFormField'");
+    $conditional && $any[] = 'tl_form_field:fieldsetStart (Bedingung)';
 
     // Kalender-Feed (nur wo ein Backend-Modul die Tabelle bearbeitet) auch für version:restore.
     $feedModule = [] !== array_filter(inventory()['globals']['BE_MOD'] ?? [], static fn ($group): bool => is_array($group) && [] !== array_filter($group, static fn ($module): bool => is_array($module) && in_array('tl_calendar_feed', (array) ($module['tables'] ?? []), true)));
@@ -2879,6 +2883,39 @@ function l2Fixtures(): void
     if ($want('tl_module', 'faqlist')) {
         $values = ['faq_categories' => [(int) sql('SELECT MIN(id) FROM tl_faq_category')[0][0]], 'faq_readerModule' => (int) (sql("SELECT MIN(id) FROM tl_module WHERE type = 'faqreader'")[0][0] ?? 0), 'cssID' => ['acli-id', 'acli-klasse']];
         l2Stored('tl_module', 'faqlist', l1bFixture('tl_module', 'faqlist', ['--into='.$theme], ['name' => "$marker-faqlist", 'type' => 'faqlist', ...$values], true), $values);
+    }
+
+    // mp_forms (Seitenwechsel), countryselect, conditionalformfields: gesendete Nichtstandardwerte, vor jeder Kopie gegen record:get.
+    $form = ['--into='.l1bBase('form')];
+
+    if ($want('tl_form_field', 'mp_form_pageswitch')) {
+        $values = ['label' => 'Seitenwechsel', 'mp_forms_backButton' => 'Zurück', 'slabel' => 'Weiter', 'mp_forms_backFragment' => 'rueck', 'mp_forms_nextFragment' => 'vor', 'class' => 'acli', 'accesskey' => 'w'];
+        l2Stored('tl_form_field', 'mp_form_pageswitch', l1bFixture('tl_form_field', 'mp_form_pageswitch', $form, ['type' => 'mp_form_pageswitch', ...$values], true), $values);
+        $values = ['label' => 'Seitenwechsel Bild', 'slabel' => 'Weiter', 'imageSubmit' => true, 'singleSRC' => $ctx['png'], 'mp_forms_nextFragment' => 'bild'];
+        l2Stored('tl_form_field', 'mp_form_pageswitch (Bildschaltfläche)', l1bFixture('tl_form_field', 'mp_form_pageswitch (Bildschaltfläche)', $form, ['type' => 'mp_form_pageswitch', ...$values], true), $values);
+    }
+
+    if ($want('tl_form_field', 'countryselect')) {
+        $values = ['name' => 'land', 'label' => 'Land', 'mandatory' => true, 'multiple' => true, 'mSize' => '4', 'placeholder' => 'Bitte wählen', 'countryselect_important' => 'AT,DE', 'value' => 'AT', 'class' => 'acli'];
+        l2Stored('tl_form_field', 'countryselect', l1bFixture('tl_form_field', 'countryselect', $form, ['type' => 'countryselect', ...$values], true), $values);
+
+        // Mehrfachauswahl mit eval csv (countryselect_exclude): schreiben als Liste, lesen liefert die gespeicherte CSV-Zeichenkette;
+        // der Rundlauf (get → create mit dem Gelesenen) verlangt dieselbe Form. Messung, kein Fix (Befund E2).
+        $values = ['name' => 'ohne', 'countryselect_exclude' => ['FR', 'IT']];
+        $id = l1bFixture('tl_form_field', 'countryselect (Ausschluss, csv)', $form, ['type' => 'countryselect', ...$values], true, false);
+
+        if ($id > 0) {
+            [$exit, $json] = console(['agent:record:get', 'tl_form_field', (string) $id, '--operator=it-admin']);
+            $read = $json['record']['countryselect_exclude'] ?? null;
+            [$exit2, $json2] = console(['agent:record:create', 'tl_form_field', ...$form, '--operator=it-admin'], ['type' => 'countryselect', 'name' => 'ohne2', 'countryselect_exclude' => $read]);
+            $ok = 0 === $exit && 0 === $exit2 && canon($read) === canon($values['countryselect_exclude']);
+            row('tl_form_field', 'countryselect (Ausschluss, csv)', 'rundlauf-csv', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Liste geschrieben, gleich gelesen, mit dem Gelesenen angelegt' : 'record:get liefert '.json_encode($read, JSON_UNESCAPED_UNICODE).' statt '.json_encode($values['countryselect_exclude']).'; record:create mit dem Gelesenen: Exit '.$exit2.' '.($json2['code'] ?? '').' '.json_encode($json2['fields'] ?? [], JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    if ($conditional) {
+        $values = ['label' => 'Nur für Österreich', 'class' => 'acli', 'isConditionalFormField' => true, 'conditionalFormFieldCondition' => "land=='AT'"];
+        l2Stored('tl_form_field', 'fieldsetStart (Bedingung)', l1bFixture('tl_form_field', 'fieldsetStart (Bedingung)', $form, ['type' => 'fieldsetStart', ...$values], true), $values);
     }
 
     if ($want('tl_form_field', 'altcha')) {

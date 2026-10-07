@@ -49,7 +49,7 @@ class RecordWriter
     // Baum- und Auswahl-Widgets erwarten mehrere Werte kommagetrennt, nicht als Array; ebenso Picker von Erweiterungen,
     // die wie diese eval.fieldType tragen (z. B. nodePicker aus terminal42/contao-node); cfgTags (codefog/tags-bundle) liest
     // einen Komma-String (explode), ein Array wäre ein TypeError.
-    private const LIST_AS_STRING_WIDGETS = ['fileTree', 'pageTree', 'picker', 'cfgTags'];
+    public const LIST_AS_STRING_WIDGETS = ['fileTree', 'pageTree', 'picker', 'cfgTags'];
 
     // Lesbar, aber für Agenten nie schreibbar (auch nicht über undo), mit Grund: Gateways tragen die Transport-Einstellungen
     // jeder Mail; Einsendungen (terminal42/contao-leads) sind Personendaten, ihr Export bleibt im Backend (strenger als dort).

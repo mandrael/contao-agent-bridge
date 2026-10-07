@@ -1,82 +1,6 @@
 tabelle	typ	operation	version	rolle	status	nachweis
 tl_page	rootfallback	frontend-nach-anlegen	5.3	it-admin	ok	Demo-Host nach Fallback-Wurzel acli-fb.invalid: / ohne und mit Accept-Language it/de und 404 frisch abgerufen (Contao-Cache miss), Status 200/200/200/404, Seitenkörper gleich wie vor den Root-Schritten
 tl_page	root	frontend-nach-anlegen	5.3	it-admin	ok	Demo-Host nach Root acli-root.invalid: / ohne und mit Accept-Language it/de und 404 frisch abgerufen (Contao-Cache miss), Status 200/200/200/404, Seitenkörper gleich wie vor den Root-Schritten
-tl_form_field	captcha	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	captcha	get	5.3	it-admin	ok	
-tl_form_field	captcha	create	5.3	it-admin	ok	id 113, Version 1
-tl_form_field	captcha	rundlauf	5.3	it-admin	ok	7 Felder gleich
-tl_form_field	captcha	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	captcha	verschieben	5.3	it-admin	ok	sorting 752 vor 768
-tl_form_field	captcha	loeschen	5.3	it-admin	ok	
-tl_form_field	captcha	undo	5.3	it-admin	ok	Original-ID 113
-tl_form_field	captcha	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	checkbox	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	checkbox	get	5.3	it-admin	ok	
-tl_form_field	checkbox	create	5.3	it-admin	ok	id 114, Version 1
-tl_form_field	checkbox	rundlauf	5.3	it-admin	ok	9 Felder gleich
-tl_form_field	checkbox	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	checkbox	verschieben	5.3	it-admin	ok	sorting 576 vor 640
-tl_form_field	checkbox	loeschen	5.3	it-admin	ok	
-tl_form_field	checkbox	undo	5.3	it-admin	ok	Original-ID 114
-tl_form_field	checkbox	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	explanation	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	explanation	get	5.3	it-admin	ok	
-tl_form_field	explanation	create	5.3	it-admin	ok	id 115, Version 1
-tl_form_field	explanation	rundlauf	5.3	it-admin	ok	5 Felder gleich
-tl_form_field	explanation	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	explanation	verschieben	5.3	it-admin	ok	sorting 720 vor 736
-tl_form_field	explanation	loeschen	5.3	it-admin	ok	
-tl_form_field	explanation	undo	5.3	it-admin	ok	Original-ID 115
-tl_form_field	explanation	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	password	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	password	get	5.3	it-admin	ok	
-tl_form_field	password	create	5.3	it-admin	ok	id 116, Version 1
-tl_form_field	password	rundlauf	5.3	it-admin	ok	13 Felder gleich
-tl_form_field	password	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	password	verschieben	5.3	it-admin	ok	sorting 320 vor 384
-tl_form_field	password	loeschen	5.3	it-admin	ok	
-tl_form_field	password	undo	5.3	it-admin	ok	Original-ID 116
-tl_form_field	password	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	select	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	select	get	5.3	it-admin	ok	
-tl_form_field	select	create	5.3	it-admin	ok	id 117, Version 1
-tl_form_field	select	rundlauf	5.3	it-admin	ok	10 Felder gleich
-tl_form_field	select	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	select	verschieben	5.3	it-admin	ok	sorting 64 vor 128
-tl_form_field	select	loeschen	5.3	it-admin	ok	
-tl_form_field	select	undo	5.3	it-admin	ok	Original-ID 117
-tl_form_field	select	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	submit	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	submit	get	5.3	it-admin	ok	
-tl_form_field	submit	create	5.3	it-admin	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_form_field.id=13 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 13
-tl_form_field	submit	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	text	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	text	get	5.3	it-admin	ok	
-tl_form_field	text	create	5.3	it-admin	ok	id 119, Version 1
-tl_form_field	text	rundlauf	5.3	it-admin	ok	13 Felder gleich
-tl_form_field	text	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	text	verschieben	5.3	it-admin	ok	sorting 64 vor 128
-tl_form_field	text	loeschen	5.3	it-admin	ok	
-tl_form_field	text	undo	5.3	it-admin	ok	Original-ID 119
-tl_form_field	text	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	textarea	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	textarea	get	5.3	it-admin	ok	
-tl_form_field	textarea	create	5.3	it-admin	ok	id 120, Version 1
-tl_form_field	textarea	rundlauf	5.3	it-admin	ok	14 Felder gleich
-tl_form_field	textarea	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	textarea	verschieben	5.3	it-admin	ok	sorting 576 vor 640
-tl_form_field	textarea	loeschen	5.3	it-admin	ok	
-tl_form_field	textarea	undo	5.3	it-admin	ok	Original-ID 120
-tl_form_field	textarea	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	upload	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	upload	get	5.3	it-admin	ok	
-tl_form_field	upload	create	5.3	it-admin	ok	id 121, Version 1
-tl_form_field	upload	rundlauf	5.3	it-admin	ok	19 Felder gleich
-tl_form_field	upload	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	upload	verschieben	5.3	it-admin	ok	sorting 832 vor 896
-tl_form_field	upload	loeschen	5.3	it-admin	ok	
-tl_form_field	upload	undo	5.3	it-admin	ok	Original-ID 121
-tl_form_field	upload	get	5.3	it-editor	verweigert	The backend user may not access module "form".
 tl_article	-	lesen	5.3	it-admin	ok	19 Felder
 tl_article	-	get	5.3	it-admin	ok	
 tl_article	-	create	5.3	it-admin	ok	id 162, Version 1
@@ -156,15 +80,6 @@ tl_faq_category	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
 tl_faq_category	-	verschieben	5.3	it-admin	-	keine Elterntabelle
 tl_faq_category	-	loeschen	5.3	it-admin	ok	
 tl_faq_category	-	undo	5.3	it-admin	ok	Original-ID 48
-tl_form	-	lesen	5.3	it-admin	ok	28 Felder
-tl_form	-	get	5.3	it-admin	ok	
-tl_form	-	create	5.3	it-admin	ok	id 20, Version 1
-tl_form	-	rundlauf	5.3	it-admin	ok	15 Felder gleich
-tl_form	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
-tl_form	-	verschieben	5.3	it-admin	-	keine Elterntabelle
-tl_form	-	loeschen	5.3	it-admin	ok	
-tl_form	-	undo	5.3	it-admin	ok	Original-ID 20
-tl_form	-	get	5.3	it-editor	verweigert	The backend user may not access module "form".
 tl_layout	-	lesen	5.3	it-admin	ok	38 Felder
 tl_layout	-	get	5.3	it-admin	ok	
 tl_layout	-	create	5.3	it-admin	ok	id 38, Version 1
@@ -435,103 +350,6 @@ tl_page	news_feed	sichtbarkeit	5.3	it-admin	ok	geschaltet: published
 tl_page	news_feed	verschieben	5.3	it-admin	ok	sorting 576 vor 640
 tl_page	news_feed	loeschen	5.3	it-admin	ok	
 tl_page	news_feed	undo	5.3	it-admin	ok	Original-ID 153
-tl_node	folder	lesen	5.3	it-admin	ok	13 Felder
-tl_node	folder	get	5.3	it-admin	ok	
-tl_node	folder	create	5.3	it-admin	ok	id 6, Version 1
-tl_node	folder	rundlauf	5.3	it-admin	ok	5 Felder gleich
-tl_node	folder	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
-tl_node	folder	verschieben	5.3	it-admin	ok	sorting 192 vor 256
-tl_node	folder	loeschen	5.3	it-admin	ok	
-tl_node	folder	undo	5.3	it-admin	ok	Original-ID 6
-tl_node	content	lesen	5.3	it-admin	ok	13 Felder
-tl_node	content	get	5.3	it-admin	ok	
-tl_node	content	create	5.3	it-admin	ok	id 7, Version 1
-tl_node	content	rundlauf	5.3	it-admin	ok	5 Felder gleich
-tl_node	content	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
-tl_node	content	verschieben	5.3	it-admin	ok	sorting 64 vor 128
-tl_node	content	loeschen	5.3	it-admin	ok	
-tl_node	content	undo	5.3	it-admin	ok	Original-ID 7
-tl_form_field	html	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	html	get	5.3	it-admin	ok	
-tl_form_field	html	create	5.3	it-admin	ok	id 122, Version 1
-tl_form_field	html	rundlauf	5.3	it-admin	ok	4 Felder gleich
-tl_form_field	html	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	html	verschieben	5.3	it-admin	ok	sorting 64 vor 128
-tl_form_field	html	loeschen	5.3	it-admin	ok	
-tl_form_field	html	undo	5.3	it-admin	ok	Original-ID 122
-tl_form_field	html	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	fieldsetStart	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	fieldsetStart	get	5.3	it-admin	ok	
-tl_form_field	fieldsetStart	create	5.3	it-admin	ok	id 123, Version 1
-tl_form_field	fieldsetStart	rundlauf	5.3	it-admin	ok	5 Felder gleich
-tl_form_field	fieldsetStart	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	fieldsetStart	verschieben	5.3	it-admin	ok	sorting 192 vor 256
-tl_form_field	fieldsetStart	loeschen	5.3	it-admin	ok	
-tl_form_field	fieldsetStart	undo	5.3	it-admin	ok	Original-ID 123
-tl_form_field	fieldsetStart	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	fieldsetStop	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	fieldsetStop	get	5.3	it-admin	ok	
-tl_form_field	fieldsetStop	create	5.3	it-admin	ok	id 124, Version 1
-tl_form_field	fieldsetStop	rundlauf	5.3	it-admin	ok	3 Felder gleich
-tl_form_field	fieldsetStop	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	fieldsetStop	verschieben	5.3	it-admin	ok	sorting 320 vor 384
-tl_form_field	fieldsetStop	loeschen	5.3	it-admin	ok	
-tl_form_field	fieldsetStop	undo	5.3	it-admin	ok	Original-ID 124
-tl_form_field	fieldsetStop	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	radio	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	radio	get	5.3	it-admin	ok	
-tl_form_field	radio	create	5.3	it-admin	ok	id 125, Version 1
-tl_form_field	radio	rundlauf	5.3	it-admin	ok	8 Felder gleich
-tl_form_field	radio	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	radio	verschieben	5.3	it-admin	ok	sorting 448 vor 512
-tl_form_field	radio	loeschen	5.3	it-admin	ok	
-tl_form_field	radio	undo	5.3	it-admin	ok	Original-ID 125
-tl_form_field	radio	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	range	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	range	get	5.3	it-admin	ok	
-tl_form_field	range	create	5.3	it-admin	ok	id 126, Version 1
-tl_form_field	range	rundlauf	5.3	it-admin	ok	12 Felder gleich
-tl_form_field	range	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	range	verschieben	5.3	it-admin	ok	sorting 576 vor 640
-tl_form_field	range	loeschen	5.3	it-admin	ok	
-tl_form_field	range	undo	5.3	it-admin	ok	Original-ID 126
-tl_form_field	range	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	hidden	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	hidden	get	5.3	it-admin	ok	
-tl_form_field	hidden	create	5.3	it-admin	ok	id 127, Version 1
-tl_form_field	hidden	rundlauf	5.3	it-admin	ok	7 Felder gleich
-tl_form_field	hidden	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	hidden	verschieben	5.3	it-admin	ok	sorting 704 vor 768
-tl_form_field	hidden	loeschen	5.3	it-admin	ok	
-tl_form_field	hidden	undo	5.3	it-admin	ok	Original-ID 127
-tl_form_field	hidden	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	upload (storeFile)	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	upload (storeFile)	get	5.3	it-admin	ok	
-tl_form_field	upload (storeFile)	create	5.3	it-admin	ok	id 128, Version 1
-tl_form_field	upload (storeFile)	rundlauf	5.3	it-admin	ok	18 Felder gleich
-tl_form_field	upload (storeFile)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	upload (storeFile)	verschieben	5.3	it-admin	ok	sorting 832 vor 896
-tl_form_field	upload (storeFile)	loeschen	5.3	it-admin	ok	
-tl_form_field	upload (storeFile)	undo	5.3	it-admin	ok	Original-ID 128
-tl_form_field	upload (storeFile)	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	checkbox (Optionsgruppe)	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	checkbox (Optionsgruppe)	get	5.3	it-admin	ok	
-tl_form_field	checkbox (Optionsgruppe)	create	5.3	it-admin	ok	id 129, Version 1
-tl_form_field	checkbox (Optionsgruppe)	rundlauf	5.3	it-admin	ok	8 Felder gleich
-tl_form_field	checkbox (Optionsgruppe)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	checkbox (Optionsgruppe)	verschieben	5.3	it-admin	ok	sorting 960 vor 1024
-tl_form_field	checkbox (Optionsgruppe)	loeschen	5.3	it-admin	ok	
-tl_form_field	checkbox (Optionsgruppe)	undo	5.3	it-admin	ok	Original-ID 129
-tl_form_field	checkbox (Optionsgruppe)	get	5.3	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	password (Pflicht, Länge)	lesen	5.3	it-admin	ok	42 Felder
-tl_form_field	password (Pflicht, Länge)	get	5.3	it-admin	ok	
-tl_form_field	password (Pflicht, Länge)	create	5.3	it-admin	ok	id 130, Version 1
-tl_form_field	password (Pflicht, Länge)	rundlauf	5.3	it-admin	ok	12 Felder gleich
-tl_form_field	password (Pflicht, Länge)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
-tl_form_field	password (Pflicht, Länge)	verschieben	5.3	it-admin	ok	sorting 1088 vor 1152
-tl_form_field	password (Pflicht, Länge)	loeschen	5.3	it-admin	ok	
-tl_form_field	password (Pflicht, Länge)	undo	5.3	it-admin	ok	Original-ID 130
-tl_form_field	password (Pflicht, Länge)	get	5.3	it-editor	verweigert	The backend user may not access module "form".
 tl_calendar_feed	-	lesen	5.3	it-admin	ok	12 Felder
 tl_calendar_feed	-	get	5.3	it-admin	ok	
 tl_calendar_feed	-	create	5.3	it-admin	ok	id 2, Version 1
@@ -585,14 +403,6 @@ tl_page	rootfallback	frontend-nach-konflikt	5.3	it-admin	ok	Demo-Host nach dem K
 tl_page	seite→artikel→inhalt	kaskade-probelauf	5.3	it-admin	ok	Kaskade {"tl_article":2,"tl_content":2} wie in SQL gezählt, nichts gelöscht, CHECKSUM der Matrix-Tabellen gleich
 tl_page	seite→artikel→inhalt	kaskade-loeschen	5.3	it-admin	ok	Eltern und 4 Kindzeilen weg (SQL), Kaskade {"tl_article":2,"tl_content":2}
 tl_page	seite→artikel→inhalt	kaskade-undo	5.3	it-admin	ok	5 Zeilen mit denselben IDs, alle Spalten byte-gleich wie vor dem Löschen
-tl_form	formular→felder	kaskade-probelauf	5.3	it-admin	ok	Kaskade {"tl_form_field":2} wie in SQL gezählt, nichts gelöscht, CHECKSUM der Matrix-Tabellen gleich
-tl_form	formular→felder	kaskade-loeschen	5.3	it-admin	ok	Eltern und 2 Kindzeilen weg (SQL), Kaskade {"tl_form_field":2}
-tl_form	formular→felder	kaskade-undo	5.3	it-admin	ok	3 Zeilen mit denselben IDs, alle Spalten byte-gleich wie vor dem Löschen
-tl_content	nodes	nodepicker	5.3	it-admin	ok	Node-ID 5 → gespeichert [5] (SQL), record:get liefert [5]
-tl_content	nodes	nodepicker-ungueltig	5.3	it-admin	grenze	Exit 0: die ID 999999 (kein Node, SQL: 0 Zeilen) wird gespeichert (a:1:{i:0;i:999999;}); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf 5 zur
-tl_module	nodes	nodepicker	5.3	it-admin	ok	Node-ID 5 → gespeichert [5] (SQL), record:get liefert [5]
-tl_module	nodes	nodepicker-ungueltig	5.3	it-admin	grenze	Exit 0: die ID 999999 (kein Node, SQL: 0 Zeilen) wird gespeichert (a:1:{i:0;i:999999;}); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf 5 zur
-tl_form_field	upload (storeFile)	schalter	5.3	it-admin	ok	extensions="png"; doNotOverwrite=false; storeFile=false; storeFile=true; useHomeDir=false; toter Uploadordner abgelehnt (invalid_input); Pflichtendung leer abgelehnt (validation); Dateien unter files/acli-test, Zeilen in tl_files und Prüfsumme vorher/nachher gleich
 tl_content	rsce_tao_button	rsce-payload	5.3	it-admin	ok	6 Felder gefüllt gesendet und von record:get gleich zurück; Feldarten checkbox, rocksolid_icon_picker, select, text, url (Dateien als UUID bzw. Pfad, Checkbox bool, Insert-Tag-Flag der Adresse normalisiert)
 tl_content	rsce_tao_button	rsce-bytes	5.3	it-admin	ok	rsce_data von Original und Kopie byte-gleich (HEX, 187 Bytes, SQL); record:get der Kopie gleich der gesendeten Nutzlast
 tl_content	rsce_tao_button	rsce-teilupdate	5.3	it-admin	ok	Wert buttonLabel geändert: JSON der Spalte gleich vorher bis auf diesen Wert (SQL), neue Version, dropped leer
@@ -2162,85 +1972,249 @@ tl_module	member_directory_apply	verweise	5.3	it-admin	grenze	dirGroups gültig;
 -	tl_module	zustand	5.3	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
 -	tl_module	aufraeumen-ende	5.3	it-admin	ok	91 Zeilen registriert; nichts übrig
 -	tl_module	seiteneffekte-ende	5.3	it-admin	ok	Segmentende: Startseite (Status 200, Prüfsumme des Körpers) wie vor dem Lauf; Mailpit 0 → 0
+tl_form_field	mp_form_pageswitch	fixture-gespeichert	5.3	it-admin	ok	7 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	fixture-gespeichert	5.3	it-admin	ok	5 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	countryselect	fixture-gespeichert	5.3	it-admin	ok	9 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	countryselect (Ausschluss, csv)	rundlauf-csv	5.3	it-admin	ok	Liste geschrieben, gleich gelesen, mit dem Gelesenen angelegt
+tl_form_field	fieldsetStart (Bedingung)	fixture-gespeichert	5.3	it-admin	ok	4 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	captcha	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	captcha	get	5.3	it-admin	ok	
+tl_form_field	captcha	create	5.3	it-admin	ok	id 119, Version 1
+tl_form_field	captcha	rundlauf	5.3	it-admin	ok	7 Felder gleich
+tl_form_field	captcha	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	captcha	verschieben	5.3	it-admin	ok	sorting 752 vor 768
+tl_form_field	captcha	loeschen	5.3	it-admin	ok	
+tl_form_field	captcha	undo	5.3	it-admin	ok	Original-ID 119
+tl_form_field	captcha	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	checkbox	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	checkbox	get	5.3	it-admin	ok	
+tl_form_field	checkbox	create	5.3	it-admin	ok	id 120, Version 1
+tl_form_field	checkbox	rundlauf	5.3	it-admin	ok	9 Felder gleich
+tl_form_field	checkbox	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	checkbox	verschieben	5.3	it-admin	ok	sorting 576 vor 640
+tl_form_field	checkbox	loeschen	5.3	it-admin	ok	
+tl_form_field	checkbox	undo	5.3	it-admin	ok	Original-ID 120
+tl_form_field	checkbox	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	explanation	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	explanation	get	5.3	it-admin	ok	
+tl_form_field	explanation	create	5.3	it-admin	ok	id 121, Version 1
+tl_form_field	explanation	rundlauf	5.3	it-admin	ok	5 Felder gleich
+tl_form_field	explanation	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	explanation	verschieben	5.3	it-admin	ok	sorting 720 vor 736
+tl_form_field	explanation	loeschen	5.3	it-admin	ok	
+tl_form_field	explanation	undo	5.3	it-admin	ok	Original-ID 121
+tl_form_field	explanation	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	password	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	password	get	5.3	it-admin	ok	
+tl_form_field	password	create	5.3	it-admin	ok	id 122, Version 1
+tl_form_field	password	rundlauf	5.3	it-admin	ok	13 Felder gleich
+tl_form_field	password	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	password	verschieben	5.3	it-admin	ok	sorting 320 vor 384
+tl_form_field	password	loeschen	5.3	it-admin	ok	
+tl_form_field	password	undo	5.3	it-admin	ok	Original-ID 122
+tl_form_field	password	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	select	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	select	get	5.3	it-admin	ok	
+tl_form_field	select	create	5.3	it-admin	ok	id 123, Version 1
+tl_form_field	select	rundlauf	5.3	it-admin	ok	10 Felder gleich
+tl_form_field	select	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	select	verschieben	5.3	it-admin	ok	sorting 64 vor 128
+tl_form_field	select	loeschen	5.3	it-admin	ok	
+tl_form_field	select	undo	5.3	it-admin	ok	Original-ID 123
+tl_form_field	select	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	submit	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	submit	get	5.3	it-admin	ok	
+tl_form_field	submit	create	5.3	it-admin	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_form_field.id=13 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 13
+tl_form_field	submit	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	text	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	text	get	5.3	it-admin	ok	
+tl_form_field	text	create	5.3	it-admin	ok	id 125, Version 1
+tl_form_field	text	rundlauf	5.3	it-admin	ok	13 Felder gleich
+tl_form_field	text	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	text	verschieben	5.3	it-admin	ok	sorting 64 vor 128
+tl_form_field	text	loeschen	5.3	it-admin	ok	
+tl_form_field	text	undo	5.3	it-admin	ok	Original-ID 125
+tl_form_field	text	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	textarea	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	textarea	get	5.3	it-admin	ok	
+tl_form_field	textarea	create	5.3	it-admin	ok	id 126, Version 1
+tl_form_field	textarea	rundlauf	5.3	it-admin	ok	14 Felder gleich
+tl_form_field	textarea	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	textarea	verschieben	5.3	it-admin	ok	sorting 576 vor 640
+tl_form_field	textarea	loeschen	5.3	it-admin	ok	
+tl_form_field	textarea	undo	5.3	it-admin	ok	Original-ID 126
+tl_form_field	textarea	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	upload	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	upload	get	5.3	it-admin	ok	
+tl_form_field	upload	create	5.3	it-admin	ok	id 127, Version 1
+tl_form_field	upload	rundlauf	5.3	it-admin	ok	19 Felder gleich
+tl_form_field	upload	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	upload	verschieben	5.3	it-admin	ok	sorting 832 vor 896
+tl_form_field	upload	loeschen	5.3	it-admin	ok	
+tl_form_field	upload	undo	5.3	it-admin	ok	Original-ID 127
+tl_form_field	upload	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form	-	lesen	5.3	it-admin	ok	32 Felder
+tl_form	-	get	5.3	it-admin	ok	
+tl_form	-	create	5.3	it-admin	ok	id 20, Version 1
+tl_form	-	rundlauf	5.3	it-admin	ok	19 Felder gleich
+tl_form	-	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
+tl_form	-	verschieben	5.3	it-admin	-	keine Elterntabelle
+tl_form	-	loeschen	5.3	it-admin	ok	
+tl_form	-	undo	5.3	it-admin	ok	Original-ID 20
+tl_form	-	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	html	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	html	get	5.3	it-admin	ok	
+tl_form_field	html	create	5.3	it-admin	ok	id 128, Version 1
+tl_form_field	html	rundlauf	5.3	it-admin	ok	4 Felder gleich
+tl_form_field	html	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	html	verschieben	5.3	it-admin	ok	sorting 64 vor 128
+tl_form_field	html	loeschen	5.3	it-admin	ok	
+tl_form_field	html	undo	5.3	it-admin	ok	Original-ID 128
+tl_form_field	html	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	fieldsetStart	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	fieldsetStart	get	5.3	it-admin	ok	
+tl_form_field	fieldsetStart	create	5.3	it-admin	ok	id 129, Version 1
+tl_form_field	fieldsetStart	rundlauf	5.3	it-admin	ok	6 Felder gleich
+tl_form_field	fieldsetStart	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	fieldsetStart	verschieben	5.3	it-admin	ok	sorting 192 vor 256
+tl_form_field	fieldsetStart	loeschen	5.3	it-admin	ok	
+tl_form_field	fieldsetStart	undo	5.3	it-admin	ok	Original-ID 129
+tl_form_field	fieldsetStart	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	fieldsetStop	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	fieldsetStop	get	5.3	it-admin	ok	
+tl_form_field	fieldsetStop	create	5.3	it-admin	ok	id 130, Version 1
+tl_form_field	fieldsetStop	rundlauf	5.3	it-admin	ok	3 Felder gleich
+tl_form_field	fieldsetStop	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	fieldsetStop	verschieben	5.3	it-admin	ok	sorting 320 vor 384
+tl_form_field	fieldsetStop	loeschen	5.3	it-admin	ok	
+tl_form_field	fieldsetStop	undo	5.3	it-admin	ok	Original-ID 130
+tl_form_field	fieldsetStop	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	radio	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	radio	get	5.3	it-admin	ok	
+tl_form_field	radio	create	5.3	it-admin	ok	id 131, Version 1
+tl_form_field	radio	rundlauf	5.3	it-admin	ok	8 Felder gleich
+tl_form_field	radio	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	radio	verschieben	5.3	it-admin	ok	sorting 448 vor 512
+tl_form_field	radio	loeschen	5.3	it-admin	ok	
+tl_form_field	radio	undo	5.3	it-admin	ok	Original-ID 131
+tl_form_field	radio	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	range	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	range	get	5.3	it-admin	ok	
+tl_form_field	range	create	5.3	it-admin	ok	id 132, Version 1
+tl_form_field	range	rundlauf	5.3	it-admin	ok	12 Felder gleich
+tl_form_field	range	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	range	verschieben	5.3	it-admin	ok	sorting 576 vor 640
+tl_form_field	range	loeschen	5.3	it-admin	ok	
+tl_form_field	range	undo	5.3	it-admin	ok	Original-ID 132
+tl_form_field	range	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	hidden	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	hidden	get	5.3	it-admin	ok	
+tl_form_field	hidden	create	5.3	it-admin	ok	id 133, Version 1
+tl_form_field	hidden	rundlauf	5.3	it-admin	ok	7 Felder gleich
+tl_form_field	hidden	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	hidden	verschieben	5.3	it-admin	ok	sorting 704 vor 768
+tl_form_field	hidden	loeschen	5.3	it-admin	ok	
+tl_form_field	hidden	undo	5.3	it-admin	ok	Original-ID 133
+tl_form_field	hidden	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	upload (storeFile)	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	upload (storeFile)	get	5.3	it-admin	ok	
+tl_form_field	upload (storeFile)	create	5.3	it-admin	ok	id 134, Version 1
+tl_form_field	upload (storeFile)	rundlauf	5.3	it-admin	ok	18 Felder gleich
+tl_form_field	upload (storeFile)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	upload (storeFile)	verschieben	5.3	it-admin	ok	sorting 832 vor 896
+tl_form_field	upload (storeFile)	loeschen	5.3	it-admin	ok	
+tl_form_field	upload (storeFile)	undo	5.3	it-admin	ok	Original-ID 134
+tl_form_field	upload (storeFile)	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	checkbox (Optionsgruppe)	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	checkbox (Optionsgruppe)	get	5.3	it-admin	ok	
+tl_form_field	checkbox (Optionsgruppe)	create	5.3	it-admin	ok	id 135, Version 1
+tl_form_field	checkbox (Optionsgruppe)	rundlauf	5.3	it-admin	ok	8 Felder gleich
+tl_form_field	checkbox (Optionsgruppe)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	checkbox (Optionsgruppe)	verschieben	5.3	it-admin	ok	sorting 960 vor 1024
+tl_form_field	checkbox (Optionsgruppe)	loeschen	5.3	it-admin	ok	
+tl_form_field	checkbox (Optionsgruppe)	undo	5.3	it-admin	ok	Original-ID 135
+tl_form_field	checkbox (Optionsgruppe)	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	password (Pflicht, Länge)	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	password (Pflicht, Länge)	get	5.3	it-admin	ok	
+tl_form_field	password (Pflicht, Länge)	create	5.3	it-admin	ok	id 136, Version 1
+tl_form_field	password (Pflicht, Länge)	rundlauf	5.3	it-admin	ok	12 Felder gleich
+tl_form_field	password (Pflicht, Länge)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	password (Pflicht, Länge)	verschieben	5.3	it-admin	ok	sorting 1088 vor 1152
+tl_form_field	password (Pflicht, Länge)	loeschen	5.3	it-admin	ok	
+tl_form_field	password (Pflicht, Länge)	undo	5.3	it-admin	ok	Original-ID 136
+tl_form_field	password (Pflicht, Länge)	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	mp_form_pageswitch	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	mp_form_pageswitch	get	5.3	it-admin	ok	
+tl_form_field	mp_form_pageswitch	create	5.3	it-admin	ok	id 137, Version 1
+tl_form_field	mp_form_pageswitch	rundlauf	5.3	it-admin	ok	11 Felder gleich
+tl_form_field	mp_form_pageswitch	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	mp_form_pageswitch	verschieben	5.3	it-admin	ok	sorting 1216 vor 1280
+tl_form_field	mp_form_pageswitch	loeschen	5.3	it-admin	ok	
+tl_form_field	mp_form_pageswitch	undo	5.3	it-admin	ok	Original-ID 137
+tl_form_field	mp_form_pageswitch	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	get	5.3	it-admin	ok	
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	create	5.3	it-admin	ok	id 138, Version 1
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	rundlauf	5.3	it-admin	ok	12 Felder gleich
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	verschieben	5.3	it-admin	ok	sorting 1344 vor 1408
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	loeschen	5.3	it-admin	ok	
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	undo	5.3	it-admin	ok	Original-ID 138
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	countryselect	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	countryselect	get	5.3	it-admin	ok	
+tl_form_field	countryselect	create	5.3	it-admin	ok	id 139, Version 1
+tl_form_field	countryselect	rundlauf	5.3	it-admin	ok	14 Felder gleich
+tl_form_field	countryselect	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	countryselect	verschieben	5.3	it-admin	ok	sorting 1472 vor 1536
+tl_form_field	countryselect	loeschen	5.3	it-admin	ok	
+tl_form_field	countryselect	undo	5.3	it-admin	ok	Original-ID 139
+tl_form_field	countryselect	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	fieldsetStart (Bedingung)	lesen	5.3	it-admin	ok	51 Felder
+tl_form_field	fieldsetStart (Bedingung)	get	5.3	it-admin	ok	
+tl_form_field	fieldsetStart (Bedingung)	create	5.3	it-admin	ok	id 140, Version 1
+tl_form_field	fieldsetStart (Bedingung)	rundlauf	5.3	it-admin	ok	7 Felder gleich
+tl_form_field	fieldsetStart (Bedingung)	sichtbarkeit	5.3	it-admin	ok	geschaltet: invisible
+tl_form_field	fieldsetStart (Bedingung)	verschieben	5.3	it-admin	ok	sorting 1856 vor 1920
+tl_form_field	fieldsetStart (Bedingung)	loeschen	5.3	it-admin	ok	
+tl_form_field	fieldsetStart (Bedingung)	undo	5.3	it-admin	ok	Original-ID 140
+tl_form_field	fieldsetStart (Bedingung)	get	5.3	it-editor	verweigert	The backend user may not access module "form".
+tl_form	formular→felder	kaskade-probelauf	5.3	it-admin	ok	Kaskade {"tl_form_field":2} wie in SQL gezählt, nichts gelöscht, CHECKSUM der Matrix-Tabellen gleich
+tl_form	formular→felder	kaskade-loeschen	5.3	it-admin	ok	Eltern und 2 Kindzeilen weg (SQL), Kaskade {"tl_form_field":2}
+tl_form	formular→felder	kaskade-undo	5.3	it-admin	ok	3 Zeilen mit denselben IDs, alle Spalten byte-gleich wie vor dem Löschen
+tl_form_field	upload (storeFile)	schalter	5.3	it-admin	ok	extensions="png"; doNotOverwrite=false; storeFile=false; storeFile=true; useHomeDir=false; toter Uploadordner abgelehnt (invalid_input); Pflichtendung leer abgelehnt (validation); Dateien unter files/acli-test, Zeilen in tl_files und Prüfsumme vorher/nachher gleich
+-	tl_form	aufraeumen	5.3	it-admin	ok	43 Zeilen registriert; 21 Reste gelöscht (tl_page#129, tl_article#160, tl_form_field#110, tl_form_field#142, tl_form_field#141, tl_form_field#118, tl_form_field#117, tl_form_field#116, …); Ordner files/acli-test/acli-585501-l1b gelöscht
+-	tl_form	seiteneffekte	5.3	it-admin	ok	nach den Fixtures und dem Aufräumen: Mailpit 0 Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich
+-	tl_form	zustand	5.3	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
+-	tl_form	aufraeumen-ende	5.3	it-admin	ok	43 Zeilen registriert; nichts übrig
+-	tl_form	seiteneffekte-ende	5.3	it-admin	ok	Segmentende: Startseite (Status 200, Prüfsumme des Körpers) wie vor dem Lauf; Mailpit 0 → 0
+tl_node	folder	lesen	5.3	it-admin	ok	13 Felder
+tl_node	folder	get	5.3	it-admin	ok	
+tl_node	folder	create	5.3	it-admin	ok	id 6, Version 1
+tl_node	folder	rundlauf	5.3	it-admin	ok	5 Felder gleich
+tl_node	folder	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
+tl_node	folder	verschieben	5.3	it-admin	ok	sorting 192 vor 256
+tl_node	folder	loeschen	5.3	it-admin	ok	
+tl_node	folder	undo	5.3	it-admin	ok	Original-ID 6
+tl_node	content	lesen	5.3	it-admin	ok	13 Felder
+tl_node	content	get	5.3	it-admin	ok	
+tl_node	content	create	5.3	it-admin	ok	id 7, Version 1
+tl_node	content	rundlauf	5.3	it-admin	ok	5 Felder gleich
+tl_node	content	sichtbarkeit	5.3	it-admin	-	kein Umschaltfeld
+tl_node	content	verschieben	5.3	it-admin	ok	sorting 64 vor 128
+tl_node	content	loeschen	5.3	it-admin	ok	
+tl_node	content	undo	5.3	it-admin	ok	Original-ID 7
+tl_content	nodes	nodepicker	5.3	it-admin	ok	Node-ID 5 → gespeichert [5] (SQL), record:get liefert [5]
+tl_content	nodes	nodepicker-ungueltig	5.3	it-admin	grenze	Exit 0: die ID 999999 (kein Node, SQL: 0 Zeilen) wird gespeichert (a:1:{i:0;i:999999;}); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf 5 zur
+tl_module	nodes	nodepicker	5.3	it-admin	ok	Node-ID 5 → gespeichert [5] (SQL), record:get liefert [5]
+tl_module	nodes	nodepicker-ungueltig	5.3	it-admin	grenze	Exit 0: die ID 999999 (kein Node, SQL: 0 Zeilen) wird gespeichert (a:1:{i:0;i:999999;}); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf 5 zur
+-	tl_node	aufraeumen	5.3	it-admin	ok	7 Zeilen registriert; 5 Reste gelöscht (tl_module#410, tl_content#18330, tl_page#130, tl_node#5, tl_node#4)
+-	tl_node	seiteneffekte	5.3	it-admin	ok	nach den Fixtures und dem Aufräumen: Mailpit 0 Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich
+-	tl_node	zustand	5.3	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
+-	tl_node	aufraeumen-ende	5.3	it-admin	ok	7 Zeilen registriert; nichts übrig
+-	tl_node	seiteneffekte-ende	5.3	it-admin	ok	Segmentende: Startseite (Status 200, Prüfsumme des Körpers) wie vor dem Lauf; Mailpit 0 → 0
 tl_page	rootfallback	frontend-nach-anlegen	5.7	it-admin	ok	Demo-Host nach Fallback-Wurzel acli-fb.invalid: / ohne und mit Accept-Language it/de und 404 frisch abgerufen (Contao-Cache miss), Status 200/200/200/404, Seitenkörper gleich wie vor den Root-Schritten
 tl_page	root	frontend-nach-anlegen	5.7	it-admin	ok	Demo-Host nach Root acli-root.invalid: / ohne und mit Accept-Language it/de und 404 frisch abgerufen (Contao-Cache miss), Status 200/200/200/404, Seitenkörper gleich wie vor den Root-Schritten
-tl_form_field	altcha	fixture-gespeichert	5.7	it-admin	ok	7 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
-tl_form_field	captcha	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	captcha	get	5.7	it-admin	ok	
-tl_form_field	captcha	create	5.7	it-admin	ok	id 100, Version 1
-tl_form_field	captcha	rundlauf	5.7	it-admin	ok	7 Felder gleich
-tl_form_field	captcha	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	captcha	verschieben	5.7	it-admin	ok	sorting 752 vor 768
-tl_form_field	captcha	loeschen	5.7	it-admin	ok	
-tl_form_field	captcha	undo	5.7	it-admin	ok	Original-ID 100
-tl_form_field	captcha	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	checkbox	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	checkbox	get	5.7	it-admin	ok	
-tl_form_field	checkbox	create	5.7	it-admin	ok	id 101, Version 1
-tl_form_field	checkbox	rundlauf	5.7	it-admin	ok	10 Felder gleich
-tl_form_field	checkbox	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	checkbox	verschieben	5.7	it-admin	ok	sorting 576 vor 640
-tl_form_field	checkbox	loeschen	5.7	it-admin	ok	
-tl_form_field	checkbox	undo	5.7	it-admin	ok	Original-ID 101
-tl_form_field	checkbox	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	explanation	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	explanation	get	5.7	it-admin	ok	
-tl_form_field	explanation	create	5.7	it-admin	ok	id 102, Version 1
-tl_form_field	explanation	rundlauf	5.7	it-admin	ok	5 Felder gleich
-tl_form_field	explanation	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	explanation	verschieben	5.7	it-admin	ok	sorting 720 vor 736
-tl_form_field	explanation	loeschen	5.7	it-admin	ok	
-tl_form_field	explanation	undo	5.7	it-admin	ok	Original-ID 102
-tl_form_field	explanation	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	password	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	password	get	5.7	it-admin	ok	
-tl_form_field	password	create	5.7	it-admin	ok	id 103, Version 1
-tl_form_field	password	rundlauf	5.7	it-admin	ok	15 Felder gleich
-tl_form_field	password	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	password	verschieben	5.7	it-admin	ok	sorting 320 vor 384
-tl_form_field	password	loeschen	5.7	it-admin	ok	
-tl_form_field	password	undo	5.7	it-admin	ok	Original-ID 103
-tl_form_field	password	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	select	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	select	get	5.7	it-admin	ok	
-tl_form_field	select	create	5.7	it-admin	ok	id 104, Version 1
-tl_form_field	select	rundlauf	5.7	it-admin	ok	11 Felder gleich
-tl_form_field	select	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	select	verschieben	5.7	it-admin	ok	sorting 64 vor 128
-tl_form_field	select	loeschen	5.7	it-admin	ok	
-tl_form_field	select	undo	5.7	it-admin	ok	Original-ID 104
-tl_form_field	select	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	submit	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	submit	get	5.7	it-admin	ok	
-tl_form_field	submit	create	5.7	it-admin	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_form_field.id=13 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 13
-tl_form_field	submit	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	text	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	text	get	5.7	it-admin	ok	
-tl_form_field	text	create	5.7	it-admin	ok	id 106, Version 1
-tl_form_field	text	rundlauf	5.7	it-admin	ok	15 Felder gleich
-tl_form_field	text	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	text	verschieben	5.7	it-admin	ok	sorting 64 vor 128
-tl_form_field	text	loeschen	5.7	it-admin	ok	
-tl_form_field	text	undo	5.7	it-admin	ok	Original-ID 106
-tl_form_field	text	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	textarea	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	textarea	get	5.7	it-admin	ok	
-tl_form_field	textarea	create	5.7	it-admin	ok	id 107, Version 1
-tl_form_field	textarea	rundlauf	5.7	it-admin	ok	16 Felder gleich
-tl_form_field	textarea	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	textarea	verschieben	5.7	it-admin	ok	sorting 576 vor 640
-tl_form_field	textarea	loeschen	5.7	it-admin	ok	
-tl_form_field	textarea	undo	5.7	it-admin	ok	Original-ID 107
-tl_form_field	textarea	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	upload	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	upload	get	5.7	it-admin	ok	
-tl_form_field	upload	create	5.7	it-admin	ok	id 108, Version 1
-tl_form_field	upload	rundlauf	5.7	it-admin	ok	21 Felder gleich
-tl_form_field	upload	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	upload	verschieben	5.7	it-admin	ok	sorting 832 vor 896
-tl_form_field	upload	loeschen	5.7	it-admin	ok	
-tl_form_field	upload	undo	5.7	it-admin	ok	Original-ID 108
-tl_form_field	upload	get	5.7	it-editor	verweigert	The backend user may not access module "form".
 tl_article	-	lesen	5.7	it-admin	ok	19 Felder
 tl_article	-	get	5.7	it-admin	ok	
 tl_article	-	create	5.7	it-admin	ok	id 142, Version 1
@@ -2320,15 +2294,6 @@ tl_faq_category	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
 tl_faq_category	-	verschieben	5.7	it-admin	-	keine Elterntabelle
 tl_faq_category	-	loeschen	5.7	it-admin	ok	
 tl_faq_category	-	undo	5.7	it-admin	ok	Original-ID 29
-tl_form	-	lesen	5.7	it-admin	ok	29 Felder
-tl_form	-	get	5.7	it-admin	ok	
-tl_form	-	create	5.7	it-admin	ok	id 18, Version 1
-tl_form	-	rundlauf	5.7	it-admin	ok	16 Felder gleich
-tl_form	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
-tl_form	-	verschieben	5.7	it-admin	-	keine Elterntabelle
-tl_form	-	loeschen	5.7	it-admin	ok	
-tl_form	-	undo	5.7	it-admin	ok	Original-ID 18
-tl_form	-	get	5.7	it-editor	verweigert	The backend user may not access module "form".
 tl_layout	-	lesen	5.7	it-admin	ok	39 Felder
 tl_layout	-	get	5.7	it-admin	ok	
 tl_layout	-	create	5.7	it-admin	ok	id 36, Version 1
@@ -2616,112 +2581,6 @@ tl_page	calendar_feed	sichtbarkeit	5.7	it-admin	ok	geschaltet: published
 tl_page	calendar_feed	verschieben	5.7	it-admin	ok	sorting 704 vor 768
 tl_page	calendar_feed	loeschen	5.7	it-admin	ok	
 tl_page	calendar_feed	undo	5.7	it-admin	ok	Original-ID 137
-tl_node	folder	lesen	5.7	it-admin	ok	13 Felder
-tl_node	folder	get	5.7	it-admin	ok	
-tl_node	folder	create	5.7	it-admin	ok	id 5, Version 1
-tl_node	folder	rundlauf	5.7	it-admin	ok	5 Felder gleich
-tl_node	folder	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
-tl_node	folder	verschieben	5.7	it-admin	ok	sorting 192 vor 256
-tl_node	folder	loeschen	5.7	it-admin	ok	
-tl_node	folder	undo	5.7	it-admin	ok	Original-ID 5
-tl_node	content	lesen	5.7	it-admin	ok	13 Felder
-tl_node	content	get	5.7	it-admin	ok	
-tl_node	content	create	5.7	it-admin	ok	id 6, Version 1
-tl_node	content	rundlauf	5.7	it-admin	ok	5 Felder gleich
-tl_node	content	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
-tl_node	content	verschieben	5.7	it-admin	ok	sorting 64 vor 128
-tl_node	content	loeschen	5.7	it-admin	ok	
-tl_node	content	undo	5.7	it-admin	ok	Original-ID 6
-tl_form_field	html	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	html	get	5.7	it-admin	ok	
-tl_form_field	html	create	5.7	it-admin	ok	id 109, Version 1
-tl_form_field	html	rundlauf	5.7	it-admin	ok	4 Felder gleich
-tl_form_field	html	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	html	verschieben	5.7	it-admin	ok	sorting 64 vor 128
-tl_form_field	html	loeschen	5.7	it-admin	ok	
-tl_form_field	html	undo	5.7	it-admin	ok	Original-ID 109
-tl_form_field	html	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	fieldsetStart	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	fieldsetStart	get	5.7	it-admin	ok	
-tl_form_field	fieldsetStart	create	5.7	it-admin	ok	id 110, Version 1
-tl_form_field	fieldsetStart	rundlauf	5.7	it-admin	ok	5 Felder gleich
-tl_form_field	fieldsetStart	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	fieldsetStart	verschieben	5.7	it-admin	ok	sorting 192 vor 256
-tl_form_field	fieldsetStart	loeschen	5.7	it-admin	ok	
-tl_form_field	fieldsetStart	undo	5.7	it-admin	ok	Original-ID 110
-tl_form_field	fieldsetStart	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	fieldsetStop	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	fieldsetStop	get	5.7	it-admin	ok	
-tl_form_field	fieldsetStop	create	5.7	it-admin	ok	id 111, Version 1
-tl_form_field	fieldsetStop	rundlauf	5.7	it-admin	ok	3 Felder gleich
-tl_form_field	fieldsetStop	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	fieldsetStop	verschieben	5.7	it-admin	ok	sorting 320 vor 384
-tl_form_field	fieldsetStop	loeschen	5.7	it-admin	ok	
-tl_form_field	fieldsetStop	undo	5.7	it-admin	ok	Original-ID 111
-tl_form_field	fieldsetStop	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	radio	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	radio	get	5.7	it-admin	ok	
-tl_form_field	radio	create	5.7	it-admin	ok	id 112, Version 1
-tl_form_field	radio	rundlauf	5.7	it-admin	ok	9 Felder gleich
-tl_form_field	radio	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	radio	verschieben	5.7	it-admin	ok	sorting 448 vor 512
-tl_form_field	radio	loeschen	5.7	it-admin	ok	
-tl_form_field	radio	undo	5.7	it-admin	ok	Original-ID 112
-tl_form_field	radio	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	range	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	range	get	5.7	it-admin	ok	
-tl_form_field	range	create	5.7	it-admin	ok	id 113, Version 1
-tl_form_field	range	rundlauf	5.7	it-admin	ok	13 Felder gleich
-tl_form_field	range	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	range	verschieben	5.7	it-admin	ok	sorting 576 vor 640
-tl_form_field	range	loeschen	5.7	it-admin	ok	
-tl_form_field	range	undo	5.7	it-admin	ok	Original-ID 113
-tl_form_field	range	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	hidden	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	hidden	get	5.7	it-admin	ok	
-tl_form_field	hidden	create	5.7	it-admin	ok	id 114, Version 1
-tl_form_field	hidden	rundlauf	5.7	it-admin	ok	7 Felder gleich
-tl_form_field	hidden	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	hidden	verschieben	5.7	it-admin	ok	sorting 704 vor 768
-tl_form_field	hidden	loeschen	5.7	it-admin	ok	
-tl_form_field	hidden	undo	5.7	it-admin	ok	Original-ID 114
-tl_form_field	hidden	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	upload (storeFile)	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	upload (storeFile)	get	5.7	it-admin	ok	
-tl_form_field	upload (storeFile)	create	5.7	it-admin	ok	id 115, Version 1
-tl_form_field	upload (storeFile)	rundlauf	5.7	it-admin	ok	20 Felder gleich
-tl_form_field	upload (storeFile)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	upload (storeFile)	verschieben	5.7	it-admin	ok	sorting 832 vor 896
-tl_form_field	upload (storeFile)	loeschen	5.7	it-admin	ok	
-tl_form_field	upload (storeFile)	undo	5.7	it-admin	ok	Original-ID 115
-tl_form_field	upload (storeFile)	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	checkbox (Optionsgruppe)	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	checkbox (Optionsgruppe)	get	5.7	it-admin	ok	
-tl_form_field	checkbox (Optionsgruppe)	create	5.7	it-admin	ok	id 116, Version 1
-tl_form_field	checkbox (Optionsgruppe)	rundlauf	5.7	it-admin	ok	9 Felder gleich
-tl_form_field	checkbox (Optionsgruppe)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	checkbox (Optionsgruppe)	verschieben	5.7	it-admin	ok	sorting 960 vor 1024
-tl_form_field	checkbox (Optionsgruppe)	loeschen	5.7	it-admin	ok	
-tl_form_field	checkbox (Optionsgruppe)	undo	5.7	it-admin	ok	Original-ID 116
-tl_form_field	checkbox (Optionsgruppe)	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	password (Pflicht, Länge)	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	password (Pflicht, Länge)	get	5.7	it-admin	ok	
-tl_form_field	password (Pflicht, Länge)	create	5.7	it-admin	ok	id 117, Version 1
-tl_form_field	password (Pflicht, Länge)	rundlauf	5.7	it-admin	ok	14 Felder gleich
-tl_form_field	password (Pflicht, Länge)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	password (Pflicht, Länge)	verschieben	5.7	it-admin	ok	sorting 1088 vor 1152
-tl_form_field	password (Pflicht, Länge)	loeschen	5.7	it-admin	ok	
-tl_form_field	password (Pflicht, Länge)	undo	5.7	it-admin	ok	Original-ID 117
-tl_form_field	password (Pflicht, Länge)	get	5.7	it-editor	verweigert	The backend user may not access module "form".
-tl_form_field	altcha	lesen	5.7	it-admin	ok	49 Felder
-tl_form_field	altcha	get	5.7	it-admin	ok	
-tl_form_field	altcha	create	5.7	it-admin	ok	id 118, Version 1
-tl_form_field	altcha	rundlauf	5.7	it-admin	ok	10 Felder gleich
-tl_form_field	altcha	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
-tl_form_field	altcha	verschieben	5.7	it-admin	ok	sorting 1216 vor 1280
-tl_form_field	altcha	loeschen	5.7	it-admin	ok	
-tl_form_field	altcha	undo	5.7	it-admin	ok	Original-ID 118
-tl_form_field	altcha	get	5.7	it-editor	verweigert	The backend user may not access module "form".
 tl_content	code	version-restore	5.7	it-admin	ok	Version 1 von code wiederhergestellt (Version 2 davor); 123 versionierte Spalten inkl. tstamp gleich Zielstand, 4 übrige gleich Stand vor Restore
 tl_module	articlelist	version-restore	5.7	it-admin	ok	Version 1 von name wiederhergestellt (Version 2 davor); 141 versionierte Spalten inkl. tstamp gleich Zielstand, 2 übrige gleich Stand vor Restore
 tl_form_field	captcha	version-restore	5.7	it-admin	ok	Version 1 von label wiederhergestellt (Version 2 davor); 46 versionierte Spalten inkl. tstamp gleich Zielstand, 3 übrige gleich Stand vor Restore
@@ -2766,14 +2625,6 @@ tl_page	rootfallback	frontend-nach-konflikt	5.7	it-admin	ok	Demo-Host nach dem K
 tl_page	seite→artikel→inhalt	kaskade-probelauf	5.7	it-admin	ok	Kaskade {"tl_article":2,"tl_content":2} wie in SQL gezählt, nichts gelöscht, CHECKSUM der Matrix-Tabellen gleich
 tl_page	seite→artikel→inhalt	kaskade-loeschen	5.7	it-admin	ok	Eltern und 4 Kindzeilen weg (SQL), Kaskade {"tl_article":2,"tl_content":2}
 tl_page	seite→artikel→inhalt	kaskade-undo	5.7	it-admin	ok	5 Zeilen mit denselben IDs, alle Spalten byte-gleich wie vor dem Löschen
-tl_form	formular→felder	kaskade-probelauf	5.7	it-admin	ok	Kaskade {"tl_form_field":2} wie in SQL gezählt, nichts gelöscht, CHECKSUM der Matrix-Tabellen gleich
-tl_form	formular→felder	kaskade-loeschen	5.7	it-admin	ok	Eltern und 2 Kindzeilen weg (SQL), Kaskade {"tl_form_field":2}
-tl_form	formular→felder	kaskade-undo	5.7	it-admin	ok	3 Zeilen mit denselben IDs, alle Spalten byte-gleich wie vor dem Löschen
-tl_content	nodes	nodepicker	5.7	it-admin	ok	Node-ID 4 → gespeichert [4] (SQL), record:get liefert [4]
-tl_content	nodes	nodepicker-ungueltig	5.7	it-admin	grenze	Exit 0: die ID 999999 (kein Node, SQL: 0 Zeilen) wird gespeichert (a:1:{i:0;i:999999;}); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf 4 zur
-tl_module	nodes	nodepicker	5.7	it-admin	ok	Node-ID 4 → gespeichert [4] (SQL), record:get liefert [4]
-tl_module	nodes	nodepicker-ungueltig	5.7	it-admin	grenze	Exit 0: die ID 999999 (kein Node, SQL: 0 Zeilen) wird gespeichert (a:1:{i:0;i:999999;}); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf 4 zur
-tl_form_field	upload (storeFile)	schalter	5.7	it-admin	ok	extensions="png"; doNotOverwrite=false; storeFile=false; storeFile=true; useHomeDir=false; toter Uploadordner abgelehnt (invalid_input); Pflichtendung leer abgelehnt (validation); Dateien unter files/acli-test, Zeilen in tl_files und Prüfsumme vorher/nachher gleich
 tl_content	rsce_tao_button	rsce-payload	5.7	it-admin	ok	6 Felder gefüllt gesendet und von record:get gleich zurück; Feldarten checkbox, rocksolid_icon_picker, select, text, url (Dateien als UUID bzw. Pfad, Checkbox bool, Insert-Tag-Flag der Adresse normalisiert)
 tl_content	rsce_tao_button	rsce-bytes	5.7	it-admin	ok	rsce_data von Original und Kopie byte-gleich (HEX, 187 Bytes, SQL); record:get der Kopie gleich der gesendeten Nutzlast
 tl_content	rsce_tao_button	rsce-teilupdate	5.7	it-admin	ok	Wert buttonLabel geändert: JSON der Spalte gleich vorher bis auf diesen Wert (SQL), neue Version, dropped leer
@@ -4396,3 +4247,254 @@ tl_module	member_directory_apply	verweise	5.7	it-admin	grenze	dirGroups gültig;
 -	tl_module	zustand	5.7	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
 -	tl_module	aufraeumen-ende	5.7	it-admin	ok	91 Zeilen registriert; nichts übrig
 -	tl_module	seiteneffekte-ende	5.7	it-admin	ok	Segmentende: Startseite (Status 200, Prüfsumme des Körpers) wie vor dem Lauf; Mailpit 0 → 0
+tl_form_field	mp_form_pageswitch	fixture-gespeichert	5.7	it-admin	ok	7 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	fixture-gespeichert	5.7	it-admin	ok	5 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	countryselect	fixture-gespeichert	5.7	it-admin	ok	9 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	countryselect (Ausschluss, csv)	rundlauf-csv	5.7	it-admin	ok	Liste geschrieben, gleich gelesen, mit dem Gelesenen angelegt
+tl_form_field	fieldsetStart (Bedingung)	fixture-gespeichert	5.7	it-admin	ok	4 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	altcha	fixture-gespeichert	5.7	it-admin	ok	7 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
+tl_form_field	captcha	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	captcha	get	5.7	it-admin	ok	
+tl_form_field	captcha	create	5.7	it-admin	ok	id 106, Version 1
+tl_form_field	captcha	rundlauf	5.7	it-admin	ok	7 Felder gleich
+tl_form_field	captcha	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	captcha	verschieben	5.7	it-admin	ok	sorting 752 vor 768
+tl_form_field	captcha	loeschen	5.7	it-admin	ok	
+tl_form_field	captcha	undo	5.7	it-admin	ok	Original-ID 106
+tl_form_field	captcha	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	checkbox	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	checkbox	get	5.7	it-admin	ok	
+tl_form_field	checkbox	create	5.7	it-admin	ok	id 107, Version 1
+tl_form_field	checkbox	rundlauf	5.7	it-admin	ok	10 Felder gleich
+tl_form_field	checkbox	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	checkbox	verschieben	5.7	it-admin	ok	sorting 576 vor 640
+tl_form_field	checkbox	loeschen	5.7	it-admin	ok	
+tl_form_field	checkbox	undo	5.7	it-admin	ok	Original-ID 107
+tl_form_field	checkbox	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	explanation	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	explanation	get	5.7	it-admin	ok	
+tl_form_field	explanation	create	5.7	it-admin	ok	id 108, Version 1
+tl_form_field	explanation	rundlauf	5.7	it-admin	ok	5 Felder gleich
+tl_form_field	explanation	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	explanation	verschieben	5.7	it-admin	ok	sorting 720 vor 736
+tl_form_field	explanation	loeschen	5.7	it-admin	ok	
+tl_form_field	explanation	undo	5.7	it-admin	ok	Original-ID 108
+tl_form_field	explanation	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	password	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	password	get	5.7	it-admin	ok	
+tl_form_field	password	create	5.7	it-admin	ok	id 109, Version 1
+tl_form_field	password	rundlauf	5.7	it-admin	ok	15 Felder gleich
+tl_form_field	password	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	password	verschieben	5.7	it-admin	ok	sorting 320 vor 384
+tl_form_field	password	loeschen	5.7	it-admin	ok	
+tl_form_field	password	undo	5.7	it-admin	ok	Original-ID 109
+tl_form_field	password	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	select	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	select	get	5.7	it-admin	ok	
+tl_form_field	select	create	5.7	it-admin	ok	id 110, Version 1
+tl_form_field	select	rundlauf	5.7	it-admin	ok	11 Felder gleich
+tl_form_field	select	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	select	verschieben	5.7	it-admin	ok	sorting 64 vor 128
+tl_form_field	select	loeschen	5.7	it-admin	ok	
+tl_form_field	select	undo	5.7	it-admin	ok	Original-ID 110
+tl_form_field	select	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	submit	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	submit	get	5.7	it-admin	ok	
+tl_form_field	submit	create	5.7	it-admin	grenze	Demo-Beispiel mit totem Datei-Verweis, die Bridge lehnt die UUID ab (invalid_input) – singleSRC: 1 UUID von tl_form_field.id=13 nicht in tl_files (SQL); alle Zeilen mit toter UUID: 13
+tl_form_field	submit	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	text	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	text	get	5.7	it-admin	ok	
+tl_form_field	text	create	5.7	it-admin	ok	id 112, Version 1
+tl_form_field	text	rundlauf	5.7	it-admin	ok	15 Felder gleich
+tl_form_field	text	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	text	verschieben	5.7	it-admin	ok	sorting 64 vor 128
+tl_form_field	text	loeschen	5.7	it-admin	ok	
+tl_form_field	text	undo	5.7	it-admin	ok	Original-ID 112
+tl_form_field	text	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	textarea	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	textarea	get	5.7	it-admin	ok	
+tl_form_field	textarea	create	5.7	it-admin	ok	id 113, Version 1
+tl_form_field	textarea	rundlauf	5.7	it-admin	ok	16 Felder gleich
+tl_form_field	textarea	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	textarea	verschieben	5.7	it-admin	ok	sorting 576 vor 640
+tl_form_field	textarea	loeschen	5.7	it-admin	ok	
+tl_form_field	textarea	undo	5.7	it-admin	ok	Original-ID 113
+tl_form_field	textarea	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	upload	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	upload	get	5.7	it-admin	ok	
+tl_form_field	upload	create	5.7	it-admin	ok	id 114, Version 1
+tl_form_field	upload	rundlauf	5.7	it-admin	ok	21 Felder gleich
+tl_form_field	upload	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	upload	verschieben	5.7	it-admin	ok	sorting 832 vor 896
+tl_form_field	upload	loeschen	5.7	it-admin	ok	
+tl_form_field	upload	undo	5.7	it-admin	ok	Original-ID 114
+tl_form_field	upload	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form	-	lesen	5.7	it-admin	ok	33 Felder
+tl_form	-	get	5.7	it-admin	ok	
+tl_form	-	create	5.7	it-admin	ok	id 18, Version 1
+tl_form	-	rundlauf	5.7	it-admin	ok	20 Felder gleich
+tl_form	-	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
+tl_form	-	verschieben	5.7	it-admin	-	keine Elterntabelle
+tl_form	-	loeschen	5.7	it-admin	ok	
+tl_form	-	undo	5.7	it-admin	ok	Original-ID 18
+tl_form	-	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	html	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	html	get	5.7	it-admin	ok	
+tl_form_field	html	create	5.7	it-admin	ok	id 115, Version 1
+tl_form_field	html	rundlauf	5.7	it-admin	ok	4 Felder gleich
+tl_form_field	html	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	html	verschieben	5.7	it-admin	ok	sorting 64 vor 128
+tl_form_field	html	loeschen	5.7	it-admin	ok	
+tl_form_field	html	undo	5.7	it-admin	ok	Original-ID 115
+tl_form_field	html	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	fieldsetStart	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	fieldsetStart	get	5.7	it-admin	ok	
+tl_form_field	fieldsetStart	create	5.7	it-admin	ok	id 116, Version 1
+tl_form_field	fieldsetStart	rundlauf	5.7	it-admin	ok	6 Felder gleich
+tl_form_field	fieldsetStart	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	fieldsetStart	verschieben	5.7	it-admin	ok	sorting 192 vor 256
+tl_form_field	fieldsetStart	loeschen	5.7	it-admin	ok	
+tl_form_field	fieldsetStart	undo	5.7	it-admin	ok	Original-ID 116
+tl_form_field	fieldsetStart	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	fieldsetStop	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	fieldsetStop	get	5.7	it-admin	ok	
+tl_form_field	fieldsetStop	create	5.7	it-admin	ok	id 117, Version 1
+tl_form_field	fieldsetStop	rundlauf	5.7	it-admin	ok	3 Felder gleich
+tl_form_field	fieldsetStop	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	fieldsetStop	verschieben	5.7	it-admin	ok	sorting 320 vor 384
+tl_form_field	fieldsetStop	loeschen	5.7	it-admin	ok	
+tl_form_field	fieldsetStop	undo	5.7	it-admin	ok	Original-ID 117
+tl_form_field	fieldsetStop	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	radio	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	radio	get	5.7	it-admin	ok	
+tl_form_field	radio	create	5.7	it-admin	ok	id 118, Version 1
+tl_form_field	radio	rundlauf	5.7	it-admin	ok	9 Felder gleich
+tl_form_field	radio	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	radio	verschieben	5.7	it-admin	ok	sorting 448 vor 512
+tl_form_field	radio	loeschen	5.7	it-admin	ok	
+tl_form_field	radio	undo	5.7	it-admin	ok	Original-ID 118
+tl_form_field	radio	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	range	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	range	get	5.7	it-admin	ok	
+tl_form_field	range	create	5.7	it-admin	ok	id 119, Version 1
+tl_form_field	range	rundlauf	5.7	it-admin	ok	13 Felder gleich
+tl_form_field	range	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	range	verschieben	5.7	it-admin	ok	sorting 576 vor 640
+tl_form_field	range	loeschen	5.7	it-admin	ok	
+tl_form_field	range	undo	5.7	it-admin	ok	Original-ID 119
+tl_form_field	range	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	hidden	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	hidden	get	5.7	it-admin	ok	
+tl_form_field	hidden	create	5.7	it-admin	ok	id 120, Version 1
+tl_form_field	hidden	rundlauf	5.7	it-admin	ok	7 Felder gleich
+tl_form_field	hidden	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	hidden	verschieben	5.7	it-admin	ok	sorting 704 vor 768
+tl_form_field	hidden	loeschen	5.7	it-admin	ok	
+tl_form_field	hidden	undo	5.7	it-admin	ok	Original-ID 120
+tl_form_field	hidden	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	upload (storeFile)	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	upload (storeFile)	get	5.7	it-admin	ok	
+tl_form_field	upload (storeFile)	create	5.7	it-admin	ok	id 121, Version 1
+tl_form_field	upload (storeFile)	rundlauf	5.7	it-admin	ok	20 Felder gleich
+tl_form_field	upload (storeFile)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	upload (storeFile)	verschieben	5.7	it-admin	ok	sorting 832 vor 896
+tl_form_field	upload (storeFile)	loeschen	5.7	it-admin	ok	
+tl_form_field	upload (storeFile)	undo	5.7	it-admin	ok	Original-ID 121
+tl_form_field	upload (storeFile)	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	checkbox (Optionsgruppe)	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	checkbox (Optionsgruppe)	get	5.7	it-admin	ok	
+tl_form_field	checkbox (Optionsgruppe)	create	5.7	it-admin	ok	id 122, Version 1
+tl_form_field	checkbox (Optionsgruppe)	rundlauf	5.7	it-admin	ok	9 Felder gleich
+tl_form_field	checkbox (Optionsgruppe)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	checkbox (Optionsgruppe)	verschieben	5.7	it-admin	ok	sorting 960 vor 1024
+tl_form_field	checkbox (Optionsgruppe)	loeschen	5.7	it-admin	ok	
+tl_form_field	checkbox (Optionsgruppe)	undo	5.7	it-admin	ok	Original-ID 122
+tl_form_field	checkbox (Optionsgruppe)	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	password (Pflicht, Länge)	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	password (Pflicht, Länge)	get	5.7	it-admin	ok	
+tl_form_field	password (Pflicht, Länge)	create	5.7	it-admin	ok	id 123, Version 1
+tl_form_field	password (Pflicht, Länge)	rundlauf	5.7	it-admin	ok	14 Felder gleich
+tl_form_field	password (Pflicht, Länge)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	password (Pflicht, Länge)	verschieben	5.7	it-admin	ok	sorting 1088 vor 1152
+tl_form_field	password (Pflicht, Länge)	loeschen	5.7	it-admin	ok	
+tl_form_field	password (Pflicht, Länge)	undo	5.7	it-admin	ok	Original-ID 123
+tl_form_field	password (Pflicht, Länge)	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	mp_form_pageswitch	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	mp_form_pageswitch	get	5.7	it-admin	ok	
+tl_form_field	mp_form_pageswitch	create	5.7	it-admin	ok	id 124, Version 1
+tl_form_field	mp_form_pageswitch	rundlauf	5.7	it-admin	ok	11 Felder gleich
+tl_form_field	mp_form_pageswitch	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	mp_form_pageswitch	verschieben	5.7	it-admin	ok	sorting 1216 vor 1280
+tl_form_field	mp_form_pageswitch	loeschen	5.7	it-admin	ok	
+tl_form_field	mp_form_pageswitch	undo	5.7	it-admin	ok	Original-ID 124
+tl_form_field	mp_form_pageswitch	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	get	5.7	it-admin	ok	
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	create	5.7	it-admin	ok	id 125, Version 1
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	rundlauf	5.7	it-admin	ok	12 Felder gleich
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	verschieben	5.7	it-admin	ok	sorting 1344 vor 1408
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	loeschen	5.7	it-admin	ok	
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	undo	5.7	it-admin	ok	Original-ID 125
+tl_form_field	mp_form_pageswitch (Bildschaltfläche)	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	countryselect	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	countryselect	get	5.7	it-admin	ok	
+tl_form_field	countryselect	create	5.7	it-admin	ok	id 126, Version 1
+tl_form_field	countryselect	rundlauf	5.7	it-admin	ok	14 Felder gleich
+tl_form_field	countryselect	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	countryselect	verschieben	5.7	it-admin	ok	sorting 1472 vor 1536
+tl_form_field	countryselect	loeschen	5.7	it-admin	ok	
+tl_form_field	countryselect	undo	5.7	it-admin	ok	Original-ID 126
+tl_form_field	countryselect	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	fieldsetStart (Bedingung)	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	fieldsetStart (Bedingung)	get	5.7	it-admin	ok	
+tl_form_field	fieldsetStart (Bedingung)	create	5.7	it-admin	ok	id 127, Version 1
+tl_form_field	fieldsetStart (Bedingung)	rundlauf	5.7	it-admin	ok	7 Felder gleich
+tl_form_field	fieldsetStart (Bedingung)	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	fieldsetStart (Bedingung)	verschieben	5.7	it-admin	ok	sorting 1856 vor 1920
+tl_form_field	fieldsetStart (Bedingung)	loeschen	5.7	it-admin	ok	
+tl_form_field	fieldsetStart (Bedingung)	undo	5.7	it-admin	ok	Original-ID 127
+tl_form_field	fieldsetStart (Bedingung)	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form_field	altcha	lesen	5.7	it-admin	ok	58 Felder
+tl_form_field	altcha	get	5.7	it-admin	ok	
+tl_form_field	altcha	create	5.7	it-admin	ok	id 128, Version 1
+tl_form_field	altcha	rundlauf	5.7	it-admin	ok	10 Felder gleich
+tl_form_field	altcha	sichtbarkeit	5.7	it-admin	ok	geschaltet: invisible
+tl_form_field	altcha	verschieben	5.7	it-admin	ok	sorting 1984 vor 2048
+tl_form_field	altcha	loeschen	5.7	it-admin	ok	
+tl_form_field	altcha	undo	5.7	it-admin	ok	Original-ID 128
+tl_form_field	altcha	get	5.7	it-editor	verweigert	The backend user may not access module "form".
+tl_form	formular→felder	kaskade-probelauf	5.7	it-admin	ok	Kaskade {"tl_form_field":2} wie in SQL gezählt, nichts gelöscht, CHECKSUM der Matrix-Tabellen gleich
+tl_form	formular→felder	kaskade-loeschen	5.7	it-admin	ok	Eltern und 2 Kindzeilen weg (SQL), Kaskade {"tl_form_field":2}
+tl_form	formular→felder	kaskade-undo	5.7	it-admin	ok	3 Zeilen mit denselben IDs, alle Spalten byte-gleich wie vor dem Löschen
+tl_form_field	upload (storeFile)	schalter	5.7	it-admin	ok	extensions="png"; doNotOverwrite=false; storeFile=false; storeFile=true; useHomeDir=false; toter Uploadordner abgelehnt (invalid_input); Pflichtendung leer abgelehnt (validation); Dateien unter files/acli-test, Zeilen in tl_files und Prüfsumme vorher/nachher gleich
+-	tl_form	aufraeumen	5.7	it-admin	ok	45 Zeilen registriert; 22 Reste gelöscht (tl_page#111, tl_article#140, tl_form_field#96, tl_form_field#130, tl_form_field#129, tl_form_field#105, tl_form_field#104, tl_form_field#103, …); Ordner files/acli-test/acli-9fa3bf-l1b gelöscht
+-	tl_form	seiteneffekte	5.7	it-admin	ok	nach den Fixtures und dem Aufräumen: Mailpit 0 Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich
+-	tl_form	zustand	5.7	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
+-	tl_form	aufraeumen-ende	5.7	it-admin	ok	45 Zeilen registriert; nichts übrig
+-	tl_form	seiteneffekte-ende	5.7	it-admin	ok	Segmentende: Startseite (Status 200, Prüfsumme des Körpers) wie vor dem Lauf; Mailpit 0 → 0
+tl_node	folder	lesen	5.7	it-admin	ok	13 Felder
+tl_node	folder	get	5.7	it-admin	ok	
+tl_node	folder	create	5.7	it-admin	ok	id 5, Version 1
+tl_node	folder	rundlauf	5.7	it-admin	ok	5 Felder gleich
+tl_node	folder	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
+tl_node	folder	verschieben	5.7	it-admin	ok	sorting 192 vor 256
+tl_node	folder	loeschen	5.7	it-admin	ok	
+tl_node	folder	undo	5.7	it-admin	ok	Original-ID 5
+tl_node	content	lesen	5.7	it-admin	ok	13 Felder
+tl_node	content	get	5.7	it-admin	ok	
+tl_node	content	create	5.7	it-admin	ok	id 6, Version 1
+tl_node	content	rundlauf	5.7	it-admin	ok	5 Felder gleich
+tl_node	content	sichtbarkeit	5.7	it-admin	-	kein Umschaltfeld
+tl_node	content	verschieben	5.7	it-admin	ok	sorting 64 vor 128
+tl_node	content	loeschen	5.7	it-admin	ok	
+tl_node	content	undo	5.7	it-admin	ok	Original-ID 6
+tl_content	nodes	nodepicker	5.7	it-admin	ok	Node-ID 4 → gespeichert [4] (SQL), record:get liefert [4]
+tl_content	nodes	nodepicker-ungueltig	5.7	it-admin	grenze	Exit 0: die ID 999999 (kein Node, SQL: 0 Zeilen) wird gespeichert (a:1:{i:0;i:999999;}); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf 4 zur
+tl_module	nodes	nodepicker	5.7	it-admin	ok	Node-ID 4 → gespeichert [4] (SQL), record:get liefert [4]
+tl_module	nodes	nodepicker-ungueltig	5.7	it-admin	grenze	Exit 0: die ID 999999 (kein Node, SQL: 0 Zeilen) wird gespeichert (a:1:{i:0;i:999999;}); NodePickerWidget::validator (terminal42/contao-node, src/Widget/NodePickerWidget.php) prüft ohne rootNodes nur Pflicht und Format, nicht die Existenz; das Backend-Formular speichert sie genauso; danach auf 4 zur
+-	tl_node	aufraeumen	5.7	it-admin	ok	7 Zeilen registriert; 5 Reste gelöscht (tl_module#344, tl_content#4223, tl_page#112, tl_node#4, tl_node#3)
+-	tl_node	seiteneffekte	5.7	it-admin	ok	nach den Fixtures und dem Aufräumen: Mailpit 0 Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich
+-	tl_node	zustand	5.7	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
+-	tl_node	aufraeumen-ende	5.7	it-admin	ok	7 Zeilen registriert; nichts übrig
+-	tl_node	seiteneffekte-ende	5.7	it-admin	ok	Segmentende: Startseite (Status 200, Prüfsumme des Körpers) wie vor dem Lauf; Mailpit 0 → 0

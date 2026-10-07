@@ -527,6 +527,13 @@ class RecordReader
             }
         }
 
+        // Mehrfachauswahl mit eval.csv (z. B. countryselect_exclude): als Liste, wie record:create sie annimmt; sonst
+        // scheiterte der Rundlauf an „Ungültige Auswahl“ (Matrix Formular-Erweiterungen 07.10.2026). Widgets, die selbst
+        // einen Komma-Text lesen (LIST_AS_STRING_WIDGETS), bleiben Text.
+        if ($multiple && isset($eval['csv']) && '' !== $eval['csv'] && '' !== $value && !\in_array($inputType, RecordWriter::LIST_AS_STRING_WIDGETS, true)) {
+            return explode($eval['csv'], $value);
+        }
+
         if (!mb_check_encoding($value, 'UTF-8')) {
             return 16 === \strlen($value) ? self::uuid($value) : base64_encode($value);
         }

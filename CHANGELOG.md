@@ -15,6 +15,9 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
   `language` sind lesbar (vorher verborgen, weil ohne Eingabefeld); Werte bleiben geschwärzt wie bisher, `post_data` verborgen.
 
 ### Behoben
+- Mehrfachauswahl, die Contao als Komma-Text speichert (`eval.csv`, z. B. `countryselect_exclude` aus
+  `codefog/contao-countryselect`, `tl_node.languages`): `record:get` lieferte `"FR,IT"`, `record:create` mit derselben Payload
+  endete mit Exit 2 („Ungültige Auswahl“). Jetzt liefert `record:get` eine Liste. Gefunden in der Matrix Formular-Erweiterungen.
 - Vorschau-Links, Undo-, Versions- und Opt-in-Daten (`tl_preview_link`, `tl_undo`, `tl_version`, `tl_opt_in`,
   `tl_opt_in_related`) waren nur beim Lesen gesperrt: `record:update`/`delete` auf `tl_preview_link` liefen, `version:restore`
   endete mit Exit 4. Jetzt jeder Schreibweg einschließlich `agent:undo` Exit 3; ebenso `record:delete`, dessen Kaskade Zeilen
