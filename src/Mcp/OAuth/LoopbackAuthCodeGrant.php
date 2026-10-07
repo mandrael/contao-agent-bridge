@@ -41,6 +41,6 @@ final class LoopbackAuthCodeGrant extends AuthCodeGrant
 
         $c = parse_url($clientId);
 
-        return 'https' === $u['scheme'] && \in_array($uri, $registered, true) && \is_array($c) && ($c['host'] ?? null) === $u['host'] && ($c['port'] ?? 443) === ($u['port'] ?? 443);
+        return 'https' === $u['scheme'] && \in_array($uri, $registered, true) && \is_array($c) && strtolower($c['host'] ?? '') === strtolower($u['host']) && ($c['port'] ?? 443) === ($u['port'] ?? 443);
     }
 }

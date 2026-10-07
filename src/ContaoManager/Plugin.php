@@ -55,8 +55,9 @@ class Plugin implements BundlePluginInterface, RoutingPluginInterface
         // Issuer = https://<host>[:port] ohne Pfad und grant_days 1..1826; sonst bricht der Bau des Routing-Caches (cache:clear) ab.
         // Bewusst hier und nicht als Compiler-Pass: Parameter aus der config.yaml der Installation sind in Extension::load()
         // nicht sichtbar. Der Fehler kommt damit beim cache:clear (auch beim Warmup), nicht beim Container-Bau.
-        if (!preg_match('#^https://[a-z0-9.-]+(:\d+)?$#D', (string) $container->getParameter('agent_bridge.mcp.oauth.issuer'))) {
-            throw new \InvalidArgumentException('agent_bridge.mcp.oauth.issuer must be https://<host>[:port] without path or trailing slash.');
+        // Höchstens 200 Zeichen: resource (Issuer + Pfad) steht in einer varchar(255)-Spalte.
+        if (!preg_match('#^https://[a-z0-9.-]+(:\d+)?$#D', $issuer = (string) $container->getParameter('agent_bridge.mcp.oauth.issuer')) || \strlen($issuer) > 200) {
+            throw new \InvalidArgumentException('agent_bridge.mcp.oauth.issuer must be https://<host>[:port] without path or trailing slash (at most 200 characters).');
         }
 
         $days = $container->getParameter('agent_bridge.mcp.oauth.grant_days');

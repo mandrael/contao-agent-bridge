@@ -25,9 +25,10 @@ class RecordReader
 
     // Lesend zusätzlich gesperrt: Kopien ganzer Datensätze (auch gesperrter Tabellen mit Passwort-Hashes) und Tokens.
     // tl_preview_link.url ist eine signierte URL, die ohne Anmeldung unveröffentlichte Inhalte zeigt; tl_agent_bridge_token
-    // hält die Hashes der MCP-Zugangsschlüssel (Verwaltung nur über agent:mcp:token).
+    // hält die Hashes der MCP-Zugangsschlüssel (Verwaltung nur über agent:mcp:token); tl_agent_bridge_oauth und
+    // tl_agent_bridge_oauth_token die OAuth-Freigaben und Token-Hashes (Verwaltung nur über agent:mcp:oauth).
     // Auch schreibend gesperrt (RecordWriter::assertWritable(), assertUndoAllowed()).
-    public const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link', 'tl_agent_bridge_token'];
+    public const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link', 'tl_agent_bridge_token', 'tl_agent_bridge_oauth', 'tl_agent_bridge_oauth_token'];
 
     // Widgets, die ihren Wert als serialisiertes Array speichern.
     // rowWizard-Spalten, die Agenten schreiben: einfache Werte ohne eigene Pfad-, Rechte- oder Zeilenlogik.

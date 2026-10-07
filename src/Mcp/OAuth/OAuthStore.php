@@ -32,12 +32,17 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
 
     private const CIMD_MAX = 65536;
 
+    // Spalte tl_agent_bridge_oauth.client_id (varchar 255): längere URLs werden vor dem Abruf abgelehnt statt mit 500 zu enden
+    private const CLIENT_ID_MAX = 255;
+
     // Obergrenze wie bei den festen Schlüsseln (agent:mcp:token)
     public const MAX_GRANT_DAYS = 1826;
 
     /**
      * @param array<string, string> $operators   agent_bridge.operators
      * @param list<string>          $clientHosts erlaubte CIMD-Hosts (exakt, Kleinschreibung)
+     * @param array<string, string> $resolve     feste DNS-Auflösung (Host => IP) für den CIMD-Abruf; nur für Tests ohne Netz, die IP
+     *                                           wird weiter auf private Ziele geprüft
      */
     public function __construct(
         private readonly Connection $connection,
@@ -48,6 +53,7 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
         private readonly array $operators,
         private readonly array $clientHosts,
         private readonly int $grantDays,
+        private readonly array $resolve = [],
     ) {
     }
 
@@ -66,7 +72,8 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
     }
 
     /**
-     * URL-Regeln (nur https, Port 443, keine Userinfo, kein IP-Literal, Host exakt erlaubt), dann Abruf ohne private Ziele.
+     * URL-Regeln (nur https, Port 443, keine Userinfo, kein IP-Literal, Host exakt erlaubt; Schema und Host ohne Beachtung der
+     * Großschreibung), dann Abruf ohne private Ziele, höchstens 5 s und 64 KB (auch entpackt).
      *
      * @return array{client_name: string, redirect_uris: list<string>}|null
      */
@@ -74,8 +81,8 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
     {
         $u = parse_url($url);
 
-        if (false === $u || 'https' !== ($u['scheme'] ?? null) || isset($u['user']) || isset($u['pass']) || isset($u['fragment']) || !isset($u['host']) || ($u['port'] ?? 443) !== 443 || '' === trim($u['path'] ?? '', '/')
-            || false !== filter_var(trim($u['host'], '[]'), FILTER_VALIDATE_IP) || !\in_array($u['host'], $this->clientHosts, true)) {
+        if (false === $u || \strlen($url) > self::CLIENT_ID_MAX || 'https' !== strtolower($u['scheme'] ?? '') || isset($u['user']) || isset($u['pass']) || isset($u['fragment']) || !isset($u['host']) || ($u['port'] ?? 443) !== 443 || '' === trim($u['path'] ?? '', '/')
+            || false !== filter_var(trim($u['host'], '[]'), FILTER_VALIDATE_IP) || !\in_array(strtolower($u['host']), $this->clientHosts, true)) {
             return null;
         }
 
@@ -87,10 +94,14 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
         }
 
         try {
-            $response = (new NoPrivateNetworkHttpClient($this->httpClient))->request('GET', $url, [
+            $client = new NoPrivateNetworkHttpClient($this->httpClient);
+            $response = ([] === $this->resolve ? $client : $client->withOptions(['resolve' => $this->resolve]))->request('GET', $url, [
+                // timeout ist nur die Inaktivitätsfrist; max_duration begrenzt die ganze Anfrage (Trickle-Antworten)
                 'timeout' => 5,
+                'max_duration' => 5,
                 'max_redirects' => 0,
-                'headers' => ['Accept' => 'application/json'],
+                // Ohne Kompression: on_progress zählt Transportbytes, ein entpackter Körper könnte die Grenze umgehen
+                'headers' => ['Accept' => 'application/json', 'Accept-Encoding' => 'identity'],
                 'on_progress' => static function (int $downloaded): void {
                     if ($downloaded > self::CIMD_MAX) {
                         throw new \RuntimeException('CIMD too large');
@@ -102,7 +113,14 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
                 return null;
             }
 
-            $data = json_decode($response->getContent(), true, 16);
+            $content = $response->getContent();
+
+            // Auch entpackt höchstens 64 KB (ein Server kann Accept-Encoding ignorieren)
+            if (\strlen($content) > self::CIMD_MAX) {
+                return null;
+            }
+
+            $data = json_decode($content, true, 16);
         } catch (\Throwable) {
             return null;
         }
@@ -174,7 +192,7 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
         $grant = $this->connection->fetchAssociative('SELECT * FROM tl_agent_bridge_oauth WHERE grant_id = ?', [$grantId]);
 
         if (false === $grant || '' !== (string) $grant['revoked'] || (int) $grant['expires'] <= time()
-            || !\in_array(parse_url((string) $grant['client_id'], PHP_URL_HOST), $this->clientHosts, true)
+            || !\in_array(strtolower((string) parse_url((string) $grant['client_id'], PHP_URL_HOST)), $this->clientHosts, true)
             || ($this->operators[(string) $grant['operator']] ?? null) !== (string) $grant['username']
             || null !== $this->tokens->adminProblem((string) $grant['operator'])
             || false === $this->connection->fetchOne('SELECT id FROM tl_user WHERE id = ? AND username = ?', [(int) $grant['user_id'], (string) $grant['username']])) {
@@ -271,8 +289,9 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
         $this->insertToken('access', $accessTokenEntity->getIdentifier(), (string) $accessTokenEntity->getUserIdentifier(), $accessTokenEntity->getExpiryDateTime()->getTimestamp());
-        // Aufräumen: Zeilen, die seit mehr als einem Tag abgelaufen sind
-        $this->connection->executeStatement('DELETE FROM tl_agent_bridge_oauth_token WHERE expires < ?', [time() - 86400]);
+        // Aufräumen: seit mehr als einem Tag abgelaufene Zeilen. Refresh-Zeilen bleiben, solange ihr Grant gilt: ein verbrauchtes,
+        // abgelaufenes Refresh-Token muss als Replay erkannt werden (der Grant endet mit seinem Ablauf oder Widerruf).
+        $this->connection->executeStatement("DELETE FROM tl_agent_bridge_oauth_token WHERE expires < ? AND (kind <> 'refresh' OR grant_id NOT IN (SELECT grant_id FROM tl_agent_bridge_oauth WHERE revoked = '' AND expires > ?))", [time() - 86400, time()]);
     }
 
     public function revokeAccessToken(string $tokenId): void
@@ -282,7 +301,10 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
 
     public function isAccessTokenRevoked(string $tokenId): bool
     {
-        return '' !== (string) $this->connection->fetchOne('SELECT revoked FROM tl_agent_bridge_oauth_token WHERE token_hash = ?', [hash('sha256', $tokenId)]);
+        // Unbekanntes Token (keine Zeile): widerrufen, nie gültig
+        $revoked = $this->connection->fetchOne('SELECT revoked FROM tl_agent_bridge_oauth_token WHERE token_hash = ?', [hash('sha256', $tokenId)]);
+
+        return false === $revoked || '' !== (string) $revoked;
     }
 
     // ---- Codes ----

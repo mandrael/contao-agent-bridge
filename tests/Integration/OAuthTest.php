@@ -23,6 +23,12 @@ class OAuthTest extends IntegrationTestCase
 
     private const BASE = 'files/acli-test';
 
+    /** Jedes invalid_grant am Token-Endpunkt: derselbe Text, kein hint */
+    private const INVALID_GRANT = [
+        'error' => 'invalid_grant',
+        'error_description' => 'The provided authorization grant (e.g., authorization code, resource owner credentials) or refresh token is invalid, expired, revoked, does not match the redirection URI used in the authorization request, or was issued to another client.',
+    ];
+
     /** Operator-Etikett => Testbenutzer (Sprache, Administrator) */
     private const USERS = [
         'it-oauth-a' => ['oauth-a', 'en', true],
@@ -30,6 +36,7 @@ class OAuthTest extends IntegrationTestCase
         'it-oauth-c' => ['oauth-c', 'en', true],
         'it-oauth-ed' => ['oauth-ed', 'en', false],
         'it-oauth-de' => ['oauth-de', 'de', true],
+        'it-oauth-2fa' => ['oauth-2fa', 'en', true],
     ];
 
     private static string|null $original = null;
@@ -231,6 +238,7 @@ class OAuthTest extends IntegrationTestCase
             'IP literal client' => ['client_id' => 'https://127.0.0.1/x'],
             'foreign redirect path' => ['redirect_uri' => 'http://localhost:3118/evil'],
             'foreign https redirect' => ['redirect_uri' => 'https://evil.example/callback'],
+            'client id longer than the column' => ['client_id' => 'https://claude.ai/oauth/'.str_repeat('a', 240)],
             'response_type token' => ['response_type' => 'token'],
         ] as $name => $override) {
             [$query] = $this->authQuery(override: $override);
@@ -299,7 +307,7 @@ class OAuthTest extends IntegrationTestCase
         $this->assertSame($this->sqlValue("SELECT id FROM tl_user WHERE username = 'oauth-a'"), $userId, 'bound to the user id');
 
         $log = (string) $this->sqlValue("SELECT text FROM tl_log WHERE func = 'MCP' AND id > $before ORDER BY id DESC LIMIT 1");
-        $this->assertSame("contao-agent-bridge MCP: oauth grant $grantId for user oauth-a, client claude.ai", $log);
+        $this->assertSame("contao-agent-bridge MCP: oauth grant $grantId for user oauth-a, operator it-oauth-a, client claude.ai", $log);
     }
 
     public function testNonAdminsAndImpersonationGetNoApprovalAndNoRedirect(): void
@@ -389,7 +397,7 @@ class OAuthTest extends IntegrationTestCase
         [$code, $verifier, $query] = $this->codeFor($jar, 'oauth-a', 'it-oauth-a');
         $this->assertSame(200, $this->exchange($code, $verifier, $query)[0]);
         [$status, , $json] = $this->exchange($code, $verifier, $query);
-        $this->assertSame([400, 'invalid_grant'], [$status, $json['error']], 'second use');
+        $this->assertSame([400, self::INVALID_GRANT], [$status, $json], 'second use');
 
         [$code, $verifier, $query] = $this->codeFor($jar, 'oauth-a', 'it-oauth-a');
         $responses = [];
@@ -419,9 +427,9 @@ class OAuthTest extends IntegrationTestCase
         $this->assertSame(200, $this->post($this->modern('tools/list'), $second['access_token'])[0], 'new access token');
 
         [$status, , $json] = $this->tokenPost($fields + ['refresh_token' => $refresh]);
-        $this->assertSame([400, 'invalid_grant'], [$status, $json['error']], 'replay of the old refresh token');
+        $this->assertSame([400, self::INVALID_GRANT], [$status, $json], 'replay of the old refresh token');
         $this->assertSame(401, $this->post($this->modern('tools/list'), $second['access_token'])[0], 'the replay revoked the grant');
-        $this->assertSame('invalid_grant', $this->tokenPost($fields + ['refresh_token' => $second['refresh_token']])[2]['error'], 'new refresh token too');
+        $this->assertSame(self::INVALID_GRANT, $this->tokenPost($fields + ['refresh_token' => $second['refresh_token']])[2], 'new refresh token too');
         $this->assertSame('1', $this->sqlValue("SELECT revoked FROM tl_agent_bridge_oauth WHERE grant_id = '$grant'"));
         $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_log WHERE func = 'MCP' AND text LIKE '%grant $grant revoked (refresh token reused)%'"));
     }
@@ -439,8 +447,8 @@ class OAuthTest extends IntegrationTestCase
         ] as $name => $override) {
             [$code, $verifier, $query] = $this->codeFor($jar, 'oauth-a', 'it-oauth-a');
             [$status, , $json] = $this->exchange($code, $verifier, $query, $override);
-            $this->assertSame([400, 'invalid_grant'], [$status, $json['error']], $name);
-            $this->assertSame('invalid_grant', $this->exchange($code, $verifier, $query)[2]['error'], $name.': the code is burnt');
+            $this->assertSame([400, self::INVALID_GRANT], [$status, $json], $name.' (complete JSON: no hint, one text)');
+            $this->assertSame(self::INVALID_GRANT, $this->exchange($code, $verifier, $query)[2], $name.': the code is burnt');
         }
 
         // Fremder oder nicht erlaubter Client, fremde Resource, JSON: abgewiesen, der Code bleibt unberührt
@@ -471,7 +479,7 @@ class OAuthTest extends IntegrationTestCase
 
         try {
             [$status, , $json] = $this->exchange($code, $verifier, $query);
-            $this->assertSame([400, 'invalid_grant'], [$status, $json['error']]);
+            $this->assertSame([400, self::INVALID_GRANT], [$status, $json]);
         } finally {
             $this->sql("UPDATE tl_user SET admin = 1 WHERE username = 'oauth-b'");
         }
@@ -572,6 +580,95 @@ class OAuthTest extends IntegrationTestCase
 
         // 400 statt 429: nach dem Leeren des Caches ist die Sperre weg (und das CIMD wird neu geladen)
         $this->ensureClient();
+    }
+
+    public function testStateComesBackTrimmedOnEveryPathAndLeagueErrorsCarryIss(): void
+    {
+        $this->configure(true);
+        $jar = new \ArrayObject();
+        $state = bin2hex(random_bytes(5));
+        [$query] = $this->authQuery(4010, ['state' => '  st-'.$state.' ']);
+        [, , $page] = $this->approvalPage($jar, 'oauth-a', $query);
+        [$token, $action] = $this->form($page);
+
+        foreach (['deny', 'allow'] as $decision) {
+            [$status, $headers] = $this->request($jar, 'POST', $action, ['REQUEST_TOKEN' => $token, 'decision' => $decision, 'operator' => 'it-oauth-a']);
+            parse_str((string) parse_url($headers['location'][0] ?? '', PHP_URL_QUERY), $params);
+            $this->assertSame(302, $status);
+            $this->assertSame(['st-'.$state, $this->base()], [$params['state'] ?? null, $params['iss'] ?? null], $decision);
+        }
+
+        // Fehler aus league (unbekannter Scope): Weiterleitung mit Fehler, getrimmtem state und iss
+        [$query] = $this->authQuery(4011, ['state' => ' st-'.$state.' ', 'scope' => 'bogus']);
+        [$status, $headers] = $this->approvalPage($jar, 'oauth-a', $query);
+        $location = $headers['location'][0] ?? '';
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $params);
+        $this->assertSame(302, $status);
+        $this->assertSame('localhost:4011', parse_url($location, PHP_URL_HOST).':'.parse_url($location, PHP_URL_PORT));
+        $this->assertSame(['invalid_scope', 'st-'.$state, $this->base()], [$params['error'] ?? null, $params['state'] ?? null, $params['iss'] ?? null]);
+    }
+
+    public function testTheBodyOfTheTokenEndpointIsLimited(): void
+    {
+        $this->configure(true);
+        [$status, , $json] = $this->tokenPost(['grant_type' => 'authorization_code', 'client_id' => self::CID, 'pad' => str_repeat('x', 20000)]);
+
+        $this->assertSame([413, 'invalid_request'], [$status, $json['error'] ?? null]);
+    }
+
+    public function testTwoFactorUserReachesTheApprovalOnlyAfterTheSecondFactor(): void
+    {
+        $this->configure(true);
+        $this->sql("UPDATE tl_user SET useTwoFactor = 1, secret = RANDOM_BYTES(20) WHERE username = 'oauth-2fa'");
+        $jar = new \ArrayObject();
+        [$query, $verifier, $state] = $this->authQuery();
+        $url = '/contao/agent-bridge/oauth/authorize?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+
+        [, $headers] = $this->request($jar, 'GET', $url);
+        $loginUrl = $headers['location'][0] ?? '';
+        [, , $page] = $this->request($jar, 'GET', $loginUrl);
+        [$status] = $this->submitLogin($jar, $loginUrl, $page, 'oauth-2fa');
+        $this->assertContains($status, [302, 303], 'password step');
+
+        // Vor dem zweiten Faktor: GET wird zum Login umgeleitet, kein Freigabeformular
+        [$status, $headers, $body] = $this->request($jar, 'GET', $url);
+        $second = $headers['location'][0] ?? '';
+        $this->assertSame([302, '/contao/login'], [$status, parse_url($second, PHP_URL_PATH)], 'GET before the second factor');
+        $this->assertFalse(str_contains($body, 'name="decision"'));
+
+        // ... und ein Freigabe-POST (mit dem Token der 2FA-Seite) erzeugt weder Grant noch Code
+        [, , $twoFactor] = $this->request($jar, 'GET', $second);
+        $this->assertSame(1, preg_match('/name="REQUEST_TOKEN" value="([^"]+)"/', $twoFactor, $token), 'two-factor form');
+        $this->assertTrue(str_contains($twoFactor, 'name="verify"'), 'the form asks for the code');
+        [$status, $headers] = $this->request($jar, 'POST', $url, ['REQUEST_TOKEN' => $token[1], 'decision' => 'allow', 'operator' => 'it-oauth-2fa']);
+        $this->assertFalse(str_contains($headers['location'][0] ?? '', 'code='), 'POST before the second factor');
+        $this->assertNotSame('localhost', parse_url($headers['location'][0] ?? '', PHP_URL_HOST));
+        $this->assertSame('0', $this->sqlValue("SELECT COUNT(*) FROM tl_agent_bridge_oauth WHERE username = 'oauth-2fa'"), 'no grant before the second factor');
+
+        // Zweiter Faktor, danach Freigabe und Token
+        $data = ['FORM_SUBMIT' => 'tl_login', 'REQUEST_TOKEN' => $token[1], 'verify' => $this->totp('oauth-2fa')];
+
+        if (1 === preg_match('/name="_target_path" value="([^"]+)"/', $twoFactor, $target)) {
+            $data['_target_path'] = $target[1];
+        }
+
+        [$status, $headers] = $this->request($jar, 'POST', $second, $data);
+        $this->assertContains($status, [302, 303], 'second factor');
+        parse_str((string) parse_url($headers['location'][0] ?? '', PHP_URL_QUERY), $returned);
+        $this->assertEquals($query, $returned, 'back to the approval with the full query');
+
+        [$status, , $page] = $this->request($jar, 'GET', $headers['location'][0]);
+        $this->assertSame(200, $status, 'approval page after the second factor');
+        [$formToken, $action] = $this->form($page);
+        [$status, $headers] = $this->request($jar, 'POST', $action, ['REQUEST_TOKEN' => $formToken, 'decision' => 'allow', 'operator' => 'it-oauth-2fa']);
+        $this->assertSame(302, $status);
+        parse_str((string) parse_url($headers['location'][0] ?? '', PHP_URL_QUERY), $params);
+        $this->assertSame([$state, $this->base()], [$params['state'] ?? null, $params['iss'] ?? null]);
+
+        [$status, , $json] = $this->exchange((string) $params['code'], $verifier, $query);
+        $this->assertSame(200, $status);
+        $this->assertSame(200, $this->post($this->modern('tools/list'), (string) $json['access_token'])[0]);
+        $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_agent_bridge_oauth WHERE username = 'oauth-2fa'"));
     }
 
     // ---- Instanz: Konfiguration, Benutzer ----
@@ -683,6 +780,27 @@ class OAuthTest extends IntegrationTestCase
 
         $this->sql($sql);
         $this->assertSame((string) \count($users), $this->sqlValue("SELECT COUNT(*) FROM tl_user WHERE username IN ('".implode("','", array_column($users, 0))."')"));
+    }
+
+    /**
+     * TOTP des Testbenutzers: im Container aus dem gespeicherten Geheimnis berechnet (wie Contao), das Geheimnis verlässt ihn nie.
+     */
+    private function totp(string $user): string
+    {
+        $file = $this->instanceDir().'/var/acli-totp.php';
+        file_put_contents($file, "<?php\nrequire '/var/www/html/vendor/autoload.php';\n\$s = (new PDO('mysql:host=db;dbname=db', 'db', 'db'))->query(\"SELECT secret FROM tl_user WHERE username='$user'\")->fetchColumn();\necho OTPHP\\TOTP::create(ParagonIE\\ConstantTime\\Base32::encodeUpperUnpadded(\$s), clock: new Symfony\\Component\\Clock\\NativeClock())->now();\n");
+
+        try {
+            $output = $this->exec(['ddev', 'exec', 'php var/acli-totp.php'], null, $exit);
+        } finally {
+            unlink($file);
+        }
+
+        $this->assertSame(0, $exit, 'TOTP script');
+        $code = substr(trim($output), -6);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+
+        return $code;
     }
 
     private function agentPassword(): string

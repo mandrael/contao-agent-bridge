@@ -11,7 +11,6 @@ use Defuse\Crypto\Key;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Exception\OAuthServerException;
-use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\McpAudit;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\McpController;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\TokenStore;
@@ -37,6 +36,8 @@ use Twig\Environment;
 final class OAuthController
 {
     public const MCP_PATH = '/_agent-bridge/mcp';
+
+    private const TOKEN_BODY_MAX = 16384;
 
     /** Hinweise von league (9.4) für invalid_request, die beim Code-Tausch invalid_grant sein müssen; Tests sichern den Wortlaut. */
     private const INVALID_GRANT_HINTS = [
@@ -150,7 +151,8 @@ final class OAuthController
 
             $server = $this->server();
             $authRequest = $server->validateAuthorizationRequest($this->psr($request));
-            $state = \is_string($q['state'] ?? null) ? $q['state'] : null;
+            // Wie league (trim) auf allen Wegen, auch beim Ablehnen: der Client vergleicht den zurückgegebenen Wert
+            $state = \is_string($q['state'] ?? null) && '' !== trim($q['state']) ? trim($q['state']) : null;
 
             if ($request->isMethod('GET')) {
                 return $this->page(200, null, [
@@ -184,7 +186,7 @@ final class OAuthController
             $authRequest->setUser(new OAuthId($grantId));
             $authRequest->setAuthorizationApproved(true);
             $location = $server->completeAuthorizationRequest($authRequest, (new Psr17Factory())->createResponse())->getHeaderLine('Location');
-            $this->audit->log($operator, \sprintf('oauth grant %s for user %s, client %s', $grantId, $user->username, parse_url($clientId, PHP_URL_HOST)));
+            $this->audit->log($operator, \sprintf('oauth grant %s for user %s, operator %s, client %s', $grantId, $user->username, $operator, parse_url($clientId, PHP_URL_HOST)));
 
             return $this->redirect($location, []);
         } catch (OAuthServerException $e) {
@@ -216,6 +218,11 @@ final class OAuthController
                 return new JsonResponse(['error' => 'too_many_requests'], 429, ['Cache-Control' => 'no-store', 'Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time())]);
             }
 
+            // Codes und Refresh-Tokens sind unter 2 KB; mehr ist Missbrauch
+            if ((int) $request->headers->get('Content-Length', '0') > self::TOKEN_BODY_MAX || \strlen((string) $request->getContent()) > self::TOKEN_BODY_MAX) {
+                return $this->json(413, 'invalid_request');
+            }
+
             if ('application/x-www-form-urlencoded' !== strtolower(trim(explode(';', (string) $request->headers->get('Content-Type'))[0]))) {
                 return $this->json(400, 'invalid_request');
             }
@@ -238,7 +245,16 @@ final class OAuthController
             // RFC 6749 5.2: Ein Code, der zu einer anderen redirect_uri, einem anderen Client oder einem fehlenden/ungültigen
             // code_verifier nicht passt, ist invalid_grant; league meldet diese Fälle als invalid_request.
             if ('invalid_request' === $e->getErrorType() && \in_array($e->getHint(), self::INVALID_GRANT_HINTS, true)) {
-                $e = OAuthServerException::invalidGrant((string) $e->getHint());
+                $e = OAuthServerException::invalidGrant();
+            }
+
+            // Einheitliche Antwort für jedes invalid_grant (Code, Verifier, Port, Client, Refresh): weder hint noch ein
+            // unterscheidbarer error_description verraten, welche Prüfung scheiterte.
+            if ('invalid_grant' === $e->getErrorType()) {
+                $e = OAuthServerException::invalidGrant();
+                $payload = $e->getPayload();
+                unset($payload['hint']);
+                $e->setPayload($payload);
             }
 
             $response = $e->generateHttpResponse($factory->createResponse());
@@ -298,7 +314,7 @@ final class OAuthController
         $code->setRefreshTokenTTL(new \DateInterval('P30D'));
         $server->enableGrantType($code, new \DateInterval('PT1H'));
 
-        $refresh = new RefreshTokenGrant($this->store);
+        $refresh = new ReplayAwareRefreshTokenGrant($this->store);
         $refresh->setRefreshTokenTTL(new \DateInterval('P30D'));
         $server->enableGrantType($refresh, new \DateInterval('PT1H'));
 

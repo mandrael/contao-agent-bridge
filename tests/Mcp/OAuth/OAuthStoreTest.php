@@ -17,6 +17,9 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
+use Symfony\Contracts\HttpClient\ResponseStreamInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
 /**
@@ -28,6 +31,9 @@ class OAuthStoreTest extends TestCase
     private const CID = 'https://claude.ai/oauth/claude-code-client-metadata';
 
     private const RESOURCE = 'https://cms.example/_agent-bridge/mcp';
+
+    /** Feste öffentliche Auflösung: die Tests brauchen kein DNS, die IP wird weiter auf private Ziele geprüft. */
+    private const DNS = ['claude.ai' => '160.79.104.10'];
 
     private Connection $db;
 
@@ -76,7 +82,7 @@ class OAuthStoreTest extends TestCase
         yield 'Host nicht erlaubt' => ['https://evil.example/oauth/x'];
         yield 'Suffix des erlaubten Hosts' => ['https://claude.ai.evil.example/oauth/x'];
         yield 'Unterdomäne' => ['https://evil.claude.ai/oauth/x'];
-        yield 'Großschreibung' => ['https://CLAUDE.ai/oauth/x'];
+        yield 'URL länger als die Spalte (255)' => ['https://claude.ai/oauth/'.str_repeat('a', 240)];
         yield 'http' => ['http://claude.ai/oauth/x'];
         yield 'anderer Port' => ['https://claude.ai:8443/oauth/x'];
         yield 'Userinfo' => ['https://user@claude.ai/oauth/x'];
@@ -103,6 +109,82 @@ class OAuthStoreTest extends TestCase
     public function testDocumentWithAnotherClientIdIsRefused(): void
     {
         $this->assertNull($this->store($this->http([$this->document(['client_id' => 'https://claude.ai/oauth/other'])]))->clientDocument(self::CID));
+    }
+
+    public function testTheRequestIsBoundedInTimeAndAsksForNoCompression(): void
+    {
+        $this->store($this->http([$this->document()]))->clientDocument(self::CID);
+
+        $this->assertSame(5.0, (float) $this->options['timeout'], 'idle timeout');
+        $this->assertSame(5.0, (float) $this->options['max_duration'], 'total duration (trickle responses)');
+        $this->assertStringContainsString('accept-encoding: identity', strtolower(implode("\n", $this->options['headers'])));
+    }
+
+    public function testAnExpandedBodyOverTheLimitIsRefusedEvenWhenTheTransportCountsLess(): void
+    {
+        // Wie bei gzip: die Transportbytes (on_progress) bleiben klein, getContent() liefert den entpackten Körper.
+        $inner = $this->http([$this->document(['pad' => str_repeat('x', 70000)])]);
+        $blind = new class($inner) implements HttpClientInterface {
+            public function __construct(private readonly HttpClientInterface $inner)
+            {
+            }
+
+            public function request(string $method, string $url, array $options = []): ResponseInterface
+            {
+                unset($options['on_progress']);
+
+                return $this->inner->request($method, $url, $options);
+            }
+
+            public function stream(ResponseInterface|iterable $responses, float|null $timeout = null): ResponseStreamInterface
+            {
+                return $this->inner->stream($responses, $timeout);
+            }
+
+            public function withOptions(array $options): static
+            {
+                return new static($this->inner->withOptions($options));
+            }
+        };
+
+        $this->assertNull($this->store($blind)->clientDocument(self::CID));
+        $this->assertCount(1, $this->requests);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function privateAddresses(): iterable
+    {
+        yield 'Loopback' => ['127.0.0.1'];
+        yield '10/8' => ['10.1.2.3'];
+        yield '172.16/12' => ['172.16.0.1'];
+        yield '192.168/16' => ['192.168.0.5'];
+        yield 'Link-Local (Metadaten)' => ['169.254.169.254'];
+        yield 'IPv6 Loopback' => ['::1'];
+    }
+
+    #[DataProvider('privateAddresses')]
+    public function testAnAllowedHostThatResolvesToAPrivateAddressIsNeverFetched(string $ip): void
+    {
+        $store = $this->store($this->http([$this->document()]), resolve: ['claude.ai' => $ip]);
+
+        $this->assertNull($store->clientDocument(self::CID));
+        $this->assertSame([], $this->requests, 'no request reached the transport');
+
+        // Gegenprobe: dieselbe URL mit öffentlicher Auflösung wird abgerufen
+        $this->assertNotNull($this->store($this->http([$this->document()]))->clientDocument(self::CID));
+        $this->assertCount(1, $this->requests);
+    }
+
+    public function testSchemeAndHostAreComparedInLowerCase(): void
+    {
+        $url = 'HTTPS://CLAUDE.ai/oauth/claude-code-client-metadata';
+        $store = $this->store($this->http([$this->document(['client_id' => $url])]));
+
+        $this->assertNotNull($store->clientDocument($url));
+        $this->assertCount(1, $this->requests);
+        $this->assertNull($this->store($this->http([$this->document(['client_id' => $url])]), ['other.example'])->clientDocument($url), 'host still has to be listed');
     }
 
     /**
@@ -319,6 +401,35 @@ class OAuthStoreTest extends TestCase
         $this->assertStringNotContainsString($identifier, (string) $this->db->fetchOne('SELECT text FROM tl_log'));
     }
 
+    public function testAnUnknownAccessTokenCountsAsRevoked(): void
+    {
+        $store = $this->store($this->http([]));
+        [, $identifier] = $this->access($store, $this->grant($store));
+
+        $this->assertFalse($store->isAccessTokenRevoked($identifier));
+        $this->assertTrue($store->isAccessTokenRevoked(bin2hex(random_bytes(40))), 'fail closed for an unknown token');
+        $store->revokeAccessToken($identifier);
+        $this->assertTrue($store->isAccessTokenRevoked($identifier));
+    }
+
+    public function testCleanupKeepsRefreshRowsOfLiveGrantsSoThatAReplayStaysDetectable(): void
+    {
+        $store = $this->store($this->http([]));
+        $live = $this->grant($store);
+        $dead = $this->grant($store);
+        $store->revokeGrant($dead, 'test');
+        $old = time() - 3 * 86400;
+
+        foreach ([['access', 'a1', $live], ['code', 'c1', $live], ['refresh', 'r1', $live], ['refresh', 'r2', $dead], ['refresh', 'r3', str_repeat('0', 32)]] as [$kind, $id, $grant]) {
+            $this->db->insert('tl_agent_bridge_oauth_token', ['kind' => $kind, 'token_hash' => hash('sha256', $id), 'grant_id' => $grant, 'expires' => $old, 'revoked' => '1']);
+        }
+
+        $this->access($store, $live);
+
+        $left = array_values(array_filter(['a1', 'c1', 'r1', 'r2', 'r3'], fn (string $id): bool => '1' === (string) $this->db->fetchOne('SELECT COUNT(*) FROM tl_agent_bridge_oauth_token WHERE token_hash = ?', [hash('sha256', $id)])));
+        $this->assertSame(['r1'], $left, 'only the refresh row of the live grant is left');
+    }
+
     // ---- grant_days, Liste, Widerruf ----
 
     public function testGrantDaysMustLieBetweenOneAndTheMaximum(): void
@@ -391,12 +502,12 @@ class OAuthStoreTest extends TestCase
      * @param list<string>          $hosts
      * @param array<string, string> $operators
      */
-    private function store(MockHttpClient $http, array $hosts = ['claude.ai'], array $operators = ['claude' => 'agent'], int $days = 90): OAuthStore
+    private function store(HttpClientInterface $http, array $hosts = ['claude.ai'], array $operators = ['claude' => 'agent'], int $days = 90, array $resolve = self::DNS): OAuthStore
     {
         $this->db->executeStatement('DELETE FROM tl_user WHERE username = ?', ['editor']);
         $this->db->insert('tl_user', ['id' => 9, 'username' => 'editor', 'admin' => '1']);
 
-        return new OAuthStore($this->db, new TokenStore($this->db, $operators), new McpAudit($this->db), $http, $this->cache, $operators, $hosts, $days);
+        return new OAuthStore($this->db, new TokenStore($this->db, $operators), new McpAudit($this->db), $http, $this->cache, $operators, $hosts, $days, $resolve);
     }
 
     private function grant(OAuthStore $store): string

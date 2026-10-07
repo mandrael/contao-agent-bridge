@@ -53,7 +53,7 @@ services:
             - '../src/Mcp/RunLock.php'
             - '../src/Mcp/BucketedLockFactory.php'
             - '../src/Mcp/McpConfigException.php'
-            - '../src/Mcp/OAuth/{OAuthId,OAuthClient,OAuthAccessToken,OAuthAuthCode,OAuthRefreshToken,LoopbackAuthCodeGrant}.php'
+            - '../src/Mcp/OAuth/{OAuthId,OAuthClient,OAuthAccessToken,OAuthAuthCode,OAuthRefreshToken,LoopbackAuthCodeGrant,ReplayAwareRefreshTokenGrant}.php'
             # Nur mit inspiredminds/contao-event-registration, siehe MandraelContaoAgentBridgeExtension
             - '../src/Command/BookingListCommand.php'
             # Nur mit terminal42/notification_center

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Mcp\OAuth;
 
 use Contao\CoreBundle\Csrf\ContaoCsrfTokenManager;
+use Defuse\Crypto\Crypto;
+use Defuse\Crypto\Encoding;
+use Defuse\Crypto\Key;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Mandrael\ContaoAgentBridgeBundle\ContaoManager\Plugin;
@@ -37,6 +40,12 @@ use Twig\Loader\ArrayLoader;
 class OAuthControllerTest extends TestCase
 {
     private const ISSUER = 'https://cms.example';
+
+    /** Jedes invalid_grant am Token-Endpunkt: derselbe Text, kein hint */
+    private const INVALID_GRANT = [
+        'error' => 'invalid_grant',
+        'error_description' => 'The provided authorization grant (e.g., authorization code, resource owner credentials) or refresh token is invalid, expired, revoked, does not match the redirection URI used in the authorization request, or was issued to another client.',
+    ];
 
     private Connection $db;
 
@@ -182,10 +191,10 @@ class OAuthControllerTest extends TestCase
         foreach ($cases as $name => $change) {
             [$code, $verifier] = $this->issue($controller, $grant);
             [$status, $json] = $this->exchange($controller, $code, $verifier, $change($verifier));
-            $this->assertSame([400, 'invalid_grant'], [$status, $json['error']], $name);
+            $this->assertSame([400, self::INVALID_GRANT], [$status, $json], $name.' (complete JSON: no hint, one text)');
 
             // verbraucht: auch mit richtigen Angaben kein Token mehr
-            $this->assertSame('invalid_grant', $this->exchange($controller, $code, $verifier)[1]['error'], $name.' (reuse)');
+            $this->assertSame(self::INVALID_GRANT, $this->exchange($controller, $code, $verifier)[1], $name.' (reuse)');
         }
 
         // Fehlt die redirect_uri ganz, ist es ein fehlender Parameter (RFC 6749 5.2: invalid_request)
@@ -204,14 +213,14 @@ class OAuthControllerTest extends TestCase
         [$code, $verifier] = $this->issue($controller, $grant);
 
         $this->assertSame(200, $this->exchange($controller, $code, $verifier)[0]);
-        $this->assertSame('invalid_grant', $this->exchange($controller, $code, $verifier)[1]['error']);
+        $this->assertSame(self::INVALID_GRANT, $this->exchange($controller, $code, $verifier)[1]);
 
         // Administratorrecht zwischen Freigabe und Tausch entzogen
         [$code, $verifier] = $this->issue($controller, $grant);
         $this->db->update('tl_user', ['admin' => ''], ['username' => 'agent']);
         $before = (int) $this->db->fetchOne("SELECT COUNT(*) FROM tl_agent_bridge_oauth_token WHERE kind = 'access'");
         [$status, $json] = $this->exchange($controller, $code, $verifier);
-        $this->assertSame([400, 'invalid_grant'], [$status, $json['error']]);
+        $this->assertSame([400, self::INVALID_GRANT], [$status, $json]);
         $this->assertSame($before, (int) $this->db->fetchOne("SELECT COUNT(*) FROM tl_agent_bridge_oauth_token WHERE kind = 'access'"), 'no token issued');
     }
 
@@ -229,10 +238,71 @@ class OAuthControllerTest extends TestCase
         $this->assertNotNull($store->authenticateAccess($second['access_token'], $resource));
 
         [$status, $json] = $this->token($controller, ['grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => 'https://claude.ai/oauth/a']);
-        $this->assertSame([400, 'invalid_grant'], [$status, $json['error']], 'replay');
+        $this->assertSame([400, self::INVALID_GRANT], [$status, $json], 'replay');
         $this->assertNull($store->authenticateAccess($second['access_token'], $resource), 'grant revoked by the replay');
-        $this->assertSame('invalid_grant', $this->token($controller, ['grant_type' => 'refresh_token', 'refresh_token' => $second['refresh_token'], 'client_id' => 'https://claude.ai/oauth/a'])[1]['error']);
+        $this->assertSame(self::INVALID_GRANT, $this->token($controller, ['grant_type' => 'refresh_token', 'refresh_token' => $second['refresh_token'], 'client_id' => 'https://claude.ai/oauth/a'])[1]);
         $this->assertStringContainsString('revoked (refresh token reused)', (string) $this->db->fetchOne('SELECT text FROM tl_log'));
+    }
+
+    public function testAConsumedAndMeanwhileExpiredRefreshTokenStillRevokesTheGrant(): void
+    {
+        [$store, $controller, $grant] = $this->flow();
+        $resource = 'https://cms.example/_agent-bridge/mcp';
+        [$code, $verifier] = $this->issue($controller, $grant);
+        [, $live] = $this->exchange($controller, $code, $verifier);
+        $this->assertNotNull($store->authenticateAccess($live['access_token'], $resource));
+
+        // Ein Refresh-Token, das schon verbraucht (revoked) und abgelaufen ist: league lehnt es vor der Replay-Prüfung ab.
+        $expired = $this->craftRefreshToken('expired-refresh-id', $grant, time() - 60);
+        $this->db->insert('tl_agent_bridge_oauth_token', ['kind' => 'refresh', 'token_hash' => hash('sha256', 'expired-refresh-id'), 'grant_id' => $grant, 'expires' => time() - 60, 'revoked' => '1']);
+
+        [$status, $json] = $this->token($controller, ['grant_type' => 'refresh_token', 'refresh_token' => $expired, 'client_id' => 'https://claude.ai/oauth/a']);
+        $this->assertSame([400, self::INVALID_GRANT], [$status, $json]);
+        $this->assertNull($store->authenticateAccess($live['access_token'], $resource), 'the replay of the expired token revoked the grant');
+        $this->assertStringContainsString('revoked (refresh token reused)', (string) $this->db->fetchOne('SELECT text FROM tl_log'));
+    }
+
+    public function testAnExpiredRefreshTokenThatWasNeverUsedIsRefusedWithoutRevokingTheGrant(): void
+    {
+        [$store, $controller, $grant] = $this->flow();
+        [$code, $verifier] = $this->issue($controller, $grant);
+        [, $live] = $this->exchange($controller, $code, $verifier);
+        $expired = $this->craftRefreshToken('expired-unused-id', $grant, time() - 60);
+        $this->db->insert('tl_agent_bridge_oauth_token', ['kind' => 'refresh', 'token_hash' => hash('sha256', 'expired-unused-id'), 'grant_id' => $grant, 'expires' => time() - 60]);
+
+        $this->assertSame([400, self::INVALID_GRANT], $this->token($controller, ['grant_type' => 'refresh_token', 'refresh_token' => $expired, 'client_id' => 'https://claude.ai/oauth/a']));
+        $this->assertNotNull($store->authenticateAccess($live['access_token'], 'https://cms.example/_agent-bridge/mcp'), 'a first use of an expired token is no replay');
+    }
+
+    public function testASuccessfulExchangeResetsTheFailureCounter(): void
+    {
+        [, $controller, $grant] = $this->flow(failureLimit: 3);
+
+        $this->assertSame(400, $this->token($controller, ['grant_type' => 'password'])[0]);
+        $this->assertSame(400, $this->token($controller, ['grant_type' => 'password'])[0]);
+        [$code, $verifier] = $this->issue($controller, $grant);
+        $this->assertSame(200, $this->exchange($controller, $code, $verifier)[0], 'the third request still passes and succeeds');
+
+        // Ohne Rücksetzen wäre die IP jetzt (3 Anfragen im Fenster) gesperrt.
+        $this->assertSame(400, $this->token($controller, ['grant_type' => 'password'])[0]);
+        $this->assertSame(400, $this->token($controller, ['grant_type' => 'password'])[0]);
+        $this->assertSame(400, $this->token($controller, ['grant_type' => 'password'])[0]);
+        $this->assertSame(429, $this->token($controller, ['grant_type' => 'password'])[0], 'and the limit still applies afterwards');
+    }
+
+    public function testTheBodyOfTheTokenEndpointIsLimited(): void
+    {
+        $body = 'grant_type=password&pad='.str_repeat('x', 17000);
+        $request = Request::create(self::ISSUER.'/_agent-bridge/oauth/token', 'POST', server: ['CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'REMOTE_ADDR' => '198.51.100.7'], content: $body);
+        $request->headers->set('Content-Type', 'application/x-www-form-urlencoded');
+
+        $response = $this->controller()->token($request);
+        $this->assertSame([413, '{"error":"invalid_request"}'], [$response->getStatusCode(), $response->getContent()]);
+
+        // nur über die Content-Length-Kopfzeile
+        $request = $this->tokenRequest(['grant_type' => 'password']);
+        $request->headers->set('Content-Length', '17000');
+        $this->assertSame(413, $this->controller()->token($request)->getStatusCode());
     }
 
     // ---- Schalter und Metadaten ----
@@ -367,7 +437,7 @@ class OAuthControllerTest extends TestCase
     /**
      * @return array{OAuthStore, OAuthController, string} Store, Controller, Grant-Kennung (Benutzer agent mit Operator claude)
      */
-    private function flow(): array
+    private function flow(int $failureLimit = 20): array
     {
         $this->db->executeStatement("CREATE TABLE IF NOT EXISTS tl_user (id INTEGER PRIMARY KEY, username TEXT, admin TEXT DEFAULT '', disable TEXT DEFAULT '', start TEXT DEFAULT '', stop TEXT DEFAULT '')");
         $this->db->executeStatement("CREATE TABLE IF NOT EXISTS tl_agent_bridge_token (id INTEGER PRIMARY KEY AUTOINCREMENT, operator TEXT, token_hash TEXT UNIQUE, prefix TEXT, expires INT DEFAULT 0, revoked TEXT DEFAULT '', last_used INT DEFAULT 0, created INT DEFAULT 0)");
@@ -384,11 +454,28 @@ class OAuthControllerTest extends TestCase
                 : new MockResponse('{}', ['http_code' => 404]);
         });
         $operators = ['claude' => 'agent'];
-        $store = new OAuthStore($this->db, new TokenStore($this->db, $operators), new McpAudit($this->db), $http, $this->cache ??= new ArrayAdapter(), $operators, ['claude.ai'], 90);
-        $controller = $this->controller(store: $store);
+        $store = new OAuthStore($this->db, new TokenStore($this->db, $operators), new McpAudit($this->db), $http, $this->cache ??= new ArrayAdapter(), $operators, ['claude.ai'], 90, ['claude.ai' => '160.79.104.10']);
+        $controller = $this->controller(failureLimit: $failureLimit, store: $store);
         $grant = $store->createGrant('https://claude.ai/oauth/a', 'Client', 'claude', 7, 'agent', 'https://cms.example/_agent-bridge/mcp');
 
         return [$store, $controller, $grant];
+    }
+
+    /**
+     * Ein von league ausgestelltes Refresh-Token mit frei gewähltem Ablauf (gleicher Schlüssel wie OAuthController::server()).
+     */
+    private function craftRefreshToken(string $refreshId, string $grant, int $expires): string
+    {
+        $key = Key::loadFromAsciiSafeString(Encoding::saveBytesToChecksummedAsciiSafeString(Key::KEY_CURRENT_VERSION, hash_hkdf('sha256', 'unit-test-kernel-secret', 32, 'contao-agent-bridge oauth v1')));
+
+        return Crypto::encrypt((string) json_encode([
+            'client_id' => 'https://claude.ai/oauth/a',
+            'refresh_token_id' => $refreshId,
+            'access_token_id' => 'unused-access-id',
+            'scopes' => ['mcp'],
+            'user_id' => $grant,
+            'expire_time' => $expires,
+        ]), $key);
     }
 
     private function verifier(): string
@@ -473,7 +560,7 @@ class OAuthControllerTest extends TestCase
     {
         $operators = ['claude' => 'agent'];
         $audit = new McpAudit($this->db);
-        $store ??= new OAuthStore($this->db, new TokenStore($this->db, $operators), $audit, new MockHttpClient(), new ArrayAdapter(), $operators, ['claude.ai'], 90);
+        $store ??= new OAuthStore($this->db, new TokenStore($this->db, $operators), $audit, new MockHttpClient(), new ArrayAdapter(), $operators, ['claude.ai'], 90, ['claude.ai' => '160.79.104.10']);
 
         return new OAuthController(
             $store,
