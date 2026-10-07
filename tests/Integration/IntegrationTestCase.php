@@ -77,6 +77,39 @@ abstract class IntegrationTestCase extends TestCase
         return explode("\r\n\r\n", $raw, 2) + ['', ''];
     }
 
+    /**
+     * Anfragen aus dem Web-Container direkt an Apache (`--resolve <host>:<port>:127.0.0.1`): der Peer ist dann 127.0.0.1 und
+     * kein Router dazwischen. Über den DDEV-Router (Anfrage vom Host) ist der Peer die Adresse des Router-Containers und
+     * Traefik setzt X-Forwarded-For selbst (belegt: bei vertrautem Peer 'REMOTE_ADDR' zählten zwei Anfragen mit verschiedenem
+     * erfundenem X-Forwarded-For dieselbe IP). Nur so sind Peer und X-Forwarded-For unabhängig steuerbar.
+     * Port 443 = TLS am Apache (HTTPS=on), Port 80 = Klartext (Apache setzt HTTPS=on nur bei X-Forwarded-Proto mit "https").
+     *
+     * @param list<string> $headers
+     *
+     * @return list<int> HTTP-Status je Anfrage
+     */
+    protected function requestsInside(string $scheme, string $path, array $headers, string|null $body, string|null $bearer = null, int $times = 1): array
+    {
+        $host = basename($this->dir).'.ddev.site';
+        $args = ['curl', '-sk', '-o', '/dev/null', '-w', '%{http_code}\n', '--max-time', '60', '--resolve', $host.':'.('https' === $scheme ? 443 : 80).':127.0.0.1', '-H', 'Expect:'];
+
+        foreach ($headers as $header) {
+            array_push($args, '-H', $header);
+        }
+
+        if (null !== $body) {
+            array_push($args, '-X', 'POST', '--data-raw', $body);
+        }
+
+        // Der Schlüssel geht nur über stdin (curl -K -); mehrfach nur ohne Schlüssel (stdin ist nach der ersten Anfrage leer).
+        null === $bearer ?: array_push($args, '-K', '-');
+        $command = implode(' ', array_map('escapeshellarg', [...$args, $scheme.'://'.$host.$path]));
+        $output = $this->exec(['ddev', 'exec', 1 === $times ? $command : 'for i in $(seq '.$times.'); do '.$command.'; done'], null === $bearer ? null : 'header = "Authorization: Bearer '.$bearer."\"\n", $exit);
+        $this->assertSame(0, $exit, 'curl in the web container');
+
+        return array_map('intval', array_filter(explode("\n", $output)));
+    }
+
     protected function warmCache(string $page): void
     {
         $this->http($page);

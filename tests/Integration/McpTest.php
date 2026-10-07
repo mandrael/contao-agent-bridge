@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
 
 /**
@@ -34,6 +35,7 @@ class McpTest extends IntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->restoreConfig();
 
         $this->assertSame('tl_agent_bridge_token', $this->sqlValue("SHOW TABLES LIKE 'tl_agent_bridge_token'"), 'Run contao:migrate: the key table is missing.');
         $this->ready = true;
@@ -44,6 +46,16 @@ class McpTest extends IntegrationTestCase
     }
 
     protected function tearDown(): void
+    {
+        try {
+            $this->cleanUp();
+        } finally {
+            // Übersprungen (kein ACLI_DDEV): setUp kam nicht bis zur Instanz
+            $this->ready && $this->restoreConfig();
+        }
+    }
+
+    private function cleanUp(): void
     {
         array_map('unlink', array_filter($this->temp, 'is_file'));
 
@@ -301,6 +313,133 @@ class McpTest extends IntegrationTestCase
         }
 
         $this->assertSame(200, $this->post($this->modern('tools/list'), $this->newKey()['token'])[0]);
+    }
+
+    /**
+     * Echte TRUSTED_PROXIES-Prüfung (Symfony framework.trusted_proxies in config/config.yaml der Instanz; Contao liest dieselbe
+     * Liste auch aus $_SERVER['TRUSTED_PROXIES'], ContaoKernel::fromRequest). Der Peer ist 127.0.0.1 (Anfrage aus dem Web-Container,
+     * siehe IntegrationTestCase::requestsInside), das Vertrauen schaltet der Test über die Liste: mit 127.0.0.1 darin zählt das
+     * X-Forwarded-For, ohne (andere Adresse oder gar keine Einstellung) zählt der Peer. Je Client eigener Zähler: 20 Fehlversuche,
+     * dann 429, auch mit gültigem Schlüssel.
+     */
+    public function testForwardedForCountsPerClientBehindATrustedProxy(): void
+    {
+        $key = $this->newKey()['token'];
+        $this->trustProxies('127.0.0.1');
+        $this->clearRateLimits();
+
+        $statuses = $this->forwarded(null, 'X-Forwarded-For: 203.0.113.10', 22);
+        $this->assertSame([20, 2], [\count(array_keys($statuses, 401, true)), \count(array_keys($statuses, 429, true))], json_encode($statuses));
+        $this->assertSame(429, $this->forwarded($key, 'X-Forwarded-For: 203.0.113.10')[0], 'the forwarded client is blocked, even with a valid key');
+        $this->assertSame(200, $this->forwarded($key, 'X-Forwarded-For: 203.0.113.20')[0], 'another forwarded client has its own counter');
+        $this->assertSame(200, $this->forwarded($key, null)[0], 'without X-Forwarded-For the peer counts, and the peer was never blocked');
+    }
+
+    /**
+     * Gegenrichtung (b) und Gegenprobe: ein X-Forwarded-For von einem nicht vertrauten Peer zählt nicht. Bei 'other' steht eine
+     * fremde Adresse in der Liste, bei 'none' fehlt die Einstellung ganz; beide Male zählt der Peer 127.0.0.1.
+     */
+    #[DataProvider('untrustedPeers')]
+    public function testForwardedForFromAnUntrustedPeerIsIgnored(string|null $proxies): void
+    {
+        $key = $this->newKey()['token'];
+        $this->trustProxies($proxies);
+        $this->clearRateLimits();
+
+        $statuses = $this->forwarded(null, 'X-Forwarded-For: 203.0.113.10', 22);
+        $this->assertSame([20, 2], [\count(array_keys($statuses, 401, true)), \count(array_keys($statuses, 429, true))], json_encode($statuses));
+        $this->assertSame(429, $this->forwarded($key, 'X-Forwarded-For: 203.0.113.20')[0], 'a made-up X-Forwarded-For gives no fresh counter');
+        $this->assertSame(429, $this->forwarded($key, null)[0], 'the peer itself is blocked');
+    }
+
+    /**
+     * (c) require_https: X-Forwarded-Proto gilt nur vom vertrauten Proxy. Port 443 ist TLS am Apache (HTTPS=on), Port 80 Klartext.
+     * Wert "on" statt "https", weil der Apache von DDEV bei einem X-Forwarded-Proto mit "https" selbst HTTPS=on setzt, ohne jede
+     * Vertrauensprüfung (SetEnvIf in apache-site.conf; belegt: Klartext mit X-Forwarded-Proto: https gibt 200, auch ohne
+     * Einstellung); Symfony erkennt "on" ebenfalls, der Apache nicht: so entscheidet allein die Proxy-Liste.
+     * Vertrauter Proxy: sein "on" macht Klartext zu HTTPS (200), sein "http" macht TLS zu Klartext (403). Nicht vertrauter Peer:
+     * beide Header bleiben ohne Wirkung (Klartext 403, TLS 200).
+     */
+    #[DataProvider('proxySettings')]
+    public function testForwardedProtoCountsOnlyFromATrustedProxy(string|null $proxies, int $plainWithOn, int $tlsWithHttp): void
+    {
+        $key = $this->newKey()['token'];
+        $this->trustProxies($proxies);
+        $this->clearRateLimits();
+
+        $this->assertSame($plainWithOn, $this->forwarded($key, 'X-Forwarded-Proto: on', 1, 'http')[0], 'plain HTTP with X-Forwarded-Proto: on');
+        $this->assertSame($tlsWithHttp, $this->forwarded($key, 'X-Forwarded-Proto: http')[0], 'TLS with X-Forwarded-Proto: http');
+    }
+
+    /**
+     * @return iterable<string, array{string|null}>
+     */
+    public static function untrustedPeers(): iterable
+    {
+        yield 'other address in the list' => ['10.255.255.254'];
+        yield 'no setting' => [null];
+    }
+
+    /**
+     * @return iterable<string, array{string|null, int, int}>
+     */
+    public static function proxySettings(): iterable
+    {
+        yield 'trusted' => ['127.0.0.1', 200, 403];
+        yield 'other address in the list' => ['10.255.255.254', 403, 200];
+        yield 'no setting' => [null, 403, 200];
+    }
+
+    /**
+     * Anfrage(n) an den MCP-Endpunkt aus dem Web-Container; ohne $token Fehlversuche ohne Schlüssel (zählen wie falsche).
+     *
+     * @return list<int>
+     */
+    private function forwarded(string|null $token, string|null $header, int $times = 1, string $scheme = 'https'): array
+    {
+        [$body, $headers] = $this->modern('tools/list');
+
+        return $this->requestsInside($scheme, '/_agent-bridge/mcp', [...$headers, 'Content-Type: application/json', 'Accept: application/json, text/event-stream', ...(null === $header ? [] : [$header])], $body, $token, $times);
+    }
+
+    /**
+     * Ergänzt config/config.yaml der Instanz um framework.trusted_proxies und leert den Cache. Die Sicherung
+     * config.yaml.bak-proxytest (Rechte 600) bleibt bis restoreConfig() liegen, auch ein harter Abbruch hinterlässt sie
+     * und der nächste Lauf spielt sie zuerst zurück. null: keine Einstellung (Gegenprobe), nichts wird angefasst.
+     */
+    private function trustProxies(string|null $proxies): void
+    {
+        if (null === $proxies) {
+            return;
+        }
+
+        $file = $this->instanceDir().'/config/config.yaml';
+        $original = (string) file_get_contents($file);
+        $this->assertStringNotContainsString('framework:', $original, 'The instance configuration must start without a framework section.');
+        touch($file.'.bak-proxytest');
+        chmod($file.'.bak-proxytest', 0o600);
+        file_put_contents($file.'.bak-proxytest', $original);
+        file_put_contents($file, $original."\nframework:\n    trusted_proxies: '".$proxies."'\n");
+        $this->clearCache();
+    }
+
+    private function restoreConfig(): void
+    {
+        $file = $this->instanceDir().'/config/config.yaml';
+
+        if (!is_file($file.'.bak-proxytest')) {
+            return;
+        }
+
+        $this->assertTrue(copy($file.'.bak-proxytest', $file), 'restore config.yaml');
+        unlink($file.'.bak-proxytest');
+        $this->clearCache();
+    }
+
+    private function clearCache(): void
+    {
+        $this->exec(['ddev', 'exec', 'contao-console cache:clear'], null, $code);
+        $this->assertSame(0, $code, 'cache:clear');
     }
 
     public function testParallelFailuresNeverExceedTheLimit(): void

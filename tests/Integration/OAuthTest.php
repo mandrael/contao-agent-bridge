@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Component\Process\Process;
@@ -42,6 +43,9 @@ class OAuthTest extends IntegrationTestCase
     private static string|null $original = null;
 
     private static bool $on = false;
+
+    /** framework.trusted_proxies, das configure() zusätzlich schreibt (null: keine Einstellung) */
+    private static string|null $proxies = null;
 
     private static bool $prepared = false;
 
@@ -98,7 +102,7 @@ class OAuthTest extends IntegrationTestCase
 
         $dir = (string) getenv('ACLI_DDEV');
         $file = $dir.'/config/config.yaml';
-        $changed = self::$on || file_get_contents($file) !== self::$original;
+        $changed = self::$on || null !== self::$proxies || file_get_contents($file) !== self::$original;
 
         file_put_contents($file, self::$original);
         self::ddev($dir, ['mysql', '-e', "DELETE FROM tl_agent_bridge_oauth_token WHERE grant_id IN (SELECT grant_id FROM tl_agent_bridge_oauth WHERE operator LIKE 'it-oauth-%'); DELETE FROM tl_agent_bridge_oauth WHERE operator LIKE 'it-oauth-%'; DELETE FROM tl_user WHERE username LIKE 'oauth-%'"]);
@@ -110,6 +114,7 @@ class OAuthTest extends IntegrationTestCase
         @unlink($file.'.bak-oauthtest');
         self::$original = null;
         self::$on = false;
+        self::$proxies = null;
         self::$prepared = false;
     }
 
@@ -582,6 +587,47 @@ class OAuthTest extends IntegrationTestCase
         $this->ensureClient();
     }
 
+    /**
+     * Wie am MCP-Endpunkt (McpTest::testForwardedForCountsPerClientBehindATrustedProxy): Anfragen aus dem Web-Container, Peer
+     * 127.0.0.1 (IntegrationTestCase::requestsInside). Steht 127.0.0.1 in framework.trusted_proxies, zählt der Token-Endpunkt je
+     * X-Forwarded-For; bei fremder Adresse in der Liste zählt der Peer und ein erfundenes X-Forwarded-For hilft nicht.
+     */
+    #[DataProvider('proxyLists')]
+    public function testFailuresAtTheTokenEndpointCountPerForwardedClientOnlyBehindATrustedProxy(string $proxies, bool $trusted): void
+    {
+        $this->configure(true, $proxies);
+        $this->clearRateLimits();
+        $this->ensureClient();
+
+        try {
+            $statuses = $this->tokenInside('203.0.113.10', 22);
+            $this->assertSame([20, 2], [\count(array_keys($statuses, 400, true)), \count(array_keys($statuses, 429, true))], json_encode($statuses));
+            $this->assertSame(429, $this->tokenInside('203.0.113.10')[0], 'the counted client is blocked');
+            $this->assertSame($trusted ? 400 : 429, $this->tokenInside('203.0.113.20')[0], $trusted ? 'another forwarded client has its own counter' : 'a made-up X-Forwarded-For gives no fresh counter');
+        } finally {
+            $this->clearRateLimits();
+        }
+
+        $this->ensureClient();
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function proxyLists(): iterable
+    {
+        yield 'peer trusted' => ['127.0.0.1', true];
+        yield 'other address in the list' => ['10.255.255.254', false];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function tokenInside(string $forwardedFor, int $times = 1): array
+    {
+        return $this->requestsInside('https', '/_agent-bridge/oauth/token', ['X-Forwarded-For: '.$forwardedFor], 'grant_type=authorization_code&code=x&client_id='.rawurlencode(self::CID), null, $times);
+    }
+
     public function testStateComesBackUnchangedOnEveryPathAndLeagueErrorsCarryIss(): void
     {
         $this->configure(true);
@@ -706,9 +752,9 @@ class OAuthTest extends IntegrationTestCase
         self::$password = $this->agentPassword();
     }
 
-    private function configure(bool $on): void
+    private function configure(bool $on, string|null $proxies = null): void
     {
-        if ($on === self::$on) {
+        if ($on === self::$on && $proxies === self::$proxies) {
             return;
         }
 
@@ -728,8 +774,14 @@ class OAuthTest extends IntegrationTestCase
             $this->assertSame(1, $count, 'The operator it-f2 must exist in config.yaml.');
         }
 
+        if (null !== $proxies) {
+            $this->assertStringNotContainsString('framework:', $text, 'The instance configuration must start without a framework section.');
+            $text .= "\nframework:\n    trusted_proxies: '".$proxies."'\n";
+        }
+
         file_put_contents($this->instanceDir().'/config/config.yaml', $text);
         self::$on = $on;
+        self::$proxies = $proxies;
         $this->clearCache();
 
         if ($on) {

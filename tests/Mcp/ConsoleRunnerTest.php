@@ -88,27 +88,52 @@ class ConsoleRunnerTest extends TestCase
     public function testWriteWaitsForTheLockAndAnswersTheBusyExit(): void
     {
         $project = new FakeProject();
-        mkdir($project->dir.'/var/agent-bridge', 0o700, true);
-        $holder = new Process([$project->dir.'/bin/flock', '-w', '1', $project->dir.'/var/agent-bridge/write.lock', 'sleep', '3']);
+        $holder = $this->holdLock($project, 5);
+
+        try {
+            // Wartezeit kürzer als die Haltezeit: busy
+            $this->assertSame(ConsoleRunner::BUSY_EXIT, $project->runner(30, ConsoleRunner::MAX_OUTPUT, 1)->run('agent:x', [], ['1'], null, null, true)['exit']);
+
+            // Wartezeit länger: der Aufruf wartet und läuft danach
+            $start = microtime(true);
+            $result = $project->runner(30, ConsoleRunner::MAX_OUTPUT, 20)->run('agent:x', [], ['1'], null, null, true);
+            $this->assertSame(0, $result['exit']);
+            $this->assertGreaterThan(1.0, microtime(true) - $start, 'it waited for the holder');
+            $this->assertFalse($holder->isRunning(), 'it ran only after the holder let go');
+        } finally {
+            $holder->stop(0);
+        }
+
+        // Lesen kennt die Sperre nicht: läuft, während der Halter noch hält
+        $holder = $this->holdLock($project, 30);
+
+        try {
+            $this->assertSame(0, $project->runner(30, ConsoleRunner::MAX_OUTPUT, 1)->run('agent:x', [], ['1'], null)['exit']);
+            $this->assertTrue($holder->isRunning(), 'the holder still held the lock');
+        } finally {
+            $holder->stop(0);
+        }
+    }
+
+    /**
+     * Hält die Schreibsperre für $seconds, und kehrt erst zurück, wenn der Halter sie nachweislich hat (Marker-Datei):
+     * ein fester usleep reichte unter Last nicht, weil der Python-Start des Halters länger als die Pause dauern kann
+     * und der Aufruf dann die freie Sperre bekam statt busy.
+     */
+    private function holdLock(FakeProject $project, int $seconds): Process
+    {
+        @mkdir($project->dir.'/var/agent-bridge', 0o700, true);
+        $ready = $project->dir.'/lock-held-'.bin2hex(random_bytes(3));
+        $holder = new Process([$project->dir.'/bin/flock', '-w', '60', $project->dir.'/var/agent-bridge/write.lock', 'sh', '-c', 'touch "$0"; exec sleep '.$seconds, $ready]);
         $holder->start();
-        usleep(500000);
 
-        // Wartezeit kürzer als die Haltezeit: busy
-        $this->assertSame(ConsoleRunner::BUSY_EXIT, $project->runner(30, ConsoleRunner::MAX_OUTPUT, 1)->run('agent:x', [], ['1'], null, null, true)['exit']);
+        for ($end = microtime(true) + 30; !file_exists($ready); usleep(20000)) {
+            if (microtime(true) > $end || !$holder->isRunning()) {
+                $this->fail('the holder did not get the lock: '.$holder->getErrorOutput());
+            }
+        }
 
-        // Wartezeit länger: der Aufruf wartet und läuft danach
-        $start = microtime(true);
-        $result = $project->runner(30, ConsoleRunner::MAX_OUTPUT, 10)->run('agent:x', [], ['1'], null, null, true);
-        $this->assertSame(0, $result['exit']);
-        $this->assertGreaterThan(1.0, microtime(true) - $start, 'it waited for the holder');
-        $holder->wait();
-
-        // Lesen kennt die Sperre nicht
-        $holder = new Process([$project->dir.'/bin/flock', '-w', '1', $project->dir.'/var/agent-bridge/write.lock', 'sleep', '2']);
-        $holder->start();
-        usleep(500000);
-        $this->assertSame(0, $project->runner(30, ConsoleRunner::MAX_OUTPUT, 1)->run('agent:x', [], ['1'], null)['exit']);
-        $holder->wait();
+        return $holder;
     }
 
     public function testMissingTimeoutOrFlockIsAConfigurationError(): void

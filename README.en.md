@@ -215,6 +215,7 @@ Contao detects HTTPS through `Request::isSecure()`: behind a reverse proxy set `
 every request counts as HTTP (403) and the rate limit counts the proxy's address. The child inherits no environment variables of
 the web server (only `PATH`, `HOME`, `APP_ENV=prod`, `LANG`); it reads the file `.env` itself. If the server supplies the database
 connection only through variables of the PHP pool, the child cannot boot.
+List only the address of the proxy that PHP sees as its peer (never `REMOTE_ADDR` or whole networks): otherwise a made-up `X-Forwarded-For` of the client counts. If the web server already sets `REMOTE_ADDR` to the client address (Apache `mod_remoteip`, as with hosting panels with nginx in front) and Apache terminates TLS itself, nothing needs to be set.
 
 **Keys** (only for operators whose backend user is an administrator; a disabled or demoted user disables the key at once; only
 the SHA-256 is stored):

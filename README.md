@@ -215,6 +215,7 @@ HTTPS erkennt Contao über `Request::isSecure()`: hinter einem Reverse-Proxy `TR
 Anfrage als HTTP (403) und die Ratenbegrenzung zählt die Adresse des Proxys. Das Kind erbt keine Umgebungsvariablen des
 Webservers (nur `PATH`, `HOME`, `APP_ENV=prod`, `LANG`); es liest die Datei `.env` selbst. Liefert der Server die
 Datenbankverbindung nur über Variablen des PHP-Pools, bootet es nicht.
+Nur die Adresse des Proxys eintragen, die PHP als Peer sieht (nie `REMOTE_ADDR` oder ganze Netze): sonst zählt ein erfundenes `X-Forwarded-For` des Clients. Setzt der Webserver `REMOTE_ADDR` schon auf die Client-Adresse (Apache `mod_remoteip`, wie bei Hosting-Panels mit nginx davor) und terminiert Apache selbst TLS, ist nichts zu setzen.
 
 **Schlüssel** (nur für Operatoren, deren Backend-Benutzer Administrator ist; ein deaktivierter oder herabgestufter Benutzer
 sperrt den Schlüssel sofort, gespeichert wird nur der SHA-256):
