@@ -11,6 +11,7 @@ use Contao\ManagerPlugin\Bundle\Parser\ParserInterface;
 use Contao\ManagerPlugin\Routing\RoutingPluginInterface;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\McpController;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthController;
+use Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthStore;
 use Mandrael\ContaoAgentBridgeBundle\MandraelContaoAgentBridgeBundle;
 use Symfony\Component\Config\Loader\LoaderResolverInterface;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -51,9 +52,17 @@ class Plugin implements BundlePluginInterface, RoutingPluginInterface
             return $collection;
         }
 
-        // Issuer = https://<host>[:port] ohne Pfad; sonst bricht der Bau des Routing-Caches (cache:clear) ab.
+        // Issuer = https://<host>[:port] ohne Pfad und grant_days 1..1826; sonst bricht der Bau des Routing-Caches (cache:clear) ab.
+        // Bewusst hier und nicht als Compiler-Pass: Parameter aus der config.yaml der Installation sind in Extension::load()
+        // nicht sichtbar. Der Fehler kommt damit beim cache:clear (auch beim Warmup), nicht beim Container-Bau.
         if (!preg_match('#^https://[a-z0-9.-]+(:\d+)?$#D', (string) $container->getParameter('agent_bridge.mcp.oauth.issuer'))) {
             throw new \InvalidArgumentException('agent_bridge.mcp.oauth.issuer must be https://<host>[:port] without path or trailing slash.');
+        }
+
+        $days = $container->getParameter('agent_bridge.mcp.oauth.grant_days');
+
+        if (!\is_int($days) || $days < 1 || $days > OAuthStore::MAX_GRANT_DAYS) {
+            throw new \InvalidArgumentException(\sprintf('agent_bridge.mcp.oauth.grant_days must be an integer between 1 and %d.', OAuthStore::MAX_GRANT_DAYS));
         }
 
         // Metadaten und Token-Endpunkt ohne Firewall und Sitzung; die Freigabe mit _scope backend (Contao-Login, 2FA, CSRF).

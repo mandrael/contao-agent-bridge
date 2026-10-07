@@ -1,28 +1,78 @@
+{# Freigabeseite des OAuth-Autorisierungsservers; Sprache (de/en) = Backend-Sprache des Benutzers -#}
+{% set texts = {
+    en: {
+        title: 'Contao Agent Bridge: connect',
+        failed: 'Connection not possible',
+        heading: 'Connect an AI client to this Contao installation?',
+        client: 'Client', says: 'says it is', returns: 'Returns to', signed_in: 'Signed in as',
+        power: 'The client gets the same power as an MCP administrator key: it can read everything and change content.',
+        loopback: 'This client returns to a program on this computer. Any program on this computer can pretend to be Claude Code.',
+        confirm: 'Only allow this if you have just started the connection in Claude yourself.',
+        operator: 'Operator', allow: 'Allow', deny: 'Deny',
+        errors: {
+            https: 'HTTPS is required.',
+            response_type: 'response_type must be "code".',
+            pkce: 'PKCE with S256 is required.',
+            resource: 'Unknown resource (invalid_target).',
+            client: 'The client is not allowed or its metadata document could not be loaded.',
+            redirect: 'The redirect URI is not registered for this client.',
+            forbidden: 'Only administrators may connect, and not while switched to another user.',
+            no_operator: 'No operator in agent_bridge.operators points to your backend user.',
+            csrf: 'Invalid request token.',
+            operator: 'Unknown operator.',
+            internal: 'Internal error.',
+        },
+    },
+    de: {
+        title: 'Contao Agent Bridge: Verbinden',
+        failed: 'Verbindung nicht möglich',
+        heading: 'Einen KI-Client mit dieser Contao-Installation verbinden?',
+        client: 'Client', says: 'nennt sich', returns: 'Rückkehr zu', signed_in: 'Angemeldet als',
+        power: 'Der Client erhält dieselben Rechte wie ein MCP-Administratorschlüssel: Er kann alles lesen und Inhalte ändern.',
+        loopback: 'Dieser Client kehrt zu einem Programm auf diesem Computer zurück. Jedes Programm auf diesem Computer kann sich als Claude Code ausgeben.',
+        confirm: 'Nur erlauben, wenn du die Verbindung gerade selbst in Claude gestartet hast.',
+        operator: 'Operator', allow: 'Erlauben', deny: 'Ablehnen',
+        errors: {
+            https: 'HTTPS ist erforderlich.',
+            response_type: 'response_type muss „code“ sein.',
+            pkce: 'PKCE mit S256 ist erforderlich.',
+            resource: 'Unbekannte Resource (invalid_target).',
+            client: 'Der Client ist nicht erlaubt oder sein Metadaten-Dokument ließ sich nicht laden.',
+            redirect: 'Die Redirect-URI ist für diesen Client nicht registriert.',
+            forbidden: 'Nur Administratoren dürfen verbinden, und nicht während „Benutzer wechseln“ aktiv ist.',
+            no_operator: 'Kein Operator in agent_bridge.operators zeigt auf deinen Backend-Benutzer.',
+            csrf: 'Ungültiges Anfrage-Token.',
+            operator: 'Unbekannter Operator.',
+            internal: 'Interner Fehler.',
+        },
+    },
+} -%}
+{% set t = texts[lang] ?? texts.en -%}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Contao Agent Bridge: connect</title>
+<title>{{ t.title }}</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem}.warn{background:#fff4e5;border-left:4px solid #e08a00;padding:.5rem 1rem}button{font-size:1rem;padding:.4rem 1rem;margin-right:.5rem}</style>
 </head>
 <body>
 {% if error %}
-<h1>Connection not possible</h1>
-<p id="oauth-error">{{ error }}</p>
+<h1>{{ t.failed }}</h1>
+<p id="oauth-error">{{ t.errors[error] ?? error }}</p>
 {% else %}
-<h1>Connect an AI client to this Contao installation?</h1>
-<p>Client: <strong>{{ client_host }}</strong>{% if client_name %} (says it is “{{ client_name }}”){% endif %}<br>
-Returns to: <strong>{{ redirect_host }}</strong><br>
-Signed in as: <strong>{{ username }}</strong></p>
-<p>The client gets the same power as an MCP administrator key: it can read everything and change content.</p>
-{% if loopback %}<p class="warn">This client returns to a program on this computer. Any program on this computer can pretend to be Claude Code.</p>{% endif %}
-<p class="warn">Only allow this if you have just started the connection in Claude yourself.</p>
+<h1>{{ t.heading }}</h1>
+<p>{{ t.client }}: <strong>{{ client_host }}</strong>{% if client_name %} ({{ t.says }} „{{ client_name }}“){% endif %}<br>
+{{ t.returns }}: <strong>{{ redirect_host }}</strong><br>
+{{ t.signed_in }}: <strong>{{ username }}</strong></p>
+<p>{{ t.power }}</p>
+{% if loopback %}<p class="warn">{{ t.loopback }}</p>{% endif %}
+<p class="warn">{{ t.confirm }}</p>
 <form method="post" action="{{ action }}">
 <input type="hidden" name="REQUEST_TOKEN" value="{{ request_token }}">
-<label>Operator <select name="operator">{% for op in operators %}<option value="{{ op }}">{{ op }}</option>{% endfor %}</select></label>
-<p><button type="submit" name="decision" value="allow">Allow</button><button type="submit" name="decision" value="deny">Deny</button></p>
+<label>{{ t.operator }} <select name="operator">{% for op in operators %}<option value="{{ op }}">{{ op }}</option>{% endfor %}</select></label>
+<p><button type="submit" name="decision" value="allow">{{ t.allow }}</button><button type="submit" name="decision" value="deny">{{ t.deny }}</button></p>
 </form>
 {% endif %}
 </body>

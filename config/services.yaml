@@ -29,6 +29,7 @@ parameters:
     agent_bridge.mcp.oauth.enabled: false
     agent_bridge.mcp.oauth.issuer: ''
     agent_bridge.mcp.oauth.client_hosts: ['claude.ai']
+    # Lebensdauer einer Freigabe in Tagen, 1 bis 1826 (sonst bricht cache:clear ab).
     agent_bridge.mcp.oauth.grant_days: 90
 
 services:
@@ -154,6 +155,9 @@ services:
             $issuer: '%agent_bridge.mcp.oauth.issuer%'
             $backendPrefix: '%contao.backend.route_prefix%'
             $requireHttps: '%agent_bridge.mcp.require_https%'
+            $cache: '@cache.app'
+            $projectDir: '%kernel.project_dir%'
+            $failureLimit: '%agent_bridge.mcp.rate_limit_failures%'
 
     Mandrael\ContaoAgentBridgeBundle\Service\LogReader:
         arguments:

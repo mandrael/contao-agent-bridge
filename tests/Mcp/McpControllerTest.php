@@ -9,10 +9,15 @@ use Doctrine\DBAL\DriverManager;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\ConsoleRunner;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\McpAudit;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\McpController;
+use Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthAccessToken;
+use Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthClient;
+use Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthId;
+use Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth\OAuthStore;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\TokenStore;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\ToolCatalog;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -37,6 +42,8 @@ class McpControllerTest extends TestCase
         $this->db = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
         $this->db->executeStatement("CREATE TABLE tl_user (id INTEGER PRIMARY KEY, username TEXT, admin TEXT DEFAULT '', disable TEXT DEFAULT '', start TEXT DEFAULT '', stop TEXT DEFAULT '')");
         $this->db->executeStatement("CREATE TABLE tl_agent_bridge_token (id INTEGER PRIMARY KEY AUTOINCREMENT, operator TEXT, token_hash TEXT UNIQUE, prefix TEXT, expires INT DEFAULT 0, revoked TEXT DEFAULT '', last_used INT DEFAULT 0, created INT DEFAULT 0)");
+        $this->db->executeStatement("CREATE TABLE tl_agent_bridge_oauth (id INTEGER PRIMARY KEY AUTOINCREMENT, grant_id TEXT UNIQUE, client_id TEXT, client_name TEXT, operator TEXT, user_id INT, username TEXT, scopes TEXT, resource TEXT, created INT, expires INT, last_used INT DEFAULT 0, revoked TEXT DEFAULT '')");
+        $this->db->executeStatement("CREATE TABLE tl_agent_bridge_oauth_token (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, token_hash TEXT UNIQUE, grant_id TEXT, expires INT, revoked TEXT DEFAULT '')");
         $this->db->executeStatement('CREATE TABLE tl_log (id INTEGER PRIMARY KEY, tstamp INT, source TEXT, action TEXT, username TEXT, text TEXT, func TEXT, browser TEXT, uri TEXT, page INT)');
         $this->db->insert('tl_user', ['username' => 'agent', 'admin' => '1']);
         $this->token = (new TokenStore($this->db, ['claude' => 'agent']))->create('claude', time() + 3600)['token'];
@@ -310,6 +317,51 @@ class McpControllerTest extends TestCase
         $this->assertStringContainsString('/nonexistent/timeout', $log);
     }
 
+    public function testOAuthAccessTokenRunsAsItsOperatorLogsTheGrantAndNeedsTheMcpScope(): void
+    {
+        $store = $this->oauthStore();
+        $grant = $store->createGrant('https://claude.ai/oauth/claude-code-client-metadata', 'Claude Code', 'claude', 1, 'agent', 'https://cms.example/_agent-bridge/mcp');
+        $bearer = $this->oauthAccess($store, $grant);
+        $controller = $this->controller(oauth: $store);
+        $request = fn (?string $t): Request => $this->request($this->modern('tools/call', ['name' => 'record_update', 'arguments' => (object) ['table' => 'tl_content', 'id' => 1, 'values' => ['headline' => 'x'], 'dry_run' => true]], 'record_update'), $t);
+
+        $json = json_decode((string) $controller($request($bearer))->getContent(), true);
+        $this->assertFalse($json['result']['isError']);
+        $this->assertContains('--operator=claude', $json['result']['structuredContent']['argv']);
+        $this->assertStringStartsWith("contao-agent-bridge MCP: operator=claude via=oauth grant=$grant tool=record_update exit=0", (string) $this->db->fetchOne("SELECT text FROM tl_log WHERE text LIKE '%tool=record_update%'"));
+        $this->assertFalse(str_contains((string) $this->db->fetchOne('SELECT GROUP_CONCAT(text) FROM tl_log'), substr($bearer, 4)), 'no token in the log');
+
+        // Der feste Schlüssel schreibt weiter ohne via
+        $this->assertSame(200, $controller($request($this->token))->getStatusCode());
+        $this->assertSame('1', (string) $this->db->fetchOne("SELECT COUNT(*) FROM tl_log WHERE text LIKE '%via=oauth%'"));
+
+        // Ohne Scope mcp: 403 insufficient_scope, kein Werkzeug gestartet
+        $this->db->update('tl_agent_bridge_oauth', ['scopes' => 'offline_access'], ['grant_id' => $grant]);
+        $before = $this->db->fetchOne('SELECT COUNT(*) FROM tl_log');
+        $response = $controller($request($bearer));
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('{"error":"insufficient_scope"}', $response->getContent());
+        $this->assertStringContainsString('error="insufficient_scope"', (string) $response->headers->get('WWW-Authenticate'));
+        $this->assertSame($before, $this->db->fetchOne('SELECT COUNT(*) FROM tl_log'));
+    }
+
+    public function testChallengeNamesTheResourceMetadataOnlyWithOAuth(): void
+    {
+        $store = $this->oauthStore();
+        $bearer = $this->oauthAccess($store, $store->createGrant('https://claude.ai/oauth/claude-code-client-metadata', 'Claude Code', 'claude', 1, 'agent', 'https://cms.example/_agent-bridge/mcp'));
+        $meta = 'Bearer resource_metadata="https://cms.example/.well-known/oauth-protected-resource/_agent-bridge/mcp", scope="mcp"';
+
+        $with = $this->controller(oauth: $store);
+        $this->assertSame($meta, $with($this->request($this->modern('tools/list'), null))->headers->get('WWW-Authenticate'));
+        $this->assertSame($meta.', error="invalid_token"', $with($this->request($this->modern('tools/list'), 'abo_'.str_repeat('0', 80)))->headers->get('WWW-Authenticate'));
+        $this->assertSame($meta.', error="invalid_token"', $with($this->request($this->modern('tools/list'), 'abm_'.str_repeat('A', 43)))->headers->get('WWW-Authenticate'));
+
+        // OAuth aus: abo_ ist ein unbekannter Schlüssel, die Antwort verrät nichts von OAuth
+        $off = $this->controller(oauth: $store, oauthEnabled: false);
+        $this->assertSame('Bearer', $off($this->request($this->modern('tools/list'), $bearer))->headers->get('WWW-Authenticate'));
+        $this->assertSame('Bearer', $off($this->request($this->modern('tools/list'), null))->headers->get('WWW-Authenticate'));
+    }
+
     public function testForceIsPassedOnlyWhenReleased(): void
     {
         $result = $this->call('record_delete', ['table' => 'tl_content', 'id' => 1, 'force' => true], $this->controller(allowForce: true));
@@ -350,7 +402,7 @@ class McpControllerTest extends TestCase
      * @param list<string> $hosts
      * @param list<string> $origins
      */
-    private function controller(?ConsoleRunner $runner = null, bool $enabled = true, bool $requireHttps = true, array $hosts = [], array $origins = [], bool $allowForce = false, int $failureLimit = 20, int $callLimit = 120): McpController
+    private function controller(?ConsoleRunner $runner = null, bool $enabled = true, bool $requireHttps = true, array $hosts = [], array $origins = [], bool $allowForce = false, int $failureLimit = 20, int $callLimit = 120, ?OAuthStore $oauth = null, bool $oauthEnabled = true): McpController
     {
         return new McpController(
             $runner ?? $this->project->runner(),
@@ -367,7 +419,29 @@ class McpControllerTest extends TestCase
             false,
             $failureLimit,
             $callLimit,
+            $oauth,
+            null !== $oauth && $oauthEnabled,
+            'https://cms.example',
         );
+    }
+
+    private function oauthStore(): OAuthStore
+    {
+        $operators = ['claude' => 'agent'];
+        $this->db->update('tl_user', ['id' => 1], ['username' => 'agent']);
+
+        return new OAuthStore($this->db, new TokenStore($this->db, $operators), new McpAudit($this->db), new MockHttpClient(), $this->cache, $operators, ['claude.ai'], 90);
+    }
+
+    private function oauthAccess(OAuthStore $store, string $grant): string
+    {
+        $token = $store->getNewToken(new OAuthClient('https://claude.ai/oauth/claude-code-client-metadata', '', []), [new OAuthId('mcp')], $grant);
+        $this->assertInstanceOf(OAuthAccessToken::class, $token);
+        $token->setIdentifier(bin2hex(random_bytes(40)));
+        $token->setExpiryDateTime(new \DateTimeImmutable('+1 hour'));
+        $store->persistNewAccessToken($token);
+
+        return $token->toString();
     }
 
     /**

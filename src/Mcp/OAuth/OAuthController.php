@@ -13,8 +13,10 @@ use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\McpAudit;
+use Mandrael\ContaoAgentBridgeBundle\Mcp\McpController;
 use Mandrael\ContaoAgentBridgeBundle\Mcp\TokenStore;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
@@ -28,12 +30,21 @@ use Symfony\Component\Security\Csrf\CsrfToken;
 use Twig\Environment;
 
 /**
- * Autorisierungsserver am MCP-Endpunkt (Spike O1): Metadaten (RFC 9728, RFC 8414), Freigabe im Contao-Backend, Token-Endpunkt.
- * Routen nur mit agent_bridge.mcp.enabled und agent_bridge.mcp.oauth.enabled (Plugin).
+ * Autorisierungsserver am MCP-Endpunkt: Metadaten (RFC 9728, RFC 8414), Freigabe im Contao-Backend, Token-Endpunkt.
+ * Routen nur mit agent_bridge.mcp.enabled und agent_bridge.mcp.oauth.enabled (Plugin). Die Freigabe-POST trägt die
+ * Autorisierungsparameter in der Query der Formular-URL (action) statt als versteckte Felder; geprüft wird beim POST alles erneut.
  */
 final class OAuthController
 {
     public const MCP_PATH = '/_agent-bridge/mcp';
+
+    /** Hinweise von league (9.4) für invalid_request, die beim Code-Tausch invalid_grant sein müssen; Tests sichern den Wortlaut. */
+    private const INVALID_GRANT_HINTS = [
+        'Invalid redirect URI',
+        'Authorization code was not issued to this client',
+        'Check the `code_verifier` parameter',
+        'Code Verifier must follow the specifications of RFC-7636.',
+    ];
 
     /**
      * @param array<string, string> $operators
@@ -53,8 +64,14 @@ final class OAuthController
         private readonly string $issuer,
         private readonly string $backendPrefix,
         private readonly bool $requireHttps,
+        private readonly CacheItemPoolInterface $cache,
+        private readonly string $projectDir,
+        private readonly int $failureLimit,
     ) {
     }
+
+    /** Sprache der Freigabeseite: Backend-Sprache des Benutzers (de oder en), gesetzt in authorize(). */
+    private string $lang = 'en';
 
     public function resource(): string
     {
@@ -94,10 +111,12 @@ final class OAuthController
     public function authorize(Request $request): Response
     {
         $this->assertEnabled();
+        $user = $this->security->getUser();
+        $this->lang = str_starts_with(strtolower($user instanceof BackendUser ? (string) $user->language : $request->getLocale()), 'de') ? 'de' : 'en';
 
         try {
             if ($this->requireHttps && !$request->isSecure()) {
-                return $this->page(400, 'HTTPS is required.');
+                return $this->page(400, 'https');
             }
 
             $q = $request->query->all();
@@ -107,11 +126,11 @@ final class OAuthController
             // Vor league: S256-Pflicht (league nähme plain), resource, CIMD, Redirect-URI. Fehler hier nie weiterleiten.
             $doc = $this->store->clientDocument($clientId);
             $problem = match (true) {
-                'code' !== ($q['response_type'] ?? null) => 'response_type must be "code".',
-                !\is_string($q['code_challenge'] ?? null) || 'S256' !== ($q['code_challenge_method'] ?? null) => 'PKCE with S256 is required.',
-                !$this->resourceMatches($q['resource'] ?? null) => 'Unknown resource (invalid_target).',
-                null === $doc => 'The client is not allowed or its metadata document could not be loaded.',
-                !LoopbackAuthCodeGrant::allowed($uri, $doc['redirect_uris'], $clientId) => 'The redirect URI is not registered for this client.',
+                'code' !== ($q['response_type'] ?? null) => 'response_type',
+                !\is_string($q['code_challenge'] ?? null) || 'S256' !== ($q['code_challenge_method'] ?? null) => 'pkce',
+                !$this->resourceMatches($q['resource'] ?? null) => 'resource',
+                null === $doc => 'client',
+                !LoopbackAuthCodeGrant::allowed($uri, $doc['redirect_uris'], $clientId) => 'redirect',
                 default => null,
             };
 
@@ -119,16 +138,14 @@ final class OAuthController
                 return $this->page(400, $problem);
             }
 
-            $user = $this->security->getUser();
-
             if (!$user instanceof BackendUser || $this->security->isGranted('IS_IMPERSONATOR') || !$user->isAdmin) {
-                return $this->page(403, 'Only administrators may connect, and not while switched to another user.');
+                return $this->page(403, 'forbidden');
             }
 
             $operators = array_keys(array_filter($this->operators, fn (string $u, string $op): bool => $u === $user->username && null === $this->tokens->adminProblem($op), ARRAY_FILTER_USE_BOTH));
 
             if ([] === $operators) {
-                return $this->page(403, 'No operator in agent_bridge.operators points to your backend user.');
+                return $this->page(403, 'no_operator');
             }
 
             $server = $this->server();
@@ -150,7 +167,7 @@ final class OAuthController
 
             // Contao prüft REQUEST_TOKEN schon (RequestTokenListener), außer bei Ajax: darum hier noch einmal.
             if (!$this->csrf->isTokenValid(new CsrfToken($this->csrfTokenName, (string) $request->request->get('REQUEST_TOKEN')))) {
-                return $this->page(400, 'Invalid request token.');
+                return $this->page(400, 'csrf');
             }
 
             if ('allow' !== $request->request->get('decision')) {
@@ -160,7 +177,7 @@ final class OAuthController
             $operator = (string) $request->request->get('operator');
 
             if (!\in_array($operator, $operators, true)) {
-                return $this->page(400, 'Unknown operator.');
+                return $this->page(400, 'operator');
             }
 
             $grantId = $this->store->createGrant($clientId, $doc['client_name'], $operator, (int) $user->id, (string) $user->username, $this->resource());
@@ -174,11 +191,11 @@ final class OAuthController
             // league setzt eine Redirect-URI nur nach seiner eigenen Prüfung (nach unserer); dann mit Fehler, state und iss zurück.
             return null !== $e->getRedirectUri()
                 ? $this->redirect($e->generateHttpResponse((new Psr17Factory())->createResponse())->getHeaderLine('Location'), [])
-                : $this->page(400, $e->getErrorType());
+                : $this->page(400, 'league:'.$e->getErrorType());
         } catch (\Throwable $e) {
             $this->audit->log('oauth', 'authorize failed: '.$e::class);
 
-            return $this->page(500, 'Internal error.');
+            return $this->page(500, 'internal');
         }
     }
 
@@ -190,6 +207,13 @@ final class OAuthController
         try {
             if ($this->requireHttps && !$request->isSecure()) {
                 return $this->json(400, 'invalid_request');
+            }
+
+            // Fehlversuche je IP wie am MCP-Endpunkt: jede Anfrage zählt, ein erfolgreicher Tausch setzt zurück.
+            $limiter = McpController::limiter($this->cache, $this->projectDir, 'agent_bridge_oauth_ip', $this->failureLimit, '15 minutes', (string) $request->getClientIp());
+
+            if (!($limit = $limiter->consume())->isAccepted()) {
+                return new JsonResponse(['error' => 'too_many_requests'], 429, ['Cache-Control' => 'no-store', 'Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time())]);
             }
 
             if ('application/x-www-form-urlencoded' !== strtolower(trim(explode(';', (string) $request->headers->get('Content-Type'))[0]))) {
@@ -206,7 +230,17 @@ final class OAuthController
             }
 
             $response = $this->server()->respondToAccessTokenRequest($this->psr($request), $factory->createResponse());
+
+            if (200 === $response->getStatusCode()) {
+                $limiter->reset();
+            }
         } catch (OAuthServerException $e) {
+            // RFC 6749 5.2: Ein Code, der zu einer anderen redirect_uri, einem anderen Client oder einem fehlenden/ungültigen
+            // code_verifier nicht passt, ist invalid_grant; league meldet diese Fälle als invalid_request.
+            if ('invalid_request' === $e->getErrorType() && \in_array($e->getHint(), self::INVALID_GRANT_HINTS, true)) {
+                $e = OAuthServerException::invalidGrant((string) $e->getHint());
+            }
+
             $response = $e->generateHttpResponse($factory->createResponse());
         } catch (\Throwable $e) {
             $this->audit->log('oauth', 'token failed: '.$e::class);
@@ -238,7 +272,10 @@ final class OAuthController
         return rtrim($normalized, '/') === $this->resource();
     }
 
-    private function server(): AuthorizationServer
+    /**
+     * Public für den Unit-Test, der einen Code ohne Backend-Sitzung ausstellt.
+     */
+    public function server(): AuthorizationServer
     {
         // Leerer Kernel-Schlüssel (5.3 fällt ohne APP_SECRET auf '' zurück) wäre öffentlich: ablehnen wie RowFingerprint.
         if ('' === $this->secret) {
@@ -292,7 +329,7 @@ final class OAuthController
      */
     private function page(int $status, string|null $error, array $context = []): Response
     {
-        $html = $this->twig->render('@MandraelContaoAgentBridge/oauth_authorize.html.twig', $context + ['error' => $error]);
+        $html = $this->twig->render('@MandraelContaoAgentBridge/oauth_authorize.html.twig', $context + ['error' => $error, 'lang' => $this->lang]);
 
         return new Response($html, $status, [
             'Cache-Control' => 'no-store',

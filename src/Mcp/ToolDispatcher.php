@@ -31,6 +31,8 @@ final class ToolDispatcher implements ReferenceHandlerInterface
         private readonly bool $allowForce,
         private readonly bool $allowPublish,
         private readonly ?\stdClass $rawArguments = null,
+        // Zusatz der Protokollzeilen, bei OAuth " via=oauth grant=<Kennung>"
+        private readonly string $via = '',
     ) {
     }
 
@@ -87,7 +89,7 @@ final class ToolDispatcher implements ReferenceHandlerInterface
             return $this->unknown($name);
         }
 
-        $log = \sprintf('operator=%s tool=%s exit=%s duration=%dms', $this->operator, $name, $result['exit'] ?? 'none', $result['ms']);
+        $log = \sprintf('operator=%s%s tool=%s exit=%s duration=%dms', $this->operator, $this->via, $name, $result['exit'] ?? 'none', $result['ms']);
 
         if ($result['truncated']) {
             $this->audit->log($this->operator, $log.' output_limit');
@@ -120,21 +122,21 @@ final class ToolDispatcher implements ReferenceHandlerInterface
 
     private function busy(string $name, string $message): CallToolResult
     {
-        $this->audit->log($this->operator, \sprintf('operator=%s tool=%s exit=busy', $this->operator, $name));
+        $this->audit->log($this->operator, \sprintf('operator=%s%s tool=%s exit=busy', $this->operator, $this->via, $name));
 
         return $this->envelope(json_encode(['status' => 'error', 'code' => 'busy', 'error' => $message, 'fields' => (object) []], JSON_THROW_ON_ERROR), true);
     }
 
     private function unknown(string $name): CallToolResult
     {
-        $this->audit->log($this->operator, \sprintf('operator=%s tool=%s exit=timeout', $this->operator, $name));
+        $this->audit->log($this->operator, \sprintf('operator=%s%s tool=%s exit=timeout', $this->operator, $this->via, $name));
 
         return CallToolResult::error([new TextContent('Timed out after '.$this->runner->timeout().' s. The status is unknown: the operation may or may not have been executed. Check the current state with a read tool (for example record_get) before repeating it.')]);
     }
 
     private function internal(string $name, string $detail): CallToolResult
     {
-        $this->audit->log($this->operator, \sprintf('operator=%s tool=%s internal error: %s', $this->operator, $name, substr($detail, 0, 400)));
+        $this->audit->log($this->operator, \sprintf('operator=%s%s tool=%s internal error: %s', $this->operator, $this->via, $name, substr($detail, 0, 400)));
 
         return CallToolResult::error([new TextContent('Internal error. The details are in the system log.')]);
     }

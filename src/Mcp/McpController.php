@@ -89,7 +89,7 @@ final class McpController
         }
 
         // Fehlversuche je IP: jede Anfrage zählt, ein gültiger Schlüssel setzt zurück.
-        $ipLimiter = $this->limiter('agent_bridge_mcp_ip', $this->failureLimit, '15 minutes', (string) $request->getClientIp());
+        $ipLimiter = self::limiter($this->cache, $this->projectDir, 'agent_bridge_mcp_ip', $this->failureLimit, '15 minutes', (string) $request->getClientIp());
 
         if (!($limit = $ipLimiter->consume())->isAccepted()) {
             return $this->tooMany($limit);
@@ -97,6 +97,7 @@ final class McpController
 
         // Schema "Bearer" ohne Beachtung der Groß-/Kleinschreibung (RFC 7235)
         $bearer = 1 === preg_match('/^Bearer +(\S+)$/Di', (string) $request->headers->get('Authorization', ''), $m) ? $m[1] : null;
+        /** @var array{id: int|string, operator: string, scopes?: list<string>}|null $key */
         $key = match (true) {
             null === $bearer => null,
             $this->oauthEnabled && null !== $this->oauth && str_starts_with($bearer, OAuth\OAuthAccessToken::PREFIX) => $this->oauth->authenticateAccess($bearer, $this->issuer.OAuth\OAuthController::MCP_PATH),
@@ -104,15 +105,17 @@ final class McpController
         };
 
         if (null === $key) {
-            // Mit OAuth: Hinweis auf die Resource-Metadaten (RFC 9728), sonst startet Claude keine Anmeldung.
-            $challenge = $this->oauthEnabled ? \sprintf('Bearer resource_metadata="%s/.well-known/oauth-protected-resource%s", scope="%s"', $this->issuer, OAuth\OAuthController::MCP_PATH, OAuth\OAuthStore::SCOPE).(null !== $bearer ? ', error="invalid_token"' : '') : 'Bearer';
+            return $this->error(401, 'unauthorized', ['WWW-Authenticate' => $this->challenge(null !== $bearer ? ', error="invalid_token"' : '')]);
+        }
 
-            return $this->error(401, 'unauthorized', ['WWW-Authenticate' => $challenge]);
+        // Gültiges OAuth-Token ohne Scope mcp (RFC 6750 3.1): kein Zugriff; der Fehlzähler der IP bleibt.
+        if (isset($key['scopes']) && !\in_array(OAuth\OAuthStore::SCOPE, $key['scopes'], true)) {
+            return $this->error(403, 'insufficient_scope', ['WWW-Authenticate' => $this->challenge(', error="insufficient_scope"')]);
         }
 
         $ipLimiter->reset();
 
-        if (!($limit = $this->limiter('agent_bridge_mcp_key', $this->callLimit, '1 minute', (string) $key['id'])->consume())->isAccepted()) {
+        if (!($limit = self::limiter($this->cache, $this->projectDir, 'agent_bridge_mcp_key', $this->callLimit, '1 minute', (string) $key['id'])->consume())->isAccepted()) {
             return $this->tooMany($limit);
         }
 
@@ -154,7 +157,7 @@ final class McpController
         $factory = new Psr17Factory();
         $psrRequest = (new PsrHttpFactory($factory, $factory, $factory, $factory))->createRequest($request)->withBody($factory->createStream($body));
 
-        $dispatcher = new ToolDispatcher($this->catalog, $this->runner, new RunLock($this->projectDir.'/var/agent-bridge'), $this->audit, $key['operator'], $this->allowForce, $this->allowPublish, $raw);
+        $dispatcher = new ToolDispatcher($this->catalog, $this->runner, new RunLock($this->projectDir.'/var/agent-bridge'), $this->audit, $key['operator'], $this->allowForce, $this->allowPublish, $raw, \is_string($key['id']) && str_starts_with($key['id'], 'oauth:') ? ' via=oauth grant='.substr($key['id'], 6) : '');
 
         $builder = Server::builder()
             ->setServerInfo('contao-agent-bridge', (string) (InstalledVersions::getPrettyVersion('mandrael/contao-agent-bridge') ?? 'dev'))
@@ -182,12 +185,23 @@ final class McpController
         return $response;
     }
 
-    private function limiter(string $id, int $limit, string $interval, string $key): LimiterInterface
+    /**
+     * Auch vom Token-Endpunkt genutzt (OAuthController).
+     */
+    public static function limiter(CacheItemPoolInterface $cache, string $projectDir, string $id, int $limit, string $interval, string $key): LimiterInterface
     {
         // Mit Sperre: ohne sie lesen zwei gleichzeitige Anfragen denselben Zählerstand und beide gelten als erlaubt.
-        RunLock::ensureDir($dir = $this->projectDir.'/var/agent-bridge');
+        RunLock::ensureDir($dir = $projectDir.'/var/agent-bridge');
 
-        return (new RateLimiterFactory(['id' => $id, 'policy' => 'sliding_window', 'limit' => $limit, 'interval' => $interval], new CacheStorage($this->cache), new BucketedLockFactory($dir)))->create($key);
+        return (new RateLimiterFactory(['id' => $id, 'policy' => 'sliding_window', 'limit' => $limit, 'interval' => $interval], new CacheStorage($cache), new BucketedLockFactory($dir)))->create($key);
+    }
+
+    /**
+     * Mit OAuth: Hinweis auf die Resource-Metadaten (RFC 9728), sonst startet Claude keine Anmeldung.
+     */
+    private function challenge(string $error): string
+    {
+        return $this->oauthEnabled ? \sprintf('Bearer resource_metadata="%s/.well-known/oauth-protected-resource%s", scope="%s"%s', $this->issuer, OAuth\OAuthController::MCP_PATH, OAuth\OAuthStore::SCOPE, $error) : 'Bearer';
     }
 
     private function tooMany(RateLimit $limit): Response

@@ -32,6 +32,9 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
 
     private const CIMD_MAX = 65536;
 
+    // Obergrenze wie bei den festen Schlüsseln (agent:mcp:token)
+    public const MAX_GRANT_DAYS = 1826;
+
     /**
      * @param array<string, string> $operators   agent_bridge.operators
      * @param list<string>          $clientHosts erlaubte CIMD-Hosts (exakt, Kleinschreibung)
@@ -139,6 +142,10 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
      */
     public function createGrant(string $clientId, string $clientName, string $operator, int $userId, string $username, string $resource): string
     {
+        if ($this->grantDays < 1 || $this->grantDays > self::MAX_GRANT_DAYS) {
+            throw new \RuntimeException(\sprintf('agent_bridge.mcp.oauth.grant_days must be between 1 and %d.', self::MAX_GRANT_DAYS));
+        }
+
         $grantId = bin2hex(random_bytes(16));
         $this->connection->insert('tl_agent_bridge_oauth', [
             'grant_id' => $grantId,
@@ -177,6 +184,36 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
         return $grant;
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function listGrants(): array
+    {
+        $now = time();
+        $rows = [];
+
+        foreach ($this->connection->fetchAllAssociative('SELECT * FROM tl_agent_bridge_oauth ORDER BY id') as $row) {
+            $rows[] = [
+                'grant_id' => $row['grant_id'],
+                'client_host' => parse_url((string) $row['client_id'], PHP_URL_HOST),
+                'client_name' => $row['client_name'],
+                'operator' => $row['operator'],
+                'user' => $row['username'],
+                'status' => '' !== (string) $row['revoked'] ? 'revoked' : ((int) $row['expires'] <= $now ? 'expired' : 'active'),
+                'expires' => gmdate('Y-m-d\TH:i:s\Z', (int) $row['expires']),
+                'last_used' => 0 === (int) $row['last_used'] ? null : gmdate('Y-m-d\TH:i:s\Z', (int) $row['last_used']),
+                'created' => gmdate('Y-m-d\TH:i:s\Z', (int) $row['created']),
+            ];
+        }
+
+        return $rows;
+    }
+
+    public function grantExists(string $grantId): bool
+    {
+        return false !== $this->connection->fetchOne('SELECT id FROM tl_agent_bridge_oauth WHERE grant_id = ?', [$grantId]);
+    }
+
     public function revokeGrant(string $grantId, string $reason): void
     {
         $this->connection->update('tl_agent_bridge_oauth_token', ['revoked' => '1'], ['grant_id' => $grantId]);
@@ -189,7 +226,7 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
     /**
      * Prüfung am MCP-Endpunkt.
      *
-     * @return array{id: string, operator: string}|null
+     * @return array{id: string, operator: string, scopes: list<string>}|null
      */
     public function authenticateAccess(string $bearer, string $resource): array|null
     {
@@ -201,7 +238,7 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
         $row = $this->connection->fetchAssociative("SELECT token_hash, grant_id, expires, revoked FROM tl_agent_bridge_oauth_token WHERE token_hash = ? AND kind = 'access'", [$hash]);
 
         if (false === $row || !hash_equals((string) $row['token_hash'], $hash) || '' !== (string) $row['revoked'] || (int) $row['expires'] <= time()
-            || null === ($grant = $this->validGrant((string) $row['grant_id'])) || $grant['resource'] !== $resource || !\in_array(self::SCOPE, explode(' ', (string) $grant['scopes']), true)) {
+            || null === ($grant = $this->validGrant((string) $row['grant_id'])) || $grant['resource'] !== $resource) {
             return null;
         }
 
@@ -209,7 +246,8 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
             $this->connection->update('tl_agent_bridge_oauth', ['last_used' => time()], ['grant_id' => $grant['grant_id']]);
         }
 
-        return ['id' => 'oauth:'.$grant['grant_id'], 'operator' => (string) $grant['operator']];
+        // Der Scope wird im Controller geprüft (403 insufficient_scope statt 401).
+        return ['id' => 'oauth:'.$grant['grant_id'], 'operator' => (string) $grant['operator'], 'scopes' => explode(' ', (string) $grant['scopes'])];
     }
 
     // ---- Access-Tokens ----
