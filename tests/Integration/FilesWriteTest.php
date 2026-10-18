@@ -760,6 +760,85 @@ class FilesWriteTest extends IntegrationTestCase
         $this->assertMatchesRegularExpression('/contao-cache: miss/i', $headers, 'The gallery on the folder must be re-rendered');
         $this->assertStringContainsString('new.gif', $body);
     }
+    /**
+     * Anwendungsfall Preisliste: eine PDF, verlinkt in download- und downloads-Elementen, wird unter gleichem Namen durch
+     * eine neue Fassung ersetzt. Gleiche UUID, Seite neu gerendert, Links und Größenangabe zeigen auf die neue Datei.
+     */
+    public function testReplacingLinkedPdfKeepsLinksAndShowsNewFile(): void
+    {
+        $path = $this->w.'/preisliste.pdf';
+        $old = self::pdf(1024);
+        $new = self::pdf(3072);
+
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'preisliste.pdf', '--operator=it-admin'], $old);
+        $this->assertSame([0, false], [$exit, $json['replaces'] ?? null], json_encode($json));
+        $uuid = $this->uuidOf($path);
+
+        foreach ([['download', 'singleSRC', $path], ['downloads', 'multiSRC', [$path]]] as [$type, $field, $value]) {
+            [$exit, $created] = $this->console(['agent:record:create', 'tl_content', '--into='.$this->article(), '--operator=it-admin'], ['type' => $type, $field => $value]);
+            $this->assertSame(0, $exit, json_encode($created));
+            $this->elements[] = $created['id'];
+            $this->assertSame($uuid, $this->uuidOf($path));
+        }
+
+        $this->warmCache(self::PAGE);
+        $this->assertSame(2, preg_match_all('~href="[^"]*preisliste\.pdf[^"]*"~', $this->http(self::PAGE)[1]), 'Both elements link the PDF');
+
+        // Ohne --overwrite: Konflikt, alte Datei bleibt.
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'preisliste.pdf', '--operator=it-admin'], $new);
+        $this->assertSame([4, 'conflict'], [$exit, $json['code'] ?? null], json_encode($json));
+        $this->assertSame(hash('sha256', $old), $this->sha256($path));
+        $this->assertSame(md5($old), $this->sqlValue("SELECT hash FROM tl_files WHERE path = '$path'"));
+
+        $this->warmCache(self::PAGE);
+        [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'preisliste.pdf', '--overwrite', '--operator=it-admin'], $new);
+        $this->assertSame([0, true, $uuid], [$exit, $json['replaces'], $json['uuid']], json_encode($json));
+        $this->assertSame($uuid, $this->uuidOf($path));
+        $this->assertSame(hash('sha256', $new), $this->sha256($path));
+        $this->assertSame(md5($new), $this->sqlValue("SELECT hash FROM tl_files WHERE path = '$path'"));
+
+        $this->assertSame([$uuid, $uuid], [
+            $this->uuidFromHex($this->sqlValue("SELECT LOWER(HEX(singleSRC)) FROM tl_content WHERE id = {$this->elements[0]}")),
+            $this->uuidFromHex($this->sqlValue("SELECT LOWER(HEX(SUBSTRING(multiSRC, 16, 16))) FROM tl_content WHERE id = {$this->elements[1]}")),
+        ]);
+
+        [$headers, $body] = $this->http(self::PAGE);
+        $this->assertMatchesRegularExpression('/contao-cache: miss/i', $headers);
+        preg_match_all('~href="([^"]*preisliste\.pdf[^"]*)"~', $body, $m);
+        $this->assertCount(2, $m[1]);
+        // Die Links tragen Elementkontext und Signatur (verschieden), der Dateipfad p= ist derselbe.
+        $paths = array_map(static function (string $href): string {
+            parse_str((string) parse_url(html_entity_decode($href), PHP_URL_QUERY), $q);
+
+            return (string) $q['p'];
+        }, $m[1]);
+        $this->assertSame(['acli-test/'.$this->marker.'/preisliste.pdf'], array_values(array_unique($paths)));
+        // Das Demo-Theme zeigt keine Dateigröße; belegt wird sie über Content-Length der ausgelieferten Datei.
+
+        foreach ([...$m[1], 'https://'.basename($this->instanceDir()).'.ddev.site/'.$path] as $url) {
+            $served = $this->exec(['curl', '-sk', html_entity_decode($url)], null, $code);
+            $this->assertSame(hash('sha256', $new), hash('sha256', $served), $url);
+            $this->assertSame(3072, \strlen($served), $url);
+        }
+        $this->assertLogged('it-admin', 'uploaded and replaced "'.$path.'"');
+        $this->assertStringNotContainsString('.agent-', $this->shell('ls -A '.escapeshellarg($this->w)), 'No backup or partial file is left');
+    }
+
+    private function uuidFromHex(string $hex): string
+    {
+        return (string) preg_replace('/^(.{8})(.{4})(.{4})(.{4})(.{12})$/', '$1-$2-$3-$4-$5', $hex);
+    }
+
+    /** Kleine gültige PDF 1.4 mit genau $size Bytes (Füllung in einem Kommentar vor %%EOF). */
+    private static function pdf(int $size): string
+    {
+        $head = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R/Size 4>>\n";
+        $tail = "%%EOF\n";
+        $pad = $size - \strlen($head) - \strlen($tail) - 2;
+
+        return $head.'%'.str_repeat('x', $pad)."\n".$tail;
+    }
+
 
     /**
      * Review M8c, Codex MAJOR 4: Contao 5.7 übernähme bei gleicher Änderungssekunde den alten Hash. Schnell
