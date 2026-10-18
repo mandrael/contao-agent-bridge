@@ -6,14 +6,10 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
-## [0.1.1] - 2026-10-18
-
-### Geändert
-- Lizenz jetzt LGPL-3.0-or-later wie Contao (bis 0.1.0 MIT), damit die Bridge ohne Lizenzfrage Richtung Contao-Core gehen kann.
-
 ## [0.1.0] - 2026-10-18
 
-Erste Version mit Tag (erste Installation auf einer Produktion).
+Erste Version (erste Installation auf einer Produktion). Lizenz LGPL-3.0-or-later wie Contao; der private
+Entwicklungsstand davor stand unter MIT.
 
 ### Geändert
 - PHP-Mindestversion der Bridge jetzt `^8.2` (vorher `^8.1`; `symfony/psr-http-message-bridge` 7.4 verlangt 8.2, produktive Installationen 8.3);
