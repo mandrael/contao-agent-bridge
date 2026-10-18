@@ -6,6 +6,11 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-10-18
+
+### Geändert
+- Lizenz jetzt LGPL-3.0-or-later wie Contao (bis 0.1.0 MIT), damit die Bridge ohne Lizenzfrage Richtung Contao-Core gehen kann.
+
 ## [0.1.0] - 2026-10-18
 
 Erste Version mit Tag (erste Installation auf einer Produktion).

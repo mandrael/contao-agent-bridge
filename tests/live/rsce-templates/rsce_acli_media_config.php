@@ -1,6 +1,6 @@
 <?php
 
-// Testtyp der Agent Bridge (MIT): Dateiauswahl einzeln und mehrfach, Bildgröße.
+// Testtyp der Agent Bridge (LGPL-3.0-or-later): Dateiauswahl einzeln und mehrfach, Bildgröße.
 return [
     'label' => ['ACLI Medien', 'Testelement der Agent Bridge'],
     'types' => ['content'],

@@ -6,7 +6,7 @@ Konsolenbefehle für Contao, über die KI-Agenten (Claude Code, Codex per SSH) I
 schreiben**: über Contao selbst statt per rohem SQL, mit Versionierung, Backend-Protokoll,
 DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 
-**Status: vor der ersten Version.** Lesen, Erkunden, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und
+**Status: Version 0.1.1.** Lesen, Erkunden, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und
 Versionen, Dateien (finden, Verwendung, Ordner, Upload, Metadaten, verschieben, löschen) sowie Fachbefehle sind fertig und an
 der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Anmeldungen (`inspiredminds/contao-event-registration`), das Notification Center (Tabellen, `nc:show`, `nc:check`, Löschschutz)
 und die RSCE-Schreibsperre sind in der Matrix abgedeckt; RSCE-Elemente sind erkundbar (`describe --type=rsce_*`), lesbar und schreibbar (R1/R2, Integrationstests, Matrix). Templates (`template:*`-Befehle, mit Schreibschalter), Mitglieder, eigene Bundles, OpenGraph und Formulareinsendungen sind fertig und in der Matrix abgedeckt. Als Nächstes folgen Themes und weitere Module; der MCP-Zugang über HTTPS ist im Kern gebaut (Abschnitt „MCP über HTTPS“).
@@ -332,4 +332,4 @@ schreibt diese Dateien nie). Grenzen: [docs/grenzen.md](docs/grenzen.md).
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE).
+LGPL-3.0-or-later (wie Contao), siehe [LICENSE](LICENSE). Bis Version 0.1.0 MIT.

@@ -1,6 +1,6 @@
 <?php
 
-// Testtyp der Agent Bridge (MIT): Liste mit Ober- und Untergrenze.
+// Testtyp der Agent Bridge (LGPL-3.0-or-later): Liste mit Ober- und Untergrenze.
 return [
     'label' => ['ACLI Liste', 'Testelement der Agent Bridge'],
     'types' => ['content'],

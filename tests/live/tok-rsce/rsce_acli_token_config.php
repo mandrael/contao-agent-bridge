@@ -1,6 +1,6 @@
 <?php
 
-// TokenAndWidgetLockTest (MIT), nur während des Tests unter templates/ der Instanz: Unterfeld mit Token-Namen und
+// TokenAndWidgetLockTest (LGPL-3.0-or-later), nur während des Tests unter templates/ der Instanz: Unterfeld mit Token-Namen und
 // Standardwert-Marker (beim Lesen [redacted], nie schreibbar, describe ohne Standardwert) und eine Liste mit Token-Unterfeld
 // (mit gespeicherten Tokens nur unverändert schreibbar, mit leeren Tokens änderbar).
 return [

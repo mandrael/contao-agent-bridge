@@ -1,6 +1,6 @@
 <?php
 
-// Testtyp der Agent Bridge (MIT): einfache Felder, Standardfelder, Pflichtfeld hinter dependsOn.
+// Testtyp der Agent Bridge (LGPL-3.0-or-later): einfache Felder, Standardfelder, Pflichtfeld hinter dependsOn.
 return [
     'label' => ['ACLI einfach', 'Testelement der Agent Bridge'],
     'types' => ['content'],

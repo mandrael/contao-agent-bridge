@@ -6,7 +6,7 @@ Console commands for Contao that let AI agents (Claude Code, Codex via SSH) **re
 safely**: through Contao itself instead of raw SQL, with versioning, backend log, DCA checks and
 callbacks. Every response is JSON.
 
-**Status: before the first release.** Reading, exploring, updating, creating, moving, deleting with undo and
+**Status: version 0.1.1.** Reading, exploring, updating, creating, moving, deleting with undo and
 versions, files (find, usages, folders, upload, metadata, move, delete) as well as task commands are done and tested against
 the Contao demo 5.3 and 5.7 (`docs/abdeckung.tsv`, limits in `docs/grenzen.md`). Registrations (`inspiredminds/contao-event-registration`), the Notification Center (tables, `nc:show`, `nc:check`, delete protection)
 and the RSCE write lock are covered by the matrix; RSCE elements can be explored (`describe --type=rsce_*`), read and written (R1/R2, integration tests, matrix). Templates (`template:*` commands, with write switch), members, own bundles, OpenGraph and form submissions are done and covered by the matrix. Next: themes and further modules; MCP access over HTTPS is built into the core (section "MCP over HTTPS").
@@ -330,4 +330,4 @@ never writes these files). Limits: [docs/grenzen.md](docs/grenzen.md) (German).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+LGPL-3.0-or-later (like Contao), see [LICENSE](LICENSE). Up to version 0.1.0 MIT.

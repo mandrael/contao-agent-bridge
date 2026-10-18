@@ -1,6 +1,6 @@
 <?php
 
-// Testtyp der Agent Bridge (MIT): Frontend-Modul mit Linkliste.
+// Testtyp der Agent Bridge (LGPL-3.0-or-later): Frontend-Modul mit Linkliste.
 return [
     'label' => ['ACLI Modul', 'Testmodul der Agent Bridge'],
     'types' => ['module'],

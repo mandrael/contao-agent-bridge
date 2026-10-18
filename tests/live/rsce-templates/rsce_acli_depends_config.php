@@ -1,6 +1,6 @@
 <?php
 
-// Testtyp der Agent Bridge (MIT): Felder hinter dependsOn (Wert, Checkbox, relativ in einer Liste).
+// Testtyp der Agent Bridge (LGPL-3.0-or-later): Felder hinter dependsOn (Wert, Checkbox, relativ in einer Liste).
 return [
     'label' => ['ACLI Abhängigkeiten', 'Testelement der Agent Bridge'],
     'types' => ['content'],

@@ -3,7 +3,7 @@
     "type": "contao-bundle",
     "description": "Console commands (agent:*) that let AI agents such as Claude Code and Codex read and write Contao 5 content, with JSON output.",
     "keywords": ["contao", "ai", "agent", "cli", "claude", "codex", "console"],
-    "license": "MIT",
+    "license": "LGPL-3.0-or-later",
     "authors": [
         {
             "name": "Michael Gasperl",

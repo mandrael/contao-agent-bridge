@@ -1,6 +1,6 @@
 <?php
 
-// Testtyp der Agent Bridge (MIT): Liste in Liste.
+// Testtyp der Agent Bridge (LGPL-3.0-or-later): Liste in Liste.
 return [
     'label' => ['ACLI verschachtelt', 'Testelement der Agent Bridge'],
     'types' => ['content'],
