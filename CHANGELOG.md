@@ -6,9 +6,13 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-10-18
+
+Erste Version mit Tag (erste Installation auf einer Produktion).
+
 ### Geändert
 - PHP-Mindestversion der Bridge jetzt `^8.2` (vorher `^8.1`; `symfony/psr-http-message-bridge` 7.4 verlangt 8.2, produktive Installationen 8.3);
-  getestet nur mit 8.3 und 8.4. Neue Pflichtabhängigkeiten für MCP: `mcp/sdk` `~0.8.1`, `nyholm/psr7` `^1.8`,
+  getestet mit 8.3 und 8.4, Unit-Tests und PHPStan zusätzlich mit 8.2 (CI). Neue Pflichtabhängigkeiten für MCP: `mcp/sdk` `~0.8.1`, `nyholm/psr7` `^1.8`,
   `symfony/psr-http-message-bridge` `^7.4`, `symfony/rate-limiter` und `symfony/lock` (je `^6.4 || ^7.0`). Vor dem Update auf einer
   Installation `composer update mandrael/contao-agent-bridge --with-dependencies` die Liste der mitgehobenen Pakete ansehen.
 - Formulareinsendungen (`terminal42/contao-leads`): `tl_lead_data.name` (Feldname) und `field_id`, `tl_lead.created` und
