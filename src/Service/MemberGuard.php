@@ -163,7 +163,8 @@ class MemberGuard
                 throw new AgentException('denied', 'Locations of a directory application cannot be written by agents; decide the application in the backend.');
             }
 
-            if (self::truthy($row['published'] ?? null)) {
+            // Fehlt der Schlüssel (Undo-Eintrag aus der Zeit vor der Spalte), gilt der Spaltenstandard '1': veröffentlicht.
+            if (!\array_key_exists('published', $row) || self::truthy($row['published'])) {
                 $published[] = self::LOCATION.'.'.$row['id'];
             }
         }

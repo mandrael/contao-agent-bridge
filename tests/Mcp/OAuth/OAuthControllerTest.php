@@ -179,7 +179,9 @@ class OAuthControllerTest extends TestCase
 
     public function testAnExchangeThatDoesNotMatchTheCodeIsInvalidGrantAndBurnsTheCode(): void
     {
-        [, $controller, $grant] = $this->flow();
+        [$store, $controller] = $this->flow();
+        // Ein zweites Einlösen widerruft die Freigabe: jeder Fall braucht eine frische.
+        $fresh = static fn (): string => $store->createGrant('https://claude.ai/oauth/a', 'Client', 'claude', 7, 'agent', 'https://cms.example/_agent-bridge/mcp');
         $cases = [
             'wrong verifier' => fn (string $v): array => ['code_verifier' => $this->verifier()],
             'missing verifier' => fn (string $v): array => ['code_verifier' => null],
@@ -189,19 +191,22 @@ class OAuthControllerTest extends TestCase
         ];
 
         foreach ($cases as $name => $change) {
+            $grant = $fresh();
             [$code, $verifier] = $this->issue($controller, $grant);
             [$status, $json] = $this->exchange($controller, $code, $verifier, $change($verifier));
             $this->assertSame([400, self::INVALID_GRANT], [$status, $json], $name.' (complete JSON: no hint, one text)');
 
-            // verbraucht: auch mit richtigen Angaben kein Token mehr
+            // verbraucht: auch mit richtigen Angaben kein Token mehr, und das Wiedereinlösen widerruft die Freigabe
+            $this->assertNotNull($store->validGrant($grant), $name.' (grant lives until the replay)');
             $this->assertSame(self::INVALID_GRANT, $this->exchange($controller, $code, $verifier)[1], $name.' (reuse)');
+            $this->assertNull($store->validGrant($grant), $name.' (replay revokes the grant)');
         }
 
         // Fehlt die redirect_uri ganz, ist es ein fehlender Parameter (RFC 6749 5.2: invalid_request)
-        [$code, $verifier] = $this->issue($controller, $grant);
+        [$code, $verifier] = $this->issue($controller, $fresh());
         $this->assertSame('invalid_request', $this->exchange($controller, $code, $verifier, ['redirect_uri' => null])[1]['error']);
 
-        [$code, $verifier] = $this->issue($controller, $grant);
+        [$code, $verifier] = $this->issue($controller, $fresh());
         [$status, $json] = $this->exchange($controller, $code, $verifier, ['client_id' => 'https://evil.example/oauth/a']);
         $this->assertSame([401, 'invalid_client'], [$status, $json['error']], 'host not allowed');
         $this->assertSame(200, $this->exchange($controller, $code, $verifier)[0], 'the code is untouched by a refused client');
@@ -274,6 +279,35 @@ class OAuthControllerTest extends TestCase
         foreach ([1, 2] as $attempt) {
             $this->assertSame([400, self::INVALID_GRANT], $this->token($controller, ['grant_type' => 'refresh_token', 'refresh_token' => $expired, 'client_id' => 'https://claude.ai/oauth/a']));
             $this->assertNotNull($store->authenticateAccess($live['access_token'], 'https://cms.example/_agent-bridge/mcp'), "attempt $attempt: an unused expired token is no replay");
+        }
+    }
+
+    public function testAConsumedAndMeanwhileExpiredAuthorizationCodeRevokesTheGrant(): void
+    {
+        [$store, $controller, $grant] = $this->flow();
+        $resource = 'https://cms.example/_agent-bridge/mcp';
+        [$code, $verifier] = $this->issue($controller, $grant);
+        [$status, $live] = $this->exchange($controller, $code, $verifier);
+        $this->assertSame(200, $status);
+        $this->assertNotNull($store->authenticateAccess($live['access_token'], $resource));
+
+        // Replay desselben, inzwischen abgelaufenen Codes: league lehnt ihn vor der Replay-Prüfung ab.
+        $this->assertSame([400, self::INVALID_GRANT], $this->exchange($controller, $this->expired($code), $verifier));
+        $this->assertNull($store->authenticateAccess($live['access_token'], $resource), 'the replay of the expired code revoked the grant');
+        $this->assertStringContainsString('revoked (authorization code reused)', (string) $this->db->fetchOne('SELECT text FROM tl_log'));
+    }
+
+    public function testAnExpiredAuthorizationCodeThatWasNeverUsedRevokesNothing(): void
+    {
+        [$store, $controller, $grant] = $this->flow();
+        [$code, $verifier] = $this->issue($controller, $grant);
+        [$other, $otherVerifier] = $this->issue($controller, $grant);
+        [, $live] = $this->exchange($controller, $other, $otherVerifier);
+
+        // Zweimal: der erste Versuch darf den abgelaufenen Code nicht verbrauchen.
+        foreach ([1, 2] as $attempt) {
+            $this->assertSame([400, self::INVALID_GRANT], $this->exchange($controller, $this->expired($code), $verifier));
+            $this->assertNotNull($store->authenticateAccess($live['access_token'], 'https://cms.example/_agent-bridge/mcp'), "attempt $attempt: an unused expired code is no replay");
         }
     }
 
@@ -469,8 +503,6 @@ class OAuthControllerTest extends TestCase
      */
     private function craftRefreshToken(string $refreshId, string $grant, int $expires): string
     {
-        $key = Key::loadFromAsciiSafeString(Encoding::saveBytesToChecksummedAsciiSafeString(Key::KEY_CURRENT_VERSION, hash_hkdf('sha256', 'unit-test-kernel-secret', 32, 'contao-agent-bridge oauth v1')));
-
         return Crypto::encrypt((string) json_encode([
             'client_id' => 'https://claude.ai/oauth/a',
             'refresh_token_id' => $refreshId,
@@ -478,7 +510,23 @@ class OAuthControllerTest extends TestCase
             'scopes' => ['mcp'],
             'user_id' => $grant,
             'expire_time' => $expires,
-        ]), $key);
+        ]), $this->oauthKey());
+    }
+
+    private function oauthKey(): Key
+    {
+        return Key::loadFromAsciiSafeString(Encoding::saveBytesToChecksummedAsciiSafeString(Key::KEY_CURRENT_VERSION, hash_hkdf('sha256', 'unit-test-kernel-secret', 32, 'contao-agent-bridge oauth v1')));
+    }
+
+    /**
+     * Derselbe Code, nur schon abgelaufen (die ID bleibt, damit die Zuordnung in der Datenbank passt).
+     */
+    private function expired(string $code): string
+    {
+        $payload = json_decode(Crypto::decrypt($code, $this->oauthKey()), true);
+        $payload['expire_time'] = time() - 60;
+
+        return Crypto::encrypt((string) json_encode($payload), $this->oauthKey());
     }
 
     private function verifier(): string

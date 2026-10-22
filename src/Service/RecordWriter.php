@@ -1233,8 +1233,8 @@ class RecordWriter
             throw new AgentException('invalid_input', \sprintf('Type "%s" has no RockSolid Custom Elements configuration (rsce_*_config.php); its data cannot be written by agents, use the backend.', $type));
         }
 
-        if ($given && [] !== ($secret = CustomElementData::secretPaths($values['rsce_data']))) {
-            throw new AgentException('denied', \sprintf('%s cannot be written by agents: names ending in "token" hold secrets; omit them (stored values stay; a list with stored values cannot be changed by agents). Use the backend.', implode(', ', $secret)), array_fill_keys($secret, 'secret'));
+        if ($given && [] !== ($secret = CustomElementData::secretPaths($values['rsce_data'], 'rsce_data', $this->customElements->config($type)['fields'] ?? []))) {
+            throw new AgentException('denied', \sprintf('%s cannot be written by agents: names ending in "token" and password or hidden subfields hold secrets; omit them (stored values stay; a list with stored values cannot be changed by agents). Use the backend.', implode(', ', $secret)), array_fill_keys($secret, 'secret'));
         }
 
         // RSCE baut rsce_data bei jedem Speichern aus allen Unterfeldern neu; ein nicht unterstütztes Unterfeld ginge verloren.
@@ -1790,6 +1790,12 @@ class RecordWriter
             // („Cannot assign an empty string to a string offset“).
             if ('imageSize' === ($config['inputType'] ?? null) && ('' === $value || null === $value)) {
                 $value = ['', '', ''];
+            }
+
+            // Widgets ohne Listenform: Widget::validator() prüft bei einem Array nur die Einträge (auch [] umgeht Pflichtfelder),
+            // DC_Table serialisiert es dann (a:0:{} im Textfeld, falscher Wert in einer Checkbox).
+            if (\is_array($value) && \in_array($config['inputType'] ?? null, ['text', 'textarea', 'select', 'radio', 'radioTable', 'checkbox'], true) && !($config['eval']['multiple'] ?? false)) {
+                throw new AgentException('invalid_input', \sprintf('Field "%s.%s" expects a single value, not a list.', $table, $field), [$field => 'invalid']);
             }
 
             $post[$field] = self::scalarToPost($value);

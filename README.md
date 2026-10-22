@@ -69,7 +69,7 @@ ohne ausdrücklichen Auftrag.
 | `agent:template:put <pfad> --expect-sha256=<sha> [--dry-run] --operator=<label>` | Ersetzt ein vorhandenes Template unter `templates/` (Inhalt roh über stdin); nur Admin-Operatoren bei offenem Schalter; Lint (kein Sicherheitsfilter), Sicherung, atomarer Austausch, Twig- und HTTP-Cache geleert; `--dry-run` zeigt Diff und Lint |
 | `agent:template:restore <kennung> --operator=<label>` | Stellt den Stand vor einem `template:put` byte-gleich her (Kennung aus dessen Antwort), nur wenn die Datei noch so ist, wie die Bridge sie geschrieben hat; nur Admin-Operatoren bei offenem Schalter |
 | `agent:inventory` | Bausteine der Installation als JSON: Inhaltselemente, Module, Formularfelder, Backend-Module, Seitentypen, Hooks, DCA aller Tabellen mit Callbacks (nur lesend) |
-| `agent:mcp:token create --operator=<label> [--expires=JJJJ-MM-TT]`<br>`agent:mcp:token list`<br>`agent:mcp:token revoke <id>` | Zugangsschlüssel für den MCP-Endpunkt (HTTPS, Schalter `agent_bridge.mcp.enabled`): `create` gibt den Schlüssel genau einmal aus (gespeichert wird nur der Hash, Standard 90 Tage gültig, nur für Operatoren mit Administrator-Benutzer), `revoke` wirkt sofort; nie als MCP-Werkzeug |
+| `agent:mcp:token create --operator=<label> [--expires=JJJJ-MM-TT]`<br>`agent:mcp:token list`<br>`agent:mcp:token revoke <id>` | Zugangsschlüssel für den MCP-Endpunkt (HTTPS, Schalter `agent_bridge.mcp.enabled`): `create` gibt den Schlüssel genau einmal aus (gespeichert wird nur der Hash, Standard 90 Tage gültig, nur für Operatoren mit Administrator-Benutzer, gebunden an diesen Benutzer: umgehängtes Etikett oder neu angelegter Benutzer = ungültig), `revoke` wirkt sofort; nie als MCP-Werkzeug |
 | `agent:mcp:oauth list`<br>`agent:mcp:oauth revoke <grant_id>` | OAuth-Freigaben des MCP-Endpunkts (Schalter `agent_bridge.mcp.oauth.enabled`; erteilt im Backend von Administratoren, nie per CLI): `list` zeigt Kennung, Client, Operator, Benutzer, Status, Ablauf und letzte Nutzung, `revoke` wirkt sofort auf Access- und Refresh-Tokens; nie als MCP-Werkzeug |
 | `agent:skill [--lang=de\|en] [--format=text\|json] [--snippet]` | „START HERE“: Anleitung für Agenten (`SKILL.md`) der installierten Version als Klartext mit Kopfzeile (Bundle- und Contao-Version); `--format=json` im üblichen Umschlag; `--snippet` gibt stattdessen einen Absatz für die `CLAUDE.md`/`AGENTS.md` des Agenten aus (Projektpfad, PHP-Binary, nur Operator-Etiketten); ohne Pfad-Argument, aus dem Paketverzeichnis (nur lesend) |
 
@@ -222,7 +222,7 @@ sperrt den Schlüssel sofort, gespeichert wird nur der SHA-256):
 
 ```bash
 vendor/bin/contao-console agent:mcp:token create --operator=claude --expires=2027-01-31   # Klartext im Feld "token", genau einmal
-vendor/bin/contao-console agent:mcp:token list                                            # id, operator, prefix, status, expires, last_used
+vendor/bin/contao-console agent:mcp:token list                                            # id, operator, user, prefix, status, expires, last_used
 vendor/bin/contao-console agent:mcp:token revoke 3                                        # wirkt sofort, ohne cache:clear
 ```
 

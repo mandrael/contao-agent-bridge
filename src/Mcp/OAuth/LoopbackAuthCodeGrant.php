@@ -7,6 +7,7 @@ namespace Mandrael\ContaoAgentBridgeBundle\Mcp\OAuth;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
+use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -15,6 +16,28 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class LoopbackAuthCodeGrant extends AuthCodeGrant
 {
+    /**
+     * league prüft den Ablauf eines Codes vor isAuthCodeRevoked(): ein eingelöster, inzwischen abgelaufener Code erreichte die
+     * Replay-Erkennung (Widerruf der Freigabe, OAuthStore::consume()) nie. Hier wird sie nachgeholt (wie ReplayAwareRefreshTokenGrant).
+     */
+    public function respondToAccessTokenRequest(ServerRequestInterface $request, ResponseTypeInterface $responseType, \DateInterval $accessTokenTTL): ResponseTypeInterface
+    {
+        try {
+            return parent::respondToAccessTokenRequest($request, $responseType, $accessTokenTTL);
+        } catch (OAuthServerException $e) {
+            if ('Authorization code has expired' === $e->getHint() && $this->authCodeRepository instanceof OAuthStore) {
+                // Nur lesen, nicht verbrauchen: ein nie eingelöster abgelaufener Code widerruft nichts.
+                $data = json_decode($this->decrypt((string) $this->getRequestParameter('code', $request)), true);
+
+                if (\is_array($data) && \is_string($data['auth_code_id'] ?? null)) {
+                    $this->authCodeRepository->revokeGrantIfCodeReused($data['auth_code_id']);
+                }
+            }
+
+            throw $e;
+        }
+    }
+
     protected function validateRedirectUri(string $redirectUri, ClientEntityInterface $client, ServerRequestInterface $request): void
     {
         if (!self::allowed($redirectUri, (array) $client->getRedirectUri(), $client->getIdentifier())) {

@@ -10,9 +10,12 @@ use Mandrael\ContaoAgentBridgeBundle\AgentException;
  * mandrael/contao-autolink: Begriffe mit regex=1 laufen im Frontend ungeprüft als preg_replace() über jeden Textknoten
  * jeder Seite. Ein Muster, das nicht kompiliert oder am Backtracking-Limit scheitert, leert den Text (preg_replace()
  * liefert NULL), und die Seite landet so im HTTP-Cache (docs/recherche/eigene-bundles-messung-2026-10-04.md, Abschnitt 2).
- * ReDoS ist nicht verlässlich erkennbar: Ergibt ein Schreibvorgang (auch agent:undo) regex=1 und ändern sich regex oder tag, muss das
- * Muster kompilieren (sonst validation) und der Aufruf braucht --force (sonst denied). Aktiv nur, wenn die DCA von
- * tl_autolink die Felder regex und tag kennt.
+ * ReDoS ist nicht verlässlich erkennbar: Ergibt ein Schreibvorgang (auch agent:undo) regex=1 und ist der Begriff danach
+ * vorgemerkt (published, stop leer oder in der Zukunft; start egal, ein zukünftiger Start wird später ohne Bridge aktiv),
+ * muss das Muster kompilieren (sonst validation) und der Aufruf braucht --force (sonst denied). Geprüft wird, wenn regex oder
+ * tag im Aufruf stehen oder der Begriff vorher nicht vorgemerkt war; reine Rücknahmen (ausblenden, stop vergangen) und
+ * Änderungen anderer Felder an einem schon vorgemerkten Begriff bleiben frei. Aktiv nur, wenn die DCA von tl_autolink die
+ * Felder regex und tag kennt.
  */
 class AutolinkGuard
 {
@@ -29,11 +32,34 @@ class AutolinkGuard
      */
     public function assertWrite(string $table, array $before, array $submit, bool $force): void
     {
-        if (!$this->active($table) || (!\array_key_exists('regex', $submit) && !\array_key_exists('tag', $submit))) {
+        if (!$this->active($table)) {
             return;
         }
 
-        $this->assertRow($submit + $before, $force);
+        $row = $submit + $before;
+
+        // Nur was nach dem Schreiben im Frontend laufen wird (jetzt oder nach dem Start), ist gefährlich; Zurücknehmen bleibt
+        // ohne Prüfung. Geprüft wird, wenn der Begriff neu vorgemerkt wird oder regex/tag sich ändern.
+        $changesPattern = \array_key_exists('regex', $submit) || \array_key_exists('tag', $submit);
+
+        if (!self::pending($row) || (!$changesPattern && self::pending($before))) {
+            return;
+        }
+
+        $this->assertRow($row, $force);
+    }
+
+    /**
+     * Ist der Begriff veröffentlicht und nicht abgelaufen (published, stop leer oder > jetzt)? start zählt nicht: AutolinkListener
+     * aktiviert den Begriff zum Start von selbst, ohne dass die Bridge noch einmal prüft.
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function pending(array $row): bool
+    {
+        $stop = (int) ($row['stop'] ?? 0);
+
+        return \in_array($row['published'] ?? null, [true, 1, '1'], true) && ($stop <= 0 || $stop > time());
     }
 
     /**

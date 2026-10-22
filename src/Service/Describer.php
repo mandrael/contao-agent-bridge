@@ -162,10 +162,11 @@ class Describer
      * Felder der RSCE-Konfiguration: Gruppen und Standardfelder stehen nicht in rsce_data und fehlen.
      *
      * @param array<mixed> $fields
+     * @param bool         $inSecret unterhalb einer geheimen Liste: alle Unterfelder gelten als geheim
      *
      * @return array<string, mixed>
      */
-    private function rsceSchema(array $fields): array
+    private function rsceSchema(array $fields, bool $inSecret = false): array
     {
         $schema = [];
 
@@ -182,7 +183,13 @@ class Describer
             $file = 'fileTree' === $input;
             $multiple = (bool) ($eval['multiple'] ?? false);
             // Token-Unterfelder: kein Standardwert, keine Optionen (beides könnte das Geheimnis zeigen), nicht schreibbar.
-            $secret = RecordReader::isSecretName((string) $name);
+            $secret = $inSecret || CustomElementData::isSecretSubfield((string) $name, $config);
+
+            // Standardwerte von Listen können geheime Unterfelder enthalten: wie beim Lesen schwärzen.
+            if (!$secret && 'list' === $input && \is_array($default)) {
+                $sub = \is_array($config['fields'] ?? null) ? $config['fields'] : [];
+                $default = RecordReader::redactSecretKeys(array_map(static fn ($entry) => \is_array($entry) ? CustomElementData::redactConfigured($sub, $entry) : $entry, $default));
+            }
 
             $schema[$name] = array_filter([
                 'label' => self::label($config['label'] ?? null, (string) $name),
@@ -205,7 +212,7 @@ class Describer
                 'filesOnly' => $file && ($eval['filesOnly'] ?? false) ? true : null,
                 'maxItems' => isset($config['maxItems']) ? (int) $config['maxItems'] : null,
                 'minItems' => isset($config['minItems']) ? (int) $config['minItems'] : null,
-                'fields' => 'list' === $input ? (object) $this->rsceSchema(\is_array($config['fields'] ?? null) ? $config['fields'] : []) : null,
+                'fields' => 'list' === $input ? (object) $this->rsceSchema(\is_array($config['fields'] ?? null) ? $config['fields'] : [], $secret) : null,
             ], static fn ($value) => null !== $value && [] !== $value);
         }
 

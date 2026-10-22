@@ -47,6 +47,17 @@ class ToolCatalogTest extends TestCase
         }
     }
 
+    public function testFileListRequiresTheFolder(): void
+    {
+        $catalog = new ToolCatalog();
+
+        $this->assertSame(['folder'], $catalog->schema('file_list', false, false)['required']);
+        $this->assertSame(['files/images'], $catalog->build('file_list', ['folder' => 'files/images'], false, false)['positionals']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $catalog->build('file_list', [], false, false);
+    }
+
     public function testForceAndPublishAreHiddenUnlessAllowed(): void
     {
         $catalog = new ToolCatalog();
@@ -184,7 +195,7 @@ class ToolCatalogTest extends TestCase
             $arguments[$required] = match ($required) {
                 'table' => 'tl_content',
                 'values' => ['a' => 'b'],
-                'file', 'from', 'to', 'path' => 'template_get' === $name ? 'templates/ce_text.html5' : 'files/a.txt',
+                'file', 'from', 'to', 'path', 'folder' => 'template_get' === $name ? 'templates/ce_text.html5' : 'files/a.txt',
                 'page' => '1',
                 'backup' => '20261004T120000-0123abcd',
                 default => 1,

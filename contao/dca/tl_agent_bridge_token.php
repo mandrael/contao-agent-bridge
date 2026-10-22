@@ -16,6 +16,9 @@ $GLOBALS['TL_DCA']['tl_agent_bridge_token'] = [
     'fields' => [
         'id' => ['sql' => 'int(10) unsigned NOT NULL auto_increment'],
         'operator' => ['sql' => "varchar(64) NOT NULL default ''"],
+        // Backend-Benutzer, auf den das Etikett bei create zeigte (ID und Name wie tl_user); 0/leer = Altzeile, abgelehnt
+        'user_id' => ['sql' => 'int(10) unsigned NOT NULL default 0'],
+        'username' => ['sql' => "varchar(64) NOT NULL default ''"],
         'token_hash' => ['sql' => "char(64) NOT NULL default ''"],
         'prefix' => ['sql' => "varchar(16) NOT NULL default ''"],
         // Ablauf als Unix-Zeitstempel (UTC)

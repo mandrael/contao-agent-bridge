@@ -400,9 +400,12 @@ class OAuthTest extends IntegrationTestCase
         $client = $this->client();
 
         [$code, $verifier, $query] = $this->codeFor($jar, 'oauth-a', 'it-oauth-a');
-        $this->assertSame(200, $this->exchange($code, $verifier, $query)[0]);
+        [$status, , $first] = $this->exchange($code, $verifier, $query);
+        $this->assertSame(200, $status);
+        $this->assertSame(200, $this->post($this->modern('tools/list'), $first['access_token'])[0], 'access token until the replay');
         [$status, , $json] = $this->exchange($code, $verifier, $query);
         $this->assertSame([400, self::INVALID_GRANT], [$status, $json], 'second use');
+        $this->assertSame(401, $this->post($this->modern('tools/list'), $first['access_token'])[0], 'the replay revoked the grant');
 
         [$code, $verifier, $query] = $this->codeFor($jar, 'oauth-a', 'it-oauth-a');
         $responses = [];
@@ -414,6 +417,13 @@ class OAuthTest extends IntegrationTestCase
         $statuses = array_map(static fn ($r): int => $r->getStatusCode(), $responses);
         sort($statuses);
         $this->assertSame([200, 400, 400, 400], $statuses, 'four parallel exchanges, exactly one succeeds');
+
+        // Die Verlierer haben den Code wiedereingelöst: auch das Token des Gewinners ist ungültig.
+        foreach ($responses as $response) {
+            if (200 === $response->getStatusCode()) {
+                $this->assertSame(401, $this->post($this->modern('tools/list'), $response->toArray(false)['access_token'])[0], 'the replay revoked the grant of the winner too');
+            }
+        }
     }
 
     public function testRefreshRotatesAndAReplayRevokesTheGrant(): void

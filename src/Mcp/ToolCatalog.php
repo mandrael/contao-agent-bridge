@@ -98,7 +98,7 @@ final class ToolCatalog
             'undo' => self::def(Command\UndoCommand::class, ['undo_id' => ['description' => 'Undo ID from record_delete'] + $id], $risky, write: true),
             'version_list' => self::def(Command\VersionListCommand::class, ['table' => $table, 'id' => $id], operator: false),
             'version_restore' => self::def(Command\VersionRestoreCommand::class, ['table' => $table, 'id' => $id, 'version' => ['description' => 'Version number from version_list'] + $id], ['dry_run' => self::DRY_RUN] + $risky, write: true),
-            'file_list' => self::def(Command\FileListCommand::class, ['folder' => self::PATH + ['optional' => true, 'description' => 'Folder, e.g. files/images']], [
+            'file_list' => self::def(Command\FileListCommand::class, ['folder' => self::PATH + ['description' => 'Folder, e.g. files/images']], [
                 'deep' => ['type' => 'boolean', 'description' => 'Include all subfolders'],
                 'name' => self::TEXT + ['description' => 'Only names containing this text'],
                 'ext' => ['type' => 'string', 'pattern' => '^[A-Za-z0-9]{1,16}$', 'description' => 'Only this extension, e.g. jpg'],

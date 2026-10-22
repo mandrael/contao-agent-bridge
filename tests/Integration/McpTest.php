@@ -103,11 +103,16 @@ class McpTest extends IntegrationTestCase
         $this->assertSame(0, $exit);
         $this->assertSame(401, $this->post($this->modern('tools/list'), $key['token'])[0], 'revoked');
 
-        // Gültiger Schlüssel eines Operators ohne Administratorrecht (h.lewis): zeilenweise angelegt, die CLI stellt ihn nicht aus.
-        $token = 'abm_'.rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $this->sql(\sprintf("INSERT INTO tl_agent_bridge_token (operator, token_hash, prefix, expires, created) VALUES ('it-editor', '%s', '%s', UNIX_TIMESTAMP() + 3600, UNIX_TIMESTAMP())", hash('sha256', $token), substr($token, 0, 12)));
-        $this->keyIds[] = (int) $this->sqlValue('SELECT id FROM tl_agent_bridge_token ORDER BY id DESC LIMIT 1');
-        $this->assertSame(401, $this->post($this->modern('tools/list'), $token)[0], 'non-admin backend user');
+        // Zeilenweise angelegter Schlüssel, korrekt an den Benutzer gebunden (user_id, username): Admin (agent) geht, der Redakteur
+        // (h.lewis, Operator it-editor; die CLI stellt ihm keinen aus) scheitert an der Administratorprüfung, nicht an der Bindung.
+        foreach (['it-admin' => ['agent', 200], 'it-editor' => ['h.lewis', 401]] as $operator => [$username, $status]) {
+            $token = 'abm_'.rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+            $userId = (int) $this->sqlValue("SELECT id FROM tl_user WHERE username = '$username'");
+            $this->assertGreaterThan(0, $userId, $username);
+            $this->sql(\sprintf("INSERT INTO tl_agent_bridge_token (operator, user_id, username, token_hash, prefix, expires, created) VALUES ('%s', %d, '%s', '%s', '%s', UNIX_TIMESTAMP() + 3600, UNIX_TIMESTAMP())", $operator, $userId, $username, hash('sha256', $token), substr($token, 0, 12)));
+            $this->keyIds[] = (int) $this->sqlValue('SELECT id FROM tl_agent_bridge_token ORDER BY id DESC LIMIT 1');
+            $this->assertSame($status, $this->post($this->modern('tools/list'), $token)[0], $operator);
+        }
     }
 
     public function testTokenCommand(): void

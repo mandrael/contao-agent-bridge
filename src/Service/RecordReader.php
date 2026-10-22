@@ -401,7 +401,7 @@ class RecordReader
     /**
      * @param array<string, mixed> $config
      */
-    private static function flaggedHidden(array $config): bool
+    public static function flaggedHidden(array $config): bool
     {
         return 'password' === ($config['inputType'] ?? null) || ($config['eval']['doNotShow'] ?? false) || ($config['eval']['hideInput'] ?? false);
     }
@@ -555,7 +555,27 @@ class RecordReader
             return $this->redactValues([$formData])[0];
         }
 
-        return (string) json_encode($this->redactValues(self::redactSecretKeys(array_diff_key($data, array_flip(self::REGISTRATION_UUID_KEYS)))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return (string) json_encode($this->redactValues(self::redactHashes(self::redactSecretKeys(array_diff_key($data, array_flip(self::REGISTRATION_UUID_KEYS))))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Jeder Textwert, der ein Passwort-Hash ist (password_get_info(), wie secretLeadRows()), beliebig tief als [redacted].
+     *
+     * @param array<mixed> $data
+     *
+     * @return array<mixed>
+     */
+    private static function redactHashes(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (\is_array($value)) {
+                $data[$key] = self::redactHashes($value);
+            } elseif (\is_string($value) && null !== password_get_info($value)['algo']) {
+                $data[$key] = '[redacted]';
+            }
+        }
+
+        return $data;
     }
 
     /**

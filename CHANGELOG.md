@@ -6,6 +6,31 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+Behebt die Befunde des Code-Reviews vom 22.10.2026 (`docs/reviews/agent-bridge-code-review-2026-10-22.md`).
+
+### Geändert
+- MCP-Zugangsschlüssel sind an den Backend-Benutzer gebunden (ID und Name beim Ausstellen): ein umgehängtes Operator-Etikett
+  oder ein gelöschter und gleichnamig neu angelegter Benutzer macht den Schlüssel ungültig, wie bei OAuth-Freigaben.
+  **Update:** `contao:migrate` legt zwei Spalten in `tl_agent_bridge_token` an; vorher ausgestellte Schlüssel werden abgelehnt und
+  müssen neu ausgestellt werden. `agent:mcp:token list` zeigt den Benutzer.
+- OAuth: ein zweites Einlösen desselben Autorisierungscodes widerruft die ganze Freigabe (wie schon bei Refresh-Tokens), auch wenn
+  der Code inzwischen abgelaufen ist; eingelöste Codes bleiben dafür gespeichert, solange ihre Freigabe gilt.
+
+### Behoben
+- `file:move` benannte Dateien und Ordner in Namen mit aktivem Segment um (`bild.php.jpg`), die `file:upload` sperrt. Jetzt Exit 2.
+- Eine Liste in einem Einzelwert-Feld (`text`, `textarea`, `select`, `radio`, `checkbox` ohne `eval.multiple`, `radioTable`) wurde serialisiert
+  gespeichert (`{"title":[]}` → `a:0:{}`, Pflichtprüfung umgangen). Jetzt Exit 2.
+- RSCE-Unterfelder mit `inputType=password`, `eval.hideInput` oder `eval.doNotShow` und Passwort-Hashes in
+  `tl_event_registration.form_data` wurden im Klartext ausgegeben. Jetzt `[redacted]`, auch in `describe` (Standardwerte, auch unter
+  einer geheimen Liste); solche Unterfelder schreibt die Bridge wie Token-Unterfelder nicht.
+- `version:list` las Versionen gesperrter Tabellen (`tl_user`, `tl_user_group`, `tl_undo` u. a.). Jetzt Exit 3.
+- `agent:undo` eines Standorts (Mitgliederverzeichnis) ohne gespeicherten Wert `published` brauchte kein `--publish`, obwohl die
+  Spalte standardmäßig veröffentlicht. Jetzt nötig.
+- autolink: das Veröffentlichen eines vorhandenen Regex-Begriffs (`record:visibility --show`, `published`, `stop`, auch mit
+  zukünftigem `start`) lief ohne Musterprüfung und ohne `--force`. Jetzt wie beim Ändern des Musters; Zurücknehmen (ausblenden,
+  `stop` in der Vergangenheit) bleibt frei.
+- MCP-Werkzeug `file_list`: `folder` ist im Schema Pflicht (der Befehl verlangte ihn schon).
+
 ## [0.1.0] - 2026-10-18
 
 Erste Version (erste Installation auf einer Produktion). Lizenz LGPL-3.0-or-later wie Contao; der private

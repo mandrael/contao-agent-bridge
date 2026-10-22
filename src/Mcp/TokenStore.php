@@ -40,11 +40,17 @@ class TokenStore
             throw new AgentException('invalid_input', 'The expiry must lie in the future and fit the column.');
         }
 
+        // assertAdmin() hat die Zeile gefunden; die Bindung an ID und Namen übersteht kein Umhängen des Etiketts.
+        $username = $this->operators[$operator];
+        $userId = (int) $this->connection->fetchOne('SELECT id FROM tl_user WHERE username = ?', [$username]);
+
         $token = self::PREFIX.rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $prefix = substr($token, 0, 12);
 
         $this->connection->insert('tl_agent_bridge_token', [
             'operator' => $operator,
+            'user_id' => $userId,
+            'username' => $username,
             'token_hash' => hash('sha256', $token),
             'prefix' => $prefix,
             'expires' => $expires,
@@ -62,10 +68,11 @@ class TokenStore
         $now = time();
         $rows = [];
 
-        foreach ($this->connection->fetchAllAssociative('SELECT id, operator, prefix, expires, revoked, last_used, created FROM tl_agent_bridge_token ORDER BY id') as $row) {
+        foreach ($this->connection->fetchAllAssociative('SELECT id, operator, username, prefix, expires, revoked, last_used, created FROM tl_agent_bridge_token ORDER BY id') as $row) {
             $rows[] = [
                 'id' => (int) $row['id'],
                 'operator' => $row['operator'],
+                'user' => '' === (string) $row['username'] ? null : $row['username'],
                 'prefix' => $row['prefix'],
                 'status' => '' !== (string) $row['revoked'] ? 'revoked' : ((int) $row['expires'] <= $now ? 'expired' : 'active'),
                 'expires' => self::utc((int) $row['expires']),
@@ -98,9 +105,9 @@ class TokenStore
         }
 
         $hash = hash('sha256', $bearer);
-        $row = $this->connection->fetchAssociative('SELECT id, operator, token_hash, expires, revoked, last_used FROM tl_agent_bridge_token WHERE token_hash = ?', [$hash]);
+        $row = $this->connection->fetchAssociative('SELECT id, operator, user_id, username, token_hash, expires, revoked, last_used FROM tl_agent_bridge_token WHERE token_hash = ?', [$hash]);
 
-        if (false === $row || !hash_equals((string) $row['token_hash'], $hash) || '' !== (string) $row['revoked'] || (int) $row['expires'] <= time() || null !== $this->adminProblem((string) $row['operator'])) {
+        if (false === $row || !hash_equals((string) $row['token_hash'], $hash) || '' !== (string) $row['revoked'] || (int) $row['expires'] <= time() || !$this->bound($row) || null !== $this->adminProblem((string) $row['operator'])) {
             return null;
         }
 
@@ -110,6 +117,20 @@ class TokenStore
         }
 
         return ['id' => (int) $row['id'], 'operator' => (string) $row['operator']];
+    }
+
+    /**
+     * Schlüssel gehört noch dem Benutzer, für den er ausgestellt wurde: das Etikett zeigt auf denselben Namen und es gibt
+     * eine tl_user-Zeile mit genau dieser ID und diesem Namen (gelöscht und gleichnamig neu angelegt = andere ID).
+     * Altzeilen ohne Bindung (user_id 0) lehnt es ab (fail-closed, neu ausstellen).
+     *
+     * @param array<string, mixed> $row
+     */
+    private function bound(array $row): bool
+    {
+        return (int) $row['user_id'] > 0
+            && ($this->operators[(string) $row['operator']] ?? null) === (string) $row['username']
+            && false !== $this->connection->fetchOne('SELECT id FROM tl_user WHERE id = ? AND username = ?', [(int) $row['user_id'], (string) $row['username']]);
     }
 
     public function assertAdmin(string $operator): void

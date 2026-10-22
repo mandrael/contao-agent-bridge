@@ -53,7 +53,7 @@ class CustomElementData
             return RecordReader::redactSecretJson($raw);
         }
 
-        return $this->objects($config['fields'], RecordReader::redactSecretKeys($this->decodeFields($config['fields'], $data)));
+        return $this->readable($config['fields'], $data);
     }
 
     /**
@@ -64,7 +64,51 @@ class CustomElementData
     {
         $fields = $this->config($type)['fields'] ?? null;
 
-        return null === $fields ? null : $this->objects($fields, RecordReader::redactSecretKeys($this->decodeFields($fields, $this->defaults($fields))));
+        return null === $fields ? null : $this->readable($fields, $this->defaults($fields));
+    }
+
+    /**
+     * @param array<mixed> $fields
+     * @param array<mixed> $data
+     */
+    private function readable(array $fields, array $data): object
+    {
+        return $this->objects($fields, RecordReader::redactSecretKeys(self::redactConfigured($fields, $this->decodeFields($fields, $data))));
+    }
+
+    /**
+     * Werte geheimer Unterfelder (isSecretSubfield(), auch in Listen) als [redacted]; null bleibt null.
+     *
+     * @param array<mixed> $fields
+     * @param array<mixed> $data
+     *
+     * @return array<mixed>
+     */
+    public static function redactConfigured(array $fields, array $data): array
+    {
+        foreach ($data as $key => $value) {
+            $config = $fields[$key] ?? null;
+
+            if (null === $value || !self::isData($config)) {
+                continue;
+            }
+
+            if (self::isSecretSubfield((string) $key, $config)) {
+                $data[$key] = '[redacted]';
+            } elseif ('list' === $config['inputType'] && \is_array($value)) {
+                $data[$key] = array_map(static fn ($entry) => \is_array($entry) ? self::redactConfigured(\is_array($config['fields'] ?? null) ? $config['fields'] : [], $entry) : $entry, $value);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * Geheimes Unterfeld: Name auf „token“ oder Konfiguration password, hideInput, doNotShow (wie DCA-Felder).
+     */
+    public static function isSecretSubfield(string $name, mixed $config): bool
+    {
+        return RecordReader::isSecretName($name) || (\is_array($config) && RecordReader::flaggedHidden($config));
     }
 
     /**
@@ -103,23 +147,27 @@ class CustomElementData
     }
 
     /**
-     * Pfade unter Schlüsseln auf „token“ in der Eingabe des Agenten (beliebig tief): solche Unterfelder schreibt kein Agent.
+     * Pfade unter Schlüsseln auf „token“ oder mit geheimer Konfiguration (isSecretSubfield(), $fields) in der Eingabe des
+     * Agenten (beliebig tief): solche Unterfelder schreibt kein Agent.
      *
      * @param array<mixed> $data
+     * @param array<mixed> $fields Konfiguration der Ebene (Listeneinträge: die Unterfelder der Liste)
      *
      * @return list<string>
      */
-    public static function secretPaths(array $data, string $path = 'rsce_data'): array
+    public static function secretPaths(array $data, string $path = 'rsce_data', array $fields = []): array
     {
         $paths = [];
 
         foreach ($data as $key => $value) {
             $here = \is_int($key) ? $path.'['.$key.']' : $path.'.'.$key;
+            $config = \is_int($key) ? null : ($fields[$key] ?? null);
 
-            if (\is_string($key) && RecordReader::isSecretName($key)) {
+            if (\is_string($key) && self::isSecretSubfield($key, $config)) {
                 $paths[] = $here;
             } elseif (\is_array($value)) {
-                array_push($paths, ...self::secretPaths($value, $here));
+                $sub = \is_int($key) ? $fields : (\is_array($config) && \is_array($config['fields'] ?? null) ? $config['fields'] : []);
+                array_push($paths, ...self::secretPaths($value, $here, $sub));
             }
         }
 
@@ -272,7 +320,7 @@ class CustomElementData
     private static function hasSecretSubfield(array $config): bool
     {
         foreach (\is_array($config['fields'] ?? null) ? $config['fields'] : [] as $name => $sub) {
-            if (self::isData($sub) && (RecordReader::isSecretName((string) $name) || ('list' === $sub['inputType'] && self::hasSecretSubfield($sub)))) {
+            if (self::isData($sub) && (self::isSecretSubfield((string) $name, $sub) || ('list' === $sub['inputType'] && self::hasSecretSubfield($sub)))) {
                 return true;
             }
         }
@@ -303,7 +351,7 @@ class CustomElementData
                     continue;
                 }
 
-                if (RecordReader::isSecretName((string) $name)) {
+                if (self::isSecretSubfield((string) $name, $sub)) {
                     unset($entry[$name]);
                 } else {
                     $entry[$name] = self::withoutSecrets($sub, $entry[$name]);
@@ -329,7 +377,7 @@ class CustomElementData
             foreach (\is_array($config['fields'] ?? null) ? $config['fields'] : [] as $name => $sub) {
                 $value = \is_array($entry) ? ($entry[$name] ?? null) : null;
 
-                if (self::isData($sub) && (RecordReader::isSecretName((string) $name) ? !\in_array($value, [null, '', []], true) : self::storedSecret($sub, $value))) {
+                if (self::isData($sub) && (self::isSecretSubfield((string) $name, $sub) ? !\in_array($value, [null, '', []], true) : self::storedSecret($sub, $value))) {
                     return true;
                 }
             }
@@ -361,7 +409,7 @@ class CustomElementData
                     continue;
                 }
 
-                if (RecordReader::isSecretName((string) $name)) {
+                if (self::isSecretSubfield((string) $name, $sub)) {
                     $entry[$name] ??= null;
                 } elseif (\array_key_exists($name, $entry)) {
                     $entry[$name] = self::withEmptySecrets($sub, $entry[$name]);

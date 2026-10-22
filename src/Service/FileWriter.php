@@ -368,6 +368,7 @@ class FileWriter
 
             if ($rename) {
                 self::assertName($name);
+                self::assertNoActiveSegment($name);
 
                 if (!$isDir && Path::getExtension($name) !== Path::getExtension($source)) {
                     throw new AgentException('invalid_input', 'The file extension cannot be changed.');
@@ -717,21 +718,28 @@ class FileWriter
 
         $extension = Path::getExtension($name, true);
 
-        // Jede Endung im Namen (auch x.php.jpg: manche Server führen sie aus), unabhängig von uploadTypes.
-        // Segmente ohne Rand-Leerzeichen (auch Unicode wie NBSP): "x.php .gif" zählt wie "x.php.gif"; php* ganz.
-        foreach (\array_slice(explode('.', mb_strtolower($name)), 1) as $part) {
-            $part = (string) preg_replace('/^[\s\p{Z}\p{C}]+|[\s\p{Z}\p{C}]+$/u', '', $part);
-
-            if (preg_match('/^(html?|html5|xhtml|shtml|twig|tpl|js|mjs|exe|dmg|swf|phar|pht|phtml?|php.*)$/', $part)) {
-                throw new AgentException('invalid_input', \sprintf('Active content (".%s") cannot be uploaded through the bridge.', $part), ['name' => 'blocked extension']);
-            }
-        }
+        self::assertNoActiveSegment($name);
 
         if ('' === $extension || !\in_array($extension, StringUtil::trimsplit(',', strtolower((string) Config::get('uploadTypes'))), true)) {
             throw new AgentException('invalid_input', \sprintf('File type ".%s" is not allowed (uploadTypes).', $extension), ['name' => 'file type not allowed']);
         }
 
         return $name;
+    }
+
+    /**
+     * Jede Endung im Namen (auch x.php.jpg: manche Server führen sie aus), unabhängig von uploadTypes.
+     * Segmente ohne Rand-Leerzeichen (auch Unicode wie NBSP): "x.php .gif" zählt wie "x.php.gif"; php* ganz.
+     */
+    private static function assertNoActiveSegment(string $name): void
+    {
+        foreach (\array_slice(explode('.', mb_strtolower($name)), 1) as $part) {
+            $part = (string) preg_replace('/^[\s\p{Z}\p{C}]+|[\s\p{Z}\p{C}]+$/u', '', $part);
+
+            if (preg_match('/^(html?|html5|xhtml|shtml|twig|tpl|js|mjs|exe|dmg|swf|phar|pht|phtml?|php.*)$/', $part)) {
+                throw new AgentException('invalid_input', \sprintf('Active content (".%s") is not allowed in names written through the bridge (upload or rename).', $part), ['name' => 'blocked extension']);
+            }
+        }
     }
 
     /**

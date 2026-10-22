@@ -9,3 +9,4 @@ CLAUDE.md
 .phpunit.cache/
 handoff.md
 __pycache__/
+/_system/

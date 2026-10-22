@@ -110,6 +110,43 @@ class RecordUpdateTest extends IntegrationTestCase
         $this->assertMatchesRegularExpression('/contao-cache: fresh/i', $this->http(self::PAGE)[0], 'Rejected writes must not invalidate the HTTP cache');
     }
 
+    public function testListForSingleValueFieldIsRefused(): void
+    {
+        // Widget::validator() prüft bei einem Array nur die Einträge (auch [] umgeht das Pflichtfeld), DC_Table serialisiert es.
+        $page = (int) $this->sqlValue("SELECT id FROM tl_page WHERE alias = 'content-elements'");
+        $this->assertGreaterThan(0, $page);
+        $row = fn (): array => $this->sql("SELECT * FROM tl_page WHERE id = $page");
+        $before = $row();
+        $title = (string) $this->sqlValue("SELECT title FROM tl_page WHERE id = $page");
+        $get = fn (): string => $this->console(['agent:record:get', 'tl_page', (string) $page])[1]['fingerprint'];
+        $fingerprint = $get();
+
+        // text, textarea, select, checkbox ohne eval.multiple
+        foreach ([['title' => []], ['title' => ['a']], ['description' => ['a']], ['robots' => ['index,follow']], ['protected' => ['1']], ['hide' => []]] as $values) {
+            foreach ([['--dry-run'], []] as $options) {
+                [$exit, $json] = $this->console(['agent:record:update', 'tl_page', (string) $page, ...$options, '--operator=it-admin'], $values);
+                $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], json_encode($values).' '.json_encode($json));
+                $this->assertSame(['invalid'], array_values($json['fields']), json_encode($json));
+            }
+        }
+
+        $this->assertSame($before, $row());
+        $this->assertSame($fingerprint, $get());
+
+        // Gegenprobe: gültiger Titel, Probelauf und echt.
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_page', (string) $page, '--dry-run', '--operator=it-admin'], ['title' => $title.' '.$this->marker]);
+        $this->assertSame(0, $exit, json_encode($json));
+        $this->assertSame($before, $row());
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_page', (string) $page, '--operator=it-admin'], ['title' => $title.' '.$this->marker]);
+
+        try {
+            $this->assertSame(0, $exit, json_encode($json));
+            $this->assertSame($title.' '.$this->marker, $this->sqlValue("SELECT title FROM tl_page WHERE id = $page"));
+        } finally {
+            $this->console(['agent:record:update', 'tl_page', (string) $page, '--operator=it-admin'], ['title' => $title]);
+        }
+    }
+
     public function testInvalidArgumentsAndBlockedTables(): void
     {
         $cases = [
@@ -129,6 +166,20 @@ class RecordUpdateTest extends IntegrationTestCase
         // Unbekannter Operator erfährt nichts über die Existenz von Datensätzen.
         [$exit, $json] = $this->console(['agent:record:update', 'tl_content', '999999999', '--operator=nobody'], ['cssID' => ['', 'x']]);
         $this->assertSame([3, 'denied'], [$exit, $json['code']]);
+    }
+
+    public function testVersionListHonoursTheTableBlocks(): void
+    {
+        // Wie record:get: Benutzertabellen und Kopien-Tabellen bleiben gesperrt, unbekannte Tabellen sind nicht vorhanden.
+        foreach ([['tl_user', '1', 3, 'denied'], ['tl_user_group', '1', 3, 'denied'], ['tl_version', '1', 3, 'denied'], ['tl_undo', '1', 3, 'denied'], ['tl_nosuchtable', '1', 2, 'not_found']] as [$table, $id, $exitCode, $code]) {
+            [$exit, $json] = $this->console(['agent:version:list', $table, $id]);
+            $this->assertSame([$exitCode, $code], [$exit, $json['code'] ?? null], $table.' '.json_encode($json));
+        }
+
+        // Gegenprobe: ein erlaubter Datensatz wird weiter aufgelistet.
+        [$exit, $json] = $this->console(['agent:version:list', 'tl_content', (string) $this->id]);
+        $this->assertSame([0, $this->id], [$exit, $json['id'] ?? null], json_encode($json));
+        $this->assertIsArray($json['versions']);
     }
 
     public function testTimestampIsWrittenInTheConfiguredDateFormat(): void
@@ -266,6 +317,41 @@ class RecordUpdateTest extends IntegrationTestCase
             $this->assertSame($html, hex2bin((string) $this->sqlValue("SELECT HEX(html) FROM tl_content WHERE id = $id")));
         } finally {
             $this->sql("UPDATE tl_content SET html = ".('' === $original ? "''" : "UNHEX('$original')")." WHERE id = $id");
+        }
+    }
+
+    public function testListForRadioTableFieldIsRefused(): void
+    {
+        // tl_layout.rows und cols sind skalare radioTable-Felder: RadioTable::validate() ließ [] durch, DC_Table serialisierte es.
+        // Contao 5.7: rows/cols stehen nur in der Palette des klassischen Layouttyps (default), nicht in modern.
+        $modern = null !== $this->sqlValue("SHOW COLUMNS FROM tl_layout LIKE 'type'") ? ['type' => 'default', 'template' => 'fe_page'] : [];
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_layout', '--into=1', '--operator=it-admin'], ['name' => $this->marker, 'rows' => '2rwh'] + $modern);
+        $this->assertSame(0, $exit, json_encode($json));
+        $id = (int) $json['id'];
+
+        try {
+            $row = fn (): array => $this->sql("SELECT * FROM tl_layout WHERE id = $id");
+            $before = $row();
+
+            foreach ([['rows' => []], ['cols' => []], ['rows' => ['1rw']]] as $values) {
+                foreach ([['--dry-run'], []] as $options) {
+                    [$exit, $json] = $this->console(['agent:record:update', 'tl_layout', (string) $id, ...$options, '--operator=it-admin'], $values);
+                    $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], json_encode($values).' '.json_encode($json));
+                    $this->assertSame(['invalid'], array_values($json['fields']), json_encode($json));
+                }
+            }
+
+            $this->assertSame($before, $row());
+
+            // Gegenprobe: gültiger Einzelwert, Probelauf ändert nichts, echt schreibt.
+            [$exit, $json] = $this->console(['agent:record:update', 'tl_layout', (string) $id, '--dry-run', '--operator=it-admin'], ['rows' => '1rw']);
+            $this->assertSame(0, $exit, json_encode($json));
+            $this->assertSame($before, $row());
+            [$exit, $json] = $this->console(['agent:record:update', 'tl_layout', (string) $id, '--operator=it-admin'], ['rows' => '1rw']);
+            $this->assertSame(0, $exit, json_encode($json));
+            $this->assertSame('1rw', $this->sqlValue("SELECT `rows` FROM tl_layout WHERE id = $id"));
+        } finally {
+            $this->console(['agent:record:delete', 'tl_layout', (string) $id, '--operator=it-admin']);
         }
     }
 

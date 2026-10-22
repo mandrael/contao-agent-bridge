@@ -477,6 +477,81 @@ class EigeneBundlesTest extends IntegrationTestCase
         return ['title' => 'Acli E2 '.$street, 'street' => $street, 'postal' => '5020', 'city' => 'Salzburg', 'country' => 'AT', 'published' => false];
     }
 
+    public function testAutolinkPublishingARegexTermIsChecked(): void
+    {
+        $k4 = (string) $this->fx['autolink'][3];
+        [$published, $regex, $tag] = $this->sql("SELECT published, regex, tag FROM tl_autolink WHERE id = $k4")[0];
+        $sum = $this->checksum();
+        $show = ['agent:record:visibility', 'tl_autolink', $k4, '--show', '--dry-run', self::ADMIN_OP];
+
+        try {
+            // Unveröffentlichter Regex-Begriff mit ungültigem Muster: Veröffentlichen scheitert, auch mit --force.
+            $this->sql("UPDATE tl_autolink SET published = '', regex = '1', tag = 'Acli(kind' WHERE id = $k4");
+            $this->refused($show, null, 2, 'validation');
+            $this->refused([...$show, '--force'], null, 2, 'validation');
+            // Zurücknehmen bleibt frei.
+            $this->ok(['agent:record:visibility', 'tl_autolink', $k4, '--hide', '--dry-run', self::ADMIN_OP]);
+
+            // Gültiges Muster: ohne --force denied, mit --force geht es.
+            $this->sql("UPDATE tl_autolink SET tag = 'Acli(kind)' WHERE id = $k4");
+            $json = $this->refused($show, null, 3, 'denied');
+            $this->assertSame(['tag' => 'needs --force'], $json['fields']);
+            $this->ok([...$show, '--force']);
+
+            // Gegenprobe: ohne Regex geht das Veröffentlichen wie bisher.
+            $this->sql("UPDATE tl_autolink SET regex = '' WHERE id = $k4");
+            $this->ok($show);
+        } finally {
+            $this->sql(\sprintf('UPDATE tl_autolink SET published = %s, regex = %s, tag = %s WHERE id = %s', "'$published'", "'$regex'", "'$tag'", $k4));
+        }
+
+        $this->assertSame($sum, $this->checksum());
+    }
+
+    public function testAutolinkWithdrawingARegexTermNeedsNoForce(): void
+    {
+        $k4 = (string) $this->fx['autolink'][3];
+        [$published, $regex, $tag, $start, $stop] = $this->sql("SELECT published, regex, tag, start, stop FROM tl_autolink WHERE id = $k4")[0];
+        $sum = $this->checksum();
+        $update = ['agent:record:update', 'tl_autolink', $k4, '--dry-run', self::ADMIN_OP];
+
+        try {
+            // Aktiver Regex-Begriff mit gültigem Muster: Zurücknehmen (stop vergangen, start in der Zukunft, ausblenden) ohne --force.
+            $this->sql("UPDATE tl_autolink SET published = '1', regex = '1', tag = 'Acli(kind)', start = '', stop = '' WHERE id = $k4");
+            $this->ok([...$update], ['stop' => time() - 3600]);
+            $this->ok([...$update], ['start' => time() + 3600]);
+            $this->ok(['agent:record:visibility', 'tl_autolink', $k4, '--hide', '--dry-run', self::ADMIN_OP]);
+            // Gegenprobe: Muster ändern bleibt geprüft.
+            $this->refused([...$update], ['tag' => 'Acli(kinder)'], 3, 'denied');
+
+            // Gegenprobe: bereits zurückgenommen, dann Wiederaktivieren (stop leer, start leer, einblenden) ist geprüft.
+            $this->sql("UPDATE tl_autolink SET stop = '".(time() - 3600)."' WHERE id = $k4");
+            $this->refused([...$update], ['stop' => null], 3, 'denied');
+            // Zukünftiger Start gilt als vorgemerkt (wird später von selbst aktiv): Muster ändern ist geprüft (Umgehungsfall 1),
+            // Start verschieben oder entfernen bei unverändertem Muster nicht.
+            $this->sql("UPDATE tl_autolink SET stop = '', start = '".(time() + 3600)."' WHERE id = $k4");
+            $this->refused([...$update], ['tag' => 'Acli(kinder)'], 3, 'denied');
+            $this->ok([...$update], ['start' => time() + 7200]);
+            $this->ok([...$update], ['start' => null]);
+            // Umgehungsfall 2: neu geplante Veröffentlichung (published=1, start in der Zukunft) ist geprüft, Rücknahme nicht.
+            $this->sql("UPDATE tl_autolink SET published = '', start = '".(time() + 3600)."' WHERE id = $k4");
+            $this->refused(['agent:record:visibility', 'tl_autolink', $k4, '--show', '--dry-run', self::ADMIN_OP], null, 3, 'denied');
+            $this->refused([...$update], ['published' => true], 3, 'denied');
+            // Unveröffentlicht: Muster ändern frei (erst das Veröffentlichen wird geprüft).
+            $this->ok([...$update], ['tag' => 'Acli(kinder)']);
+            $this->sql("UPDATE tl_autolink SET published = '1', start = '".(time() + 3600)."' WHERE id = $k4");
+            $this->ok(['agent:record:visibility', 'tl_autolink', $k4, '--hide', '--dry-run', self::ADMIN_OP]);
+            $this->ok([...$update], ['stop' => time() - 3600]);
+            $this->sql("UPDATE tl_autolink SET start = '', stop = '' WHERE id = $k4");
+            $this->sql("UPDATE tl_autolink SET start = '', published = '' WHERE id = $k4");
+            $this->refused(['agent:record:visibility', 'tl_autolink', $k4, '--show', '--dry-run', self::ADMIN_OP], null, 3, 'denied');
+        } finally {
+            $this->sql(\sprintf('UPDATE tl_autolink SET published = %s, regex = %s, tag = %s, start = %s, stop = %s WHERE id = %s', "'$published'", "'$regex'", "'$tag'", "'$start'", "'$stop'", $k4));
+        }
+
+        $this->assertSame($sum, $this->checksum());
+    }
+
     private function checksum(): string
     {
         return json_encode($this->sql('CHECKSUM TABLE tl_autolink, tl_maplibre_location, tl_content, tl_member, tl_opt_in, tl_version, tl_undo'), JSON_THROW_ON_ERROR);

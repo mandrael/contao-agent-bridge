@@ -51,7 +51,7 @@ class OAuthStoreTest extends TestCase
         $this->requests = [];
         $this->db = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
         $this->db->executeStatement("CREATE TABLE tl_user (id INTEGER PRIMARY KEY, username TEXT, admin TEXT DEFAULT '', disable TEXT DEFAULT '', start TEXT DEFAULT '', stop TEXT DEFAULT '')");
-        $this->db->executeStatement("CREATE TABLE tl_agent_bridge_token (id INTEGER PRIMARY KEY AUTOINCREMENT, operator TEXT, token_hash TEXT UNIQUE, prefix TEXT, expires INT DEFAULT 0, revoked TEXT DEFAULT '', last_used INT DEFAULT 0, created INT DEFAULT 0)");
+        $this->db->executeStatement("CREATE TABLE tl_agent_bridge_token (id INTEGER PRIMARY KEY AUTOINCREMENT, operator TEXT, user_id INT DEFAULT 0, username TEXT DEFAULT '', token_hash TEXT UNIQUE, prefix TEXT, expires INT DEFAULT 0, revoked TEXT DEFAULT '', last_used INT DEFAULT 0, created INT DEFAULT 0)");
         $this->db->executeStatement("CREATE TABLE tl_agent_bridge_oauth (id INTEGER PRIMARY KEY AUTOINCREMENT, grant_id TEXT UNIQUE, client_id TEXT, client_name TEXT, operator TEXT, user_id INT, username TEXT, scopes TEXT, resource TEXT, created INT, expires INT, last_used INT DEFAULT 0, revoked TEXT DEFAULT '')");
         $this->db->executeStatement("CREATE TABLE tl_agent_bridge_oauth_token (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, token_hash TEXT UNIQUE, grant_id TEXT, expires INT, revoked TEXT DEFAULT '')");
         $this->db->executeStatement('CREATE TABLE tl_log (id INTEGER PRIMARY KEY, tstamp INT, source TEXT, action TEXT, username TEXT, text TEXT, func TEXT, browser TEXT, uri TEXT, page INT)');
@@ -313,6 +313,27 @@ class OAuthStoreTest extends TestCase
         $this->assertTrue($store->isAuthCodeRevoked('unknown'));
     }
 
+    public function testAReusedAuthorizationCodeRevokesTheWholeGrantAndIsLogged(): void
+    {
+        $store = $this->store($this->http([]));
+        $grant = $this->grant($store);
+        [$bearer] = $this->access($store, $grant);
+        $this->code($store, 'c1', $grant);
+
+        $this->assertFalse($store->isAuthCodeRevoked('c1'), 'first use is fresh');
+        $this->assertNotNull($store->authenticateAccess($bearer, self::RESOURCE), 'the grant lives until a replay');
+
+        $this->assertTrue($store->isAuthCodeRevoked('c1'), 'replay refused');
+        $this->assertNull($store->validGrant($grant), 'the grant is revoked');
+        $this->assertNull($store->authenticateAccess($bearer, self::RESOURCE), 'the access token of the grant is dead');
+        $this->assertStringContainsString('revoked (authorization code reused)', (string) $this->db->fetchOne('SELECT text FROM tl_log'));
+
+        // Gegenprobe: ein unbekannter Code widerruft keine fremde Freigabe.
+        $other = $this->grant($store);
+        $this->assertTrue($store->isAuthCodeRevoked('unknown'));
+        $this->assertNotNull($store->validGrant($other));
+    }
+
     public function testConsumeIsOneAtomicUpdateOnTheRowStillUnused(): void
     {
         $store = $this->store($this->http([]));
@@ -412,7 +433,7 @@ class OAuthStoreTest extends TestCase
         $this->assertTrue($store->isAccessTokenRevoked($identifier));
     }
 
-    public function testCleanupKeepsRefreshRowsOfLiveGrantsSoThatAReplayStaysDetectable(): void
+    public function testCleanupKeepsRefreshAndCodeRowsOfLiveGrantsSoThatAReplayStaysDetectable(): void
     {
         $store = $this->store($this->http([]));
         $live = $this->grant($store);
@@ -427,7 +448,7 @@ class OAuthStoreTest extends TestCase
         $this->access($store, $live);
 
         $left = array_values(array_filter(['a1', 'c1', 'r1', 'r2', 'r3'], fn (string $id): bool => '1' === (string) $this->db->fetchOne('SELECT COUNT(*) FROM tl_agent_bridge_oauth_token WHERE token_hash = ?', [hash('sha256', $id)])));
-        $this->assertSame(['r1'], $left, 'only the refresh row of the live grant is left');
+        $this->assertSame(['c1', 'r1'], $left, 'only the code and refresh rows of the live grant are left');
     }
 
     // ---- grant_days, Liste, Widerruf ----

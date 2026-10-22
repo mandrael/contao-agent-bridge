@@ -361,6 +361,34 @@ class FilesWriteTest extends IntegrationTestCase
         $this->assertSame('c.png', trim($this->shell('ls '.$this->w)));
     }
 
+    public function testRenamingToActiveNameIsRefused(): void
+    {
+        // Wie beim Upload: jedes Namenssegment php*, html, js … ist gesperrt (manche Server führen x.php.jpg aus).
+        $source = $this->w.'/r.jpg';
+        $this->file($source);
+        $this->console(['agent:file:mkdir', $this->w.'/dir', '--operator=it-admin']);
+        $row = fn (string $path): array => $this->sql("SELECT id, path, hash, tstamp, lastModified FROM tl_files WHERE path = '$path'");
+        $files = [$row($source), $row($this->w.'/dir')];
+        $listing = $this->shell('ls -A '.$this->w);
+
+        foreach ([[$source, 'x.php.jpg'], [$source, "x.php\u{00A0}.jpg"], [$source, 'x.html.jpg'], [$this->w.'/dir', 'd.php'], [$this->w.'/dir', 'd.js']] as [$from, $name]) {
+            foreach ([['--dry-run'], []] as $options) {
+                [$exit, $json] = $this->console(['agent:file:move', $from, $this->w.'/'.$name, ...$options, '--operator=it-admin']);
+                $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], $name.' '.json_encode($json));
+            }
+        }
+
+        $this->assertSame($files, [$row($source), $row($this->w.'/dir')]);
+        $this->assertSame($listing, $this->shell('ls -A '.$this->w));
+
+        // Gegenprobe: ein normaler Name geht weiter (Datei und Ordner).
+        foreach ([[$source, 'ok.jpg'], [$this->w.'/dir', 'dir2']] as [$from, $name]) {
+            [$exit, $json] = $this->console(['agent:file:move', $from, $this->w.'/'.$name, '--operator=it-admin']);
+            $this->assertSame(0, $exit, json_encode($json));
+            $this->assertTrue($this->exists($this->w.'/'.$name));
+        }
+    }
+
     public function testFolderMoveKeepsEveryDescendantUuid(): void
     {
         // Codex CRITICAL 2: 5.7 erkennt Verschiebungen über Hash und Name; gleiche Dateien gleichen Namens werden

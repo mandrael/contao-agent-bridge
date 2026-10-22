@@ -289,9 +289,9 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
         $this->insertToken('access', $accessTokenEntity->getIdentifier(), (string) $accessTokenEntity->getUserIdentifier(), $accessTokenEntity->getExpiryDateTime()->getTimestamp());
-        // Aufräumen: seit mehr als einem Tag abgelaufene Zeilen. Refresh-Zeilen bleiben, solange ihr Grant gilt: ein verbrauchtes,
-        // abgelaufenes Refresh-Token muss als Replay erkannt werden (der Grant endet mit seinem Ablauf oder Widerruf).
-        $this->connection->executeStatement("DELETE FROM tl_agent_bridge_oauth_token WHERE expires < ? AND (kind <> 'refresh' OR grant_id NOT IN (SELECT grant_id FROM tl_agent_bridge_oauth WHERE revoked = '' AND expires > ?))", [time() - 86400, time()]);
+        // Aufräumen: seit mehr als einem Tag abgelaufene Zeilen. Refresh- und Code-Zeilen bleiben, solange ihr Grant gilt: ein verbrauchtes,
+        // abgelaufenes Refresh-Token oder ein solcher Code muss als Replay erkannt werden (der Grant endet mit seinem Ablauf oder Widerruf).
+        $this->connection->executeStatement("DELETE FROM tl_agent_bridge_oauth_token WHERE expires < ? AND (kind NOT IN ('refresh', 'code') OR grant_id NOT IN (SELECT grant_id FROM tl_agent_bridge_oauth WHERE revoked = '' AND expires > ?))", [time() - 86400, time()]);
     }
 
     public function revokeAccessToken(string $tokenId): void
@@ -362,10 +362,23 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
      */
     public function revokeGrantIfRefreshReused(string $tokenId): void
     {
-        $row = $this->connection->fetchAssociative("SELECT grant_id, revoked FROM tl_agent_bridge_oauth_token WHERE token_hash = ? AND kind = 'refresh'", [hash('sha256', $tokenId)]);
+        $this->revokeGrantIfReused('refresh', $tokenId, 'refresh token reused');
+    }
+
+    /**
+     * Dasselbe für abgelaufene Autorisierungscodes (LoopbackAuthCodeGrant): league prüft den Ablauf vor isAuthCodeRevoked().
+     */
+    public function revokeGrantIfCodeReused(string $codeId): void
+    {
+        $this->revokeGrantIfReused('code', $codeId, 'authorization code reused');
+    }
+
+    private function revokeGrantIfReused(string $kind, string $id, string $reason): void
+    {
+        $row = $this->connection->fetchAssociative('SELECT grant_id, revoked FROM tl_agent_bridge_oauth_token WHERE token_hash = ? AND kind = ?', [hash('sha256', $id), $kind]);
 
         if (false !== $row && '' !== (string) $row['revoked']) {
-            $this->revokeGrant((string) $row['grant_id'], 'refresh token reused');
+            $this->revokeGrant((string) $row['grant_id'], $reason);
         }
     }
 
@@ -382,9 +395,8 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
         }
 
         if (1 !== $this->connection->executeStatement("UPDATE tl_agent_bridge_oauth_token SET revoked = '1' WHERE token_hash = ? AND kind = ? AND revoked = ''", [$hash, $kind])) {
-            if ('refresh' === $kind) {
-                $this->revokeGrant((string) $row['grant_id'], 'refresh token reused');
-            }
+            // Code und Refresh-Token sind Einmalschlüssel: ein zweites Einlösen widerruft die ganze Freigabe.
+            $this->revokeGrant((string) $row['grant_id'], 'refresh' === $kind ? 'refresh token reused' : 'authorization code reused');
 
             return null;
         }

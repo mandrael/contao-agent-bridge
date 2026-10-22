@@ -69,7 +69,7 @@ without explicit instruction.
 | `agent:template:put <path> --expect-sha256=<sha> [--dry-run] --operator=<label>` | Replaces an existing template below `templates/` (raw content on stdin); admin operators only while the switch is open; lint (not a security filter), backup, atomic replacement, Twig and HTTP cache cleared; `--dry-run` shows diff and lint |
 | `agent:template:restore <id> --operator=<label>` | Restores the state before a `template:put` byte for byte (ID from its result), only if the file is still as the bridge wrote it; admin operators only while the switch is open |
 | `agent:inventory` | Building blocks of the installation as JSON: content elements, modules, form fields, backend modules, page types, hooks, DCA of all tables with callbacks (read only) |
-| `agent:mcp:token create --operator=<label> [--expires=YYYY-MM-DD]`<br>`agent:mcp:token list`<br>`agent:mcp:token revoke <id>` | Access keys for the MCP endpoint (HTTPS, switch `agent_bridge.mcp.enabled`): `create` prints the key exactly once (only the hash is stored, valid 90 days by default, only for operators whose backend user is an administrator), `revoke` takes effect immediately; never offered as an MCP tool |
+| `agent:mcp:token create --operator=<label> [--expires=YYYY-MM-DD]`<br>`agent:mcp:token list`<br>`agent:mcp:token revoke <id>` | Access keys for the MCP endpoint (HTTPS, switch `agent_bridge.mcp.enabled`): `create` prints the key exactly once (only the hash is stored, valid 90 days by default, only for operators whose backend user is an administrator, bound to that user: a relabelled operator or a recreated user invalidates it), `revoke` takes effect immediately; never offered as an MCP tool |
 | `agent:mcp:oauth list`<br>`agent:mcp:oauth revoke <grant_id>` | OAuth grants of the MCP endpoint (switch `agent_bridge.mcp.oauth.enabled`; given by administrators in the backend, never via CLI): `list` shows id, client, operator, user, status, expiry and last use, `revoke` takes effect at once on access and refresh tokens; never an MCP tool |
 | `agent:skill [--lang=de\|en] [--format=text\|json] [--snippet]` | "START HERE": agent guide (`SKILL.md`) of the installed version as plain text with a header line (bundle and Contao version); `--format=json` in the usual envelope; `--snippet` prints a paragraph for the agent's `CLAUDE.md`/`AGENTS.md` instead (project path, PHP binary, operator labels only); no path argument, read from the package directory (read only) |
 
@@ -222,7 +222,7 @@ the SHA-256 is stored):
 
 ```bash
 vendor/bin/contao-console agent:mcp:token create --operator=claude --expires=2027-01-31   # plaintext in the field "token", exactly once
-vendor/bin/contao-console agent:mcp:token list                                            # id, operator, prefix, status, expires, last_used
+vendor/bin/contao-console agent:mcp:token list                                            # id, operator, user, prefix, status, expires, last_used
 vendor/bin/contao-console agent:mcp:token revoke 3                                        # effective at once, no cache:clear
 ```
 
