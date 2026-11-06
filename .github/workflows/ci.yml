@@ -33,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         # Je LTS-Linie gezielt installiert, damit eine API, die nur einer Linie fehlt, hier auffällt.
-        # PHP wie in den DDEV-Testinstanzen (acli-c53: 8.3, acli-c57: 8.4), dazu die Mindestversion aus composer.json (^8.2) auf der Prod-Linie 5.3.
+        # PHP wie in den DDEV-Testinstanzen (acli-c53: 8.3, acli-c57: 8.4), dazu die Mindestversion aus composer.json (^8.2) auf der Linie 5.3.
         include:
           - contao: '5.3'
             php: '8.2'

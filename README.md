@@ -6,12 +6,52 @@ Konsolenbefehle für Contao, über die KI-Agenten (Claude Code, Codex per SSH) I
 schreiben**: über Contao selbst statt per rohem SQL, mit Versionierung, Backend-Protokoll,
 DCA-Prüfungen und Callbacks. Jede Antwort ist JSON.
 
-**Status: Version 0.1.0.** Lesen, Erkunden, Ändern, Anlegen, Verschieben, Löschen mit Rücknahme und
-Versionen, Dateien (finden, Verwendung, Ordner, Upload, Metadaten, verschieben, löschen) sowie Fachbefehle sind fertig und an
-der Contao-Demo 5.3 und 5.7 geprüft (`docs/abdeckung.tsv`, Grenzen in `docs/grenzen.md`). Anmeldungen (`inspiredminds/contao-event-registration`), das Notification Center (Tabellen, `nc:show`, `nc:check`, Löschschutz)
-und die RSCE-Schreibsperre sind in der Matrix abgedeckt; RSCE-Elemente sind erkundbar (`describe --type=rsce_*`), lesbar und schreibbar (R1/R2, Integrationstests, Matrix). Templates (`template:*`-Befehle, mit Schreibschalter), Mitglieder, eigene Bundles, OpenGraph und Formulareinsendungen sind fertig und in der Matrix abgedeckt. Als Nächstes folgen Themes und weitere Module; der MCP-Zugang über HTTPS ist im Kern gebaut (Abschnitt „MCP über HTTPS“).
-Privates Repository (`mandrael/contao-agent-bridge`); keine Veröffentlichung und keine Packagist-Anmeldung
-ohne ausdrücklichen Auftrag.
+**Status: Version 0.2.0.** Lesen, Erkunden, Ändern, Anlegen, Verschieben und Löschen mit Rücknahme und Versionen,
+Dateien (finden, Verwendung, Ordner, Upload, Metadaten, verschieben, löschen), Templates (mit Schreibschalter) sowie
+Fachbefehle für Anmeldungen (`inspiredminds/contao-event-registration`), das Notification Center, RockSolid Custom Elements,
+Mitglieder, OpenGraph und Formulareinsendungen sind fertig und an der Contao-Demo 5.3 und 5.7 geprüft
+(Abdeckung: `docs/abdeckung.tsv`, Grenzen: `docs/grenzen.md`). Der MCP-Zugang über HTTPS ist **experimentell**: gebaut und getestet
+mit Claude Code und Codex, die Abnahme mit claude.ai steht aus (Abschnitt „MCP über HTTPS“).
+
+## Voraussetzungen
+
+- PHP 8.2 oder neuer
+- Contao 5.3 oder neuer innerhalb von 5.x (`contao/core-bundle ^5.3`); getestet werden die Reihen 5.3 und 5.7
+- Zugriff auf die Konsole der Installation (`vendor/bin/contao-console`), z. B. per SSH
+
+## Installation
+
+```bash
+composer require mandrael/contao-agent-bridge
+```
+
+Alternativ im Contao Manager nach `mandrael/contao-agent-bridge` suchen und installieren. Danach die Datenbank aktualisieren:
+
+```bash
+vendor/bin/contao-console contao:migrate
+```
+
+**Nie `--with-deletes` verwenden:** Es löscht alle Tabellen und Spalten, die das aktuelle Datenbankschema nicht enthält, auch Daten anderer oder vorübergehend entfernter Erweiterungen. Die Bridge selbst braucht es nicht; sie legt nur eigene Tabellen und Spalten an.
+
+Ohne Konfiguration ist die Bridge gesperrt (fail-closed). Lege in `config/config.yaml` der Installation fest, welcher Operator-Name
+welchem Backend-Benutzer entspricht; leer = gesperrt (siehe auch das Beispiel unter „Befehle“):
+
+```yaml
+parameters:
+    agent_bridge.operators:
+        claude: redaktion-agent
+```
+
+Danach `vendor/bin/contao-console cache:clear` ausführen und `vendor/bin/contao-console agent:skill` aufrufen: das liefert die
+Anleitung für Agenten in der installierten Version.
+
+## Sicherheitshinweise
+
+Die Bridge schreibt nur über den Speicherweg von Contao und nur als Backend-Benutzer, dem ein Operator in `agent_bridge.operators`
+zugeordnet ist (ohne Eintrag: alles verweigert). Sie bietet keinen SQL-, Shell- oder PHP-Endpunkt; Passwörter, verborgene Felder und
+Felder auf `token` gibt sie nie aus. Verwende für Agenten einen eigenen Backend-Benutzer mit genau den nötigen Rechten, nie deinen
+Administrator-Zugang, prüfe Schreibvorgänge zuerst mit `--dry-run` und halte den MCP-Zugang ausgeschaltet, solange du ihn nicht brauchst.
+Sicherheitslücken bitte nicht öffentlich melden, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
 
 ---
 
@@ -27,10 +67,6 @@ ohne ausdrücklichen Auftrag.
 
 ## Verhältnis zu anderen Projekten
 
-- **`contao-mcp`** (privat, `mandrael/contao-mcp`): Vorläufer mit Recherche, Roadmap und Staging-Infrastruktur
-  für einen MCP-Server. Es gibt dort keinen Contao-Code. `contao-agent-bridge` übernimmt die Grundsätze
-  (Schreibvertrag, Rücknahme) und beginnt mit
-  Konsolenbefehlen über SSH; der MCP-Zugang über HTTPS ist inzwischen im selben Paket (Abschnitt „MCP über HTTPS“). `contao-mcp` bleibt unverändert.
 
 ## Befehle
 
@@ -177,7 +213,9 @@ parameters:
         claude: redaktion-agent
 ```
 
-## MCP über HTTPS
+## MCP über HTTPS (experimentell)
+
+**Experimentell:** Der MCP-Zugang ist mit Claude Code und Codex belegt; die Abnahme mit dem Connector von claude.ai steht aus. Schnittstelle und Parameter können sich noch ändern.
 
 Dieselben Befehle wie die CLI, als MCP-Werkzeuge über HTTPS (`https://example.com/_agent-bridge/mcp`) für Clients ohne
 SSH-Zugang. **Standardmäßig aus:** ohne Schalter ist die Route nicht registriert (404). Jeder Aufruf startet den Konsolenbefehl
@@ -200,7 +238,7 @@ parameters:
 |---|---|---|
 | `agent_bridge.mcp.enabled` | `false` | Route registrieren |
 | `agent_bridge.mcp.php_binary` | leer | Absoluter Pfad zum CLI-PHP; **Pflicht**, sobald der Web-PHP nicht `cli` ist (PHP-FPM), sonst 500 |
-| `agent_bridge.mcp.allowed_hosts` | `[]` | Erlaubte Host-Header; leer = keine Einschränkung, in Produktion setzen |
+| `agent_bridge.mcp.allowed_hosts` | `[]` | Erlaubte Host-Header; leer = keine Einschränkung, auf dem Live-System setzen |
 | `agent_bridge.mcp.allowed_origins` | `[]` | Erlaubte `Origin`-Header; Anfragen ohne `Origin` (Claude Code, Codex) sind immer erlaubt, andere → 403 |
 | `agent_bridge.mcp.timeout_binary`, `…flock_binary` | `/usr/bin/timeout`, `/usr/bin/flock` | Zeitlimit und Schreibsperre laufen im Kind; fehlen die Programme, antwortet der Endpunkt mit 500 und das Protokoll nennt den Parameter |
 | `agent_bridge.mcp.require_https` | `true` | `false` nur für lokale Instanzen ohne HTTPS (DDEV) |
@@ -215,7 +253,7 @@ HTTPS erkennt Contao über `Request::isSecure()`: hinter einem Reverse-Proxy `TR
 Anfrage als HTTP (403) und die Ratenbegrenzung zählt die Adresse des Proxys. Das Kind erbt keine Umgebungsvariablen des
 Webservers (nur `PATH`, `HOME`, `APP_ENV=prod`, `LANG`); es liest die Datei `.env` selbst. Liefert der Server die
 Datenbankverbindung nur über Variablen des PHP-Pools, bootet es nicht.
-Nur die Adresse des Proxys eintragen, die PHP als Peer sieht (nie `REMOTE_ADDR` oder ganze Netze): sonst zählt ein erfundenes `X-Forwarded-For` des Clients. Setzt der Webserver `REMOTE_ADDR` schon auf die Client-Adresse (Apache `mod_remoteip`, wie bei Hosting-Panels mit nginx davor) und terminiert Apache selbst TLS, ist nichts zu setzen.
+Nur die Adresse des Proxys eintragen, die PHP als Peer sieht (nie `REMOTE_ADDR` oder ganze Netze): sonst zählt ein erfundenes `X-Forwarded-For` des Clients. Setzt der Webserver `REMOTE_ADDR` schon auf die Client-Adresse (Apache `mod_remoteip`) und terminiert Apache selbst TLS, ist nichts zu setzen.
 
 **Schlüssel** (nur für Operatoren, deren Backend-Benutzer Administrator ist; ein deaktivierter oder herabgestufter Benutzer
 sperrt den Schlüssel sofort, gespeichert wird nur der SHA-256):
@@ -248,7 +286,7 @@ bearer_token_env_var = "ACLI_MCP_KEY"
 ```
 
 Eigene CA: `CODEX_CA_CERTIFICATE=/pfad/zu/rootCA.pem`. Beide Clients sind mit Lese- und Schreibaufrufen belegt (bei Codex nur der
-MCP-Client ohne Modelllauf, `docs/recherche/mcp-spike-2026-10-07.md`).
+MCP-Client ohne Modelllauf).
 
 **OAuth (Anmeldung ohne festen Schlüssel):** Für den Connector von claude.ai (Browser, Handy, Cowork) und für Claude Code ohne
 Schlüssel in der Konfiguration. **Standardmäßig aus.** Ein Administrator gibt den Zugang einmal im Contao-Backend frei; der Client
@@ -307,16 +345,16 @@ Argumente nur nach fester Positivliste mit Mustern, `additionalProperties: false
 Prozessstart abgelehnt. Schreibaufrufe laufen instanzweit nacheinander (bis 30 s Wartezeit, dann `busy`), Lesewerkzeuge bis zu
 zwei gleichzeitig; Zeitlimit 120 s, Ausgabe höchstens 8 MB. `--force` und `--publish` stehen nur im Schema, wenn
 `allow_force`/`allow_publish` gesetzt sind; sonst werden sie abgelehnt. Das Protokoll (`tl_log`) nennt je Aufruf Etikett, Werkzeug,
-Exit und Dauer, nie Werte. Mehr: [docs/grenzen.md](docs/grenzen.md), [docs/plan-mcp.md](docs/plan-mcp.md).
+Exit und Dauer, nie Werte. Mehr: [docs/grenzen.md](docs/grenzen.md).
 
 ## Für fremde Agenten auffindbar machen
 
 Nach `cache:clear`, `cache:warmup`, `fos:httpcache:clear`, `contao:automator`, `about` und nach schreibendem SQL
-(`dbal:run-sql`, `doctrine:query:sql` auf `tl_…`-Tabellen) gibt die Bridge **eine Zeile auf stderr** aus, die auf `agent:*` und
+(`dbal:run-sql`, `doctrine:query:sql` auf `tl_…`-Tabellen) gibt die Bridge, wenn der Hinweis eingeschaltet ist, **eine Zeile auf stderr** aus, die auf `agent:*` und
 `agent:skill` verweist (nur bei Exit 0, nie unter `-q`, nicht in Composer-Skripten; stdout und Exit-Code bleiben gleich).
-Abschalten in `config/config.yaml`: `parameters: { agent_bridge.console_hint: false }`; das wirkt erst nach dem nächsten
-Container-Neubau (zweimal `cache:clear`). **Cron und Wrapper:** Aufrufe mit `>/dev/null` erhalten die Zeile auf stderr (Cron-Mail
-möglich), deshalb `-q` anhängen oder den Hinweis abschalten.
+Der Hinweis ist **standardmäßig aus**; zuschalten in `config/config.yaml`: `parameters: { agent_bridge.console_hint: true }`. Das wirkt
+erst nach dem nächsten Container-Neubau (zweimal `cache:clear`). **Cron und Wrapper:** Aufrufe mit `>/dev/null` erhalten die Zeile bei
+eingeschaltetem Hinweis auf stderr (Cron-Mail möglich), deshalb `-q` anhängen oder den Hinweis ausgeschaltet lassen.
 
 Den Absatz für die Anleitungsdatei des Agenten liefert `vendor/bin/contao-console agent:skill --snippet` (Eintragen in
 `~/.claude/CLAUDE.md` oder `~/.codex/AGENTS.md` für Agenten auf dem Server, sonst in die Projektdatei des Agenten; die Bridge
@@ -324,12 +362,15 @@ schreibt diese Dateien nie). Grenzen: [docs/grenzen.md](docs/grenzen.md).
 
 ## Dokumentation
 
+- [Grenzen](docs/grenzen.md): belegte Grenzen und Verhalten im Detail.
+- [Abdeckung](docs/abdeckung.tsv): Matrix der geprüften Tabellen und Felder.
 - [Inventar](docs/inventar/): Stand von Contao 5.3 und 5.7 als JSON je Tabelle, Callback-Risiken (`callback-risiken.tsv`),
-  Vergleich `diff-5.3-5.7.txt`; erzeugt mit `tools/inventar.sh <DDEV-Instanz>` bzw. `tools/inventar.sh --diff 5.3 5.7`.
-- [Bestand und Plan](docs/bestand-und-plan.md): Bestand von `contao-mcp` (lokal und auf dem Server),
-  Anforderungsliste mit abgeleiteten Befehlen, offene Entscheidungen,
-  Quellen.
+  Vergleich `diff-5.3-5.7.txt`.
+- [SKILL.md](SKILL.md): Anleitung für Agenten (auch per `agent:skill`).
+- [CHANGELOG.md](CHANGELOG.md): Änderungen je Version.
 
-## Lizenz
+## Lizenz und Beitragen
 
-LGPL-3.0-or-later (wie Contao), siehe [LICENSE](LICENSE).
+LGPL-3.0-or-later (wie Contao), siehe [LICENSE](LICENSE). Fehler und Wünsche bitte als Issue im Repository melden:
+https://github.com/mandrael/contao-agent-bridge/issues. Pull Requests sind willkommen; bitte vorher ein Issue anlegen und
+Änderungen mit Tests belegen. Sicherheitslücken: siehe [SECURITY.md](SECURITY.md).

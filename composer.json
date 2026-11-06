@@ -3,13 +3,20 @@
     "type": "contao-bundle",
     "description": "Console commands (agent:*) that let AI agents such as Claude Code and Codex read and write Contao 5 content, with JSON output.",
     "keywords": ["contao", "ai", "agent", "cli", "claude", "codex", "console"],
+    "homepage": "https://github.com/mandrael/contao-agent-bridge",
     "license": "LGPL-3.0-or-later",
     "authors": [
         {
             "name": "Michael Gasperl",
-            "email": "michael@gasperl.at"
+            "email": "michael@gasperl.at",
+            "homepage": "https://github.com/mandrael",
+            "role": "Maintainer"
         }
     ],
+    "support": {
+        "issues": "https://github.com/mandrael/contao-agent-bridge/issues",
+        "source": "https://github.com/mandrael/contao-agent-bridge"
+    },
     "require": {
         "php": "^8.2",
         "contao/core-bundle": "^5.3",
@@ -34,6 +41,9 @@
         "phpunit/phpunit": "^10.5 || ^11.5 || ^12.4",
         "phpstan/phpstan": "^2.0",
         "inspiredminds/contao-event-registration": "^2.3.3"
+    },
+    "conflict": {
+        "contao/manager-plugin": "<2.0 || >=3.0"
     },
     "suggest": {
         "inspiredminds/contao-event-registration": "Enables agent:booking:list (registrations, counts and pending waiting-list advancement per event)",

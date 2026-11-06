@@ -3,10 +3,6 @@ composer.lock
 .DS_Store
 .env
 /.claude/
-status.md
-CLAUDE.md
 .phpunit.result.cache
 .phpunit.cache/
-handoff.md
 __pycache__/
-/_system/

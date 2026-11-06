@@ -9,7 +9,7 @@
             <directory>tests</directory>
             <exclude>tests/Integration</exclude>
         </testsuite>
-        <!-- Gegen eine laufende DDEV-Instanz, Aufruf siehe docs/plan.md (Gate G). -->
+        <!-- Gegen eine laufende DDEV-Instanz, Aufruf: ACLI_DDEV=<instanzordner> und die Testsuite integration. -->
         <testsuite name="integration">
             <directory>tests/Integration</directory>
         </testsuite>
