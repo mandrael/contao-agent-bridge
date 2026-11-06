@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
- * Phase 5 (Felder auf „token“) und 6a (Sperre für MultiColumnWizard), docs/plan-token-und-mcw.md, „Nach der
- * Planprüfung“, mit Review Runde 1. Test-DCA tests/live/tok-dca-tl_news.php (5.7 auch tok-dca-tl_content.php) und
+ * Felder auf „token“ und Sperre für MultiColumnWizard. Test-DCA tests/live/tok-dca-tl_news.php (5.7 auch tok-dca-tl_content.php) und
  * RSCE-Testtypen tests/live/tok-rsce/ nur während eines Tests in der Instanz (danach entfernt, cache:clear mit Exit-Prüfung);
  * Testspalten per ALTER TABLE, nur eigene. Eigene Nachrichten (Präfix acli-tok), eigene Inhaltselemente der Testtypen.
  * Nachweise per SQL; jede Ausgabe wird als Text auf die Marker durchsucht.

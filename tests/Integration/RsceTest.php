@@ -516,7 +516,7 @@ class RsceTest extends IntegrationTestCase
     }
 
     /**
-     * TAO-Typen (templates/tao, nicht im Repo): jeder Typ ist beschreibbar (Inhalt oder Modul), Listen in Listen,
+     * TAO-Typen einer Referenzinstallation (templates/tao, nicht im Repo): jeder Typ ist beschreibbar (Inhalt oder Modul), Listen in Listen,
      * Bildgröße, Dateien und Mehrfachwerte tragen ein Schema.
      */
     public function testDescribeTaoTypes(): void
@@ -553,7 +553,7 @@ class RsceTest extends IntegrationTestCase
     }
 
     /**
-     * TAO-Typen (templates/tao, nicht im Repo, CI hat sie nicht): je Element im echten Backend anlegen
+     * TAO-Typen einer Referenzinstallation (templates/tao, nicht im Repo, CI hat sie nicht): je Element im echten Backend anlegen
      * (be.py), dann get → ein Feld ändern → alle anderen Schlüssel byte-gleich; Zurückschreiben ergibt die Backend-Bytes.
      */
     public function testTaoRoundTrip(): void

@@ -14,9 +14,9 @@
 #         jedes Segment ist ein eigener Prozess mit eigener Ausgabe; merge.php führt sie nach Zeilenschlüssel zusammen und meldet
 #         Überlappungen. Ohne Angabe: ein Lauf mit allem.
 #
-# Ausgangszustand je Version: Member-Directory-Dateien über md-reset.sh, danach DB auf den Snapshot acli-c5x-prod (Prod-Stand mit
+# Ausgangszustand je Version: Member-Directory-Dateien über md-reset.sh, danach DB auf den Snapshot acli-c5x-prod (Referenzstand mit
 # Booking-, RSCE-, Member-Directory-, eigenen Bundles, opengraph3, Leads), Cache leer, files/acli-test nur .public und g.
-# (md-reset.sh spielt zuerst den älteren DB-Snapshot -md ein; der Prod-Snapshot danach überschreibt ihn.)
+# (md-reset.sh spielt zuerst den älteren DB-Snapshot -md ein; der Snapshot -prod danach überschreibt ihn.)
 #
 # Harter Abbruch (kill -9, Stromausfall, Terminal zu): coverage.php räumt per register_shutdown_function selbst auf, außer bei
 # SIGKILL. Rückweg: je Instanz `ddev snapshot restore acli-c5x-prod`, danach `ls -A files/acli-test` (nur .public und g; Reste

@@ -67,4 +67,19 @@ class LogReaderTest extends TestCase
         $this->assertSame('A new password has been requested for user ID 7 ([E-Mail])', $clean('A new password has been requested for user ID 7 (müller@example.org)'));
         $this->assertSame('User "editor" has logged in', $clean('User &quot;editor&quot; has logged in'));
     }
+
+    /**
+     * Die Suche entscheidet auf dem geschwärzten Text: ein geschwärzter Wert lässt sich nicht über Treffer erraten.
+     */
+    public function testSearchMatchesTheRedactedText(): void
+    {
+        $raw = 'Reset for &quot;Anna&quot; failed: /x?token=Geheim123&amp;id=5';
+
+        $this->assertTrue(LogReader::matchesSearch($raw, 'RESET for'));
+        $this->assertTrue(LogReader::matchesSearch($raw, 'token=***'));
+        $this->assertTrue(LogReader::matchesSearch($raw, '"Anna"'));
+        $this->assertFalse(LogReader::matchesSearch($raw, 'Geheim123'));
+        $this->assertFalse(LogReader::matchesSearch($raw, 'Geheim'));
+        $this->assertFalse(LogReader::matchesSearch('Mail an a.b@example.org', 'example.org'));
+    }
 }

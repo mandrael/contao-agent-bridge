@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
- * MD1: Schutz für mandrael/contao-member-directory und Mitglieder (docs/plan-member-directory.md, „Nach der Planprüfung“):
+ * Schutz für mandrael/contao-member-directory und Mitglieder:
  * tl_member über do=member mit Modulprüfung, Veröffentlichung nur mit --publish, Anträge und ihre Standorte gesperrt,
  * Newsletter-Nebenwirkungen nur mit --force, Löschschutz für den Mitgliedsordner, inconsistent nach Fehler, Netzwerk-Zähler.
  * Braucht die MD-Testdaten (tests/live/md-testdaten.sh) und die Nominatim-Attrappe (public/acli-nominatim.php, Protokoll

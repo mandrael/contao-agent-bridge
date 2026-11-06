@@ -9,7 +9,7 @@ use Doctrine\DBAL\Connection;
 use Mandrael\ContaoAgentBridgeBundle\AgentException;
 
 /**
- * mandrael/contao-confirm-member-email-change (docs/recherche/eigene-bundles-messung-2026-10-04.md, Abschnitt 6):
+ * mandrael/contao-confirm-member-email-change:
  *
  * - (a) Ein offener Bestätigungslink (tl_opt_in, Präfix „email“) schreibt beim Einlösen seine Adresse über jede spätere
  *   Korrektur; ein gültiger Sicherheitsanker (emailChangeAnchor*) setzt beim Widerruf die alte Adresse zurück. Eine

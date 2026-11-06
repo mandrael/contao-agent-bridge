@@ -204,7 +204,7 @@ class BookingTest extends IntegrationTestCase
             'event_registration_uuids' => [$uuid],
             'notiz' => 'Link mit '.strtoupper($uuid),
             'gruppe' => ['ref' => $uuid],
-            // Runde 2, Codex CRITICAL: kodierte Formen (JSON-Escape, URL-kodiert, ohne Bindestriche).
+            // kodierte Formen (JSON-Escape, URL-kodiert, ohne Bindestriche).
             'link' => 'cancel?t='.str_replace('-', '%2D', $uuid),
             'kompakt' => str_replace('-', '', $uuid),
             'escaped' => '@ESC@',

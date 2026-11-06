@@ -73,10 +73,27 @@ class LogReader
             $params[] = '%'.addcslashes($filters['search'], '%_\\').'%';
         }
 
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, tstamp, source, action, username, text, func, browser, uri, page FROM tl_log'.([] === $where ? '' : ' WHERE '.implode(' AND ', $where)).' ORDER BY id DESC LIMIT '.($limit + 1),
-            $params,
-        );
+        // Ohne Suche genügt ein Abruf. Mit Suche ist SQL-LIKE nur der Vorfilter auf dem rohen Text; entschieden wird auf dem
+        // geschwärzten Text (matchesSearch), in Stapeln nach ID absteigend, bis limit+1 Treffer da sind oder die Zeilen enden.
+        $batch = isset($filters['search']) ? 500 : $limit + 1;
+        $rows = [];
+        $last = null;
+
+        do {
+            $batchWhere = null === $last ? $where : [...$where, 'id < ?'];
+            $batchRows = $this->connection->fetchAllAssociative(
+                'SELECT id, tstamp, source, action, username, text, func, browser, uri, page FROM tl_log'.([] === $batchWhere ? '' : ' WHERE '.implode(' AND ', $batchWhere)).' ORDER BY id DESC LIMIT '.$batch,
+                null === $last ? $params : [...$params, $last],
+            );
+
+            foreach ($batchRows as $row) {
+                if (!isset($filters['search']) || self::matchesSearch((string) $row['text'], $filters['search'])) {
+                    $rows[] = $row;
+                }
+            }
+
+            $last = $batchRows[array_key_last($batchRows)]['id'] ?? null;
+        } while (\count($batchRows) === $batch && \count($rows) <= $limit && isset($filters['search']));
 
         $entries = array_map(function (array $row): array {
             $operator = str_starts_with((string) $row['browser'], self::AGENT_PREFIX) ? substr((string) $row['browser'], \strlen(self::AGENT_PREFIX)) : null;
@@ -98,6 +115,15 @@ class LogReader
         }, \array_slice($rows, 0, $limit));
 
         return ['count' => \count($entries), 'more' => \count($rows) > $limit, 'entries' => $entries];
+    }
+
+    /**
+     * Suche auf dem Text, den der Agent sieht: auf dem rohen Text ließe sich ein geschwärzter Wert über die Trefferzahl
+     * erraten. Groß-/Kleinschreibung egal wie bei LIKE.
+     */
+    public static function matchesSearch(string $rawText, string $search): bool
+    {
+        return false !== mb_stripos(self::clean($rawText), $search);
     }
 
     /**

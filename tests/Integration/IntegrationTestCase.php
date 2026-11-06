@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
 /**
  * Läuft auf dem Host gegen eine DDEV-Instanz (ACLI_DDEV=<Instanzordner>). Ohne ACLI_DDEV wird übersprungen.
  * Nachweise kommen unabhängig vom Befehl aus der Datenbank und per HTTP aus dem Frontend.
- * Die Instanz braucht die Operatoren it-admin, it-editor und it-norights (siehe AGENTS.md).
+ * Die Instanz braucht die Operatoren it-admin, it-editor und it-norights.
  */
 abstract class IntegrationTestCase extends TestCase
 {

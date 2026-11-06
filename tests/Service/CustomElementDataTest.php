@@ -26,7 +26,7 @@ class CustomElementDataTest extends TestCase
     {
         $last = new \ReflectionMethod(CustomElementData::class, 'lastInOptionOrder');
 
-        // Auswahl in Datenreihenfolge b, a; der Browser postet a, b – zuletzt b (Delta-Review R1, Codex).
+        // Auswahl in Datenreihenfolge b, a; der Browser postet a, b – zuletzt b.
         $this->assertSame('b', $last->invoke(null, ['b', 'a'], ['a' => 'A', 'b' => 'B'], 'rsce_field_modus'));
         $this->assertSame('b', $last->invoke(null, ['b', 'a'], ['a', 'b'], 'rsce_field_modus'));
         $this->assertSame('a', $last->invoke(null, ['a'], ['Gruppe' => ['a' => 'A'], 'c' => 'C'], 'rsce_field_modus'));

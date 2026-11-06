@@ -10,7 +10,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 
-#[AsCommand('agent:mcp:oauth', 'Manages the OAuth grants of the MCP endpoint (given in the backend by administrators): list, revoke. Revoking takes effect at once on access and refresh tokens. Never offered as an MCP tool.')]
+#[AsCommand('agent:mcp:oauth', 'Manages the OAuth grants of the MCP endpoint (given in the backend by administrators): list, revoke (both need only console access, no administrator check). Revoking takes effect at once on access and refresh tokens. Never offered as an MCP tool.')]
 class McpOAuthCommand extends AbstractAgentCommand
 {
     public function __construct(private readonly OAuthStore $store)

@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
- * E2: Code für die bestätigten Befunde der eigenen Bundles (docs/plan-eigene-bundles.md, „Nach der Planprüfung“; Messung
- * docs/recherche/eigene-bundles-messung-2026-10-04.md): autolink-Regex nur kompilierbar und mit --force,
+ * Code für die bestätigten Befunde der eigenen Bundles: autolink-Regex nur kompilierbar und mit --force,
  * warnings.contao_messages (Geocoding Standort und Inline-Marker), warnings.emptied_fields (Icon-Schlüssel),
  * leerer Schlüssel-Wert-Assistent im Rundlauf, Cache-Invalidierung der Karten nach Standortänderungen,
  * confirm-member-email-change: E-Mail-Änderung bei offenem Link bzw. Anker nur mit --force, Anmeldename folgt der E-Mail.

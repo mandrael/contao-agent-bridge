@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Pfad eines nach der Instanz benannten Verweises auf ddev (/tmp/acli-bin/ddev-<instanz>), damit Prozesse in der
- * Prozessliste zuordenbar sind (Entscheidung 05.10.2026). Rückfall: ddev aus PATH.
+ * Prozessliste zuordenbar sind. Rückfall: ddev aus PATH.
  */
 function acli_ddev(string $dir): string
 {

@@ -59,7 +59,7 @@ class RecordReader
     private const LIST_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'type', 'title', 'name', 'headline', 'alias', 'invisible', 'published', 'tstamp'];
 
     // MultiColumnWizard (menatwork/contao-multicolumnwizard-bundle) und Unterklassen; als Text, weil das Paket nicht überall
-    // installiert ist (mitgebracht von terminal42/contao-leads).
+    // installiert ist (z. B. 3.6.17, mitgebracht von terminal42/contao-leads 3.2).
     private const MULTI_COLUMN_WIDGET = 'MenAtWork\\MultiColumnWizardBundle\\Contao\\Widgets\\MultiColumnWizard';
 
     public function __construct(
@@ -318,7 +318,7 @@ class RecordReader
     /**
      * rowWizard nur mit einfachen Spalten (ROW_COLUMN_INPUTS): Datei-, Seiten-, Picker- und verschachtelte Spalten umgingen
      * Pfad-, Mount- und Formprüfung der Bridge (Spaltenwerte laufen nicht durch toPost()); Spalten ohne inputType
-     * (input_field_callback) verwirft das Widget still (Review dsh/Codex 05.10.2026).
+     * (input_field_callback) verwirft das Widget still.
      *
      * @param array<string, mixed> $config
      */
@@ -518,7 +518,7 @@ class RecordReader
             if (\is_array($array)) {
                 if ('rowWizard' === $inputType) {
                     // Datei-Spalten (Feld gesperrt, simpleRows()) speichern binäre UUIDs; als Text, sonst ersetzte die
-                    // JSON-Ausgabe sie durch U+FFFD (Review dsh Runde 2).
+                    // JSON-Ausgabe sie durch U+FFFD.
                     array_walk_recursive($array, static function (mixed &$cell): void {
                         $cell = \is_string($cell) && !mb_check_encoding($cell, 'UTF-8') ? self::uuid($cell) : $cell;
                     });

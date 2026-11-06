@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # E1: Testdaten für die eigenen Bundles (contao-autolink 0.5.3, contao-event-tags 0.2.0, contao-maplibre 0.2.0) in einer
 # DDEV-Testinstanz (Contao 5.3 oder 5.7). Aufruf: tests/live/eigene-testdaten.sh ~/ddev/agent-cli/acli-c57
-# Voraussetzung: Bundles installiert, contao:migrate gelaufen, Nominatim-Attrappe aktiv (HTTPS-Host in .ddev/apache,
-# docs/recherche/eigene-bundles-messung-2026-10-04.md), keine Testdaten vorhanden (sonst Abbruch).
+# Voraussetzung: Bundles installiert, contao:migrate gelaufen, Nominatim-Attrappe aktiv (HTTPS-Host in .ddev/apache), keine Testdaten vorhanden (sonst Abbruch).
 # Alles über die Bridge (Operator claude). Standorte mit Koordinaten von Hand: kein Geocoding, kein Netz (geprüft).
 # Drei Seiten unter der Wurzel 1 (Cache 86400): A Karte nach ID [L1] + Text, B Karte nach Kategorie acli-kat-a + Text,
 # C Karte nach Kategorie acli-kat-b + Veranstaltungsliste mit Tag-Filter [T1]. Ergebnis: tests/live/eigene-fixture-<5.x>.json.
@@ -43,7 +42,7 @@ pa="$(jq -nc '{title:"Eigene Test A",alias:"eigene-test-a",type:"regular",publis
 pb="$(jq -nc '{title:"Eigene Test B",alias:"eigene-test-b",type:"regular",published:true}' | create tl_page --into=1)"
 pc="$(jq -nc '{title:"Eigene Test C",alias:"eigene-test-c",type:"regular",published:true}' | create tl_page --into=1)"
 # tl_autolink ist ein Baum (mode 5) ohne rootPaste: weder Backend noch Bridge legen auf der Wurzel an (Exit 3). K1 deshalb
-# per SQL wie Altbestand (Altbestand aus Contao 4.13), danach über die Bridge gespeichert; K2/K3 als Kinder von K1.
+# per SQL wie Altbestand (aus einer Contao-4.13-Installation übernommen), danach über die Bridge gespeichert; K2/K3 als Kinder von K1.
 sql "INSERT INTO tl_autolink (pid, sorting, tstamp, tag, type, published) VALUES (0, 128, UNIX_TIMESTAMP(), 'Acliwort-alt', 'none', '1')"
 k1="$(sql "SELECT id FROM tl_autolink WHERE tag = 'Acliwort-alt'")"
 jq -nc '{tag:"Acliwort",type:"none",published:true}' | br agent:record:update tl_autolink "$k1" >/dev/null

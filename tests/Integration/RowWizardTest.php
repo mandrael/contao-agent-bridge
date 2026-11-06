@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
- * Core-rowWizard (Contao 5.7), Messung 05.10.2026 statt MultiColumnWizard (Entscheidung): Zielbild courseDates unter 5.7. Das
- * Kernfeld tl_content.data bekommt über tests/live/rw-dca-tl_content.php die Spalten von courseDates (Datum/Zeit als Text,
+ * Core-rowWizard (Contao 5.7), Messung 05.10.2026 statt MultiColumnWizard: Zielbild Terminfelder eines Bundles unter 5.7. Das
+ * Kernfeld tl_content.data bekommt über tests/live/rw-dca-tl_content.php die Spalten solcher Terminfelder (Datum/Zeit als Text,
  * Pflichtspalte, Auswahl, Checkbox), nur während des Tests. Eigene Elemente (Überschrift mit Marker), Nachweis per SQL.
  *
  * Gegenproben (von Hand, 05.10.2026): rowWizardRows() sofort zurückgeben → unbekannte Spalte gespeichert (rot); die
  * Vollständigkeitsprüfung abschalten → Teilzeile gespeichert, Rest still null (rot); simpleRows() aus unsupportedWidget()
- * nehmen → Dateispalte schreibbar, Exit 2 statt 3 (rot). Review dsh/Codex Runde 1 eingearbeitet.
+ * nehmen → Dateispalte schreibbar, Exit 2 statt 3 (rot).
  */
 class RowWizardTest extends IntegrationTestCase
 {

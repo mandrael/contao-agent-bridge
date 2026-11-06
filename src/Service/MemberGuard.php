@@ -12,8 +12,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Schutzregeln für Mitglieder (tl_member) und die Standorte von mandrael/contao-member-directory (tl_member_location).
- * Leitlinie: unsichere Fälle vor jedem Callback ablehnen statt Bundle- oder Contao-Logik nachzubauen
- * (docs/plan-member-directory.md, Abschnitt „Nach der Planprüfung“).
+ * Leitlinie: unsichere Fälle vor jedem Callback ablehnen statt Bundle- oder Contao-Logik nachzubauen.
  *
  * - Veröffentlichung nur mit --publish: Felder, die einen Menschen öffentlich machen oder einen Zugang freigeben.
  * - Anträge (tl_member.dirApplication) und ihre Standorte schreibt kein Agent.

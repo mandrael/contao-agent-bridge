@@ -10,7 +10,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Component\Process\Process;
 
 /**
- * OAuth am MCP-Endpunkt gegen die laufende Instanz (Plan docs/plan-mcp-oauth.md, 15 Regeln): Browser-Ablauf mit Cookie-Sitzung
+ * OAuth am MCP-Endpunkt gegen die laufende Instanz (15 Regeln): Browser-Ablauf mit Cookie-Sitzung
  * (Login-Weiterleitung, Freigabeseite, CSRF), Token-Endpunkt, MCP-Aufrufe mit abo_-Token. Der Test schaltet OAuth selbst ein:
  * er ergänzt config/config.yaml der Instanz (Schalter, Issuer, fünf Test-Operatoren), leert den Cache und stellt am Ende die
  * Sicherung wieder her (tearDownAfterClass; eine Sicherung config.yaml.bak-oauthtest bleibt nur nach einem harten Abbruch

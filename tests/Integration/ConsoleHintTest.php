@@ -9,27 +9,83 @@ use Symfony\Component\Process\Process;
 
 /**
  * A1 Auffindbarkeit: Hinweis auf stderr nach cache:clear, about und schreibendem SQL (ACLI_DDEV=<Instanzordner>).
- * stdout und stderr werden getrennt erfasst. Das Abschalten ändert die config.yaml der Instanz (vorher gesichert, danach
- * byte-gleich zurück, zweimal neu gebaut: der alte Container nach cache:clear kennt den neuen Wert noch nicht).
- * SQL ändert nie Daten (`WHERE 1=0`).
+ * stdout und stderr werden getrennt erfasst. Der Hinweis ist standardmäßig aus: die Klasse schaltet ihn in der config.yaml
+ * der Instanz ein (vorher gesichert, am Ende byte-gleich zurück, jeweils zweimal neu gebaut: der alte Container nach
+ * cache:clear kennt den neuen Wert noch nicht). SQL ändert nie Daten (`WHERE 1=0`).
  */
 class ConsoleHintTest extends TestCase
 {
     private const HINT = '[contao-agent-bridge]';
 
-    private string $dir;
+    private static string $dir = '';
 
-    protected function setUp(): void
+    /** config.yaml der Instanz vor dem Eingriff; null = Instanz fehlt oder setzt den Schalter schon selbst. */
+    private static string|null $original = null;
+
+    public static function setUpBeforeClass(): void
     {
         $dir = (string) getenv('ACLI_DDEV');
 
         if ('' === $dir || !is_dir($dir.'/.ddev')) {
+            return;
+        }
+
+        self::$dir = $dir;
+        $file = self::configFile();
+        // Feste Sicherung neben der Datei (Rechte 600): bricht ein Lauf hart ab, stellt der nächste sie zuerst wieder her.
+        $backup = $file.'.acli-console-hint.bak';
+
+        if (is_file($backup)) {
+            if (!rename($backup, $file)) {
+                throw new \RuntimeException('Could not restore config.yaml from an aborted run');
+            }
+
+            self::applyConfig(file_get_contents($file));
+        }
+
+        $original = file_get_contents($file);
+
+        if (!\is_string($original) || !str_contains($original, "parameters:\n") || str_contains($original, 'agent_bridge.console_hint')) {
+            return;
+        }
+
+        if (!copy($file, $backup) || !chmod($backup, 0600) || file_get_contents($backup) !== $original) {
+            throw new \RuntimeException('Backup of config.yaml failed');
+        }
+
+        self::$original = $original;
+        self::applyConfig(self::withHint($original));
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (null === self::$original) {
+            return;
+        }
+
+        $file = self::configFile();
+        $backup = $file.'.acli-console-hint.bak';
+
+        if (file_get_contents($backup) === self::$original) {
+            rename($backup, $file);
+        }
+
+        self::applyConfig(self::$original);
+
+        if (file_get_contents($file) !== self::$original) {
+            throw new \RuntimeException('config.yaml is not byte-identical to the original');
+        }
+    }
+
+    protected function setUp(): void
+    {
+        if ('' === self::$dir) {
             $this->markTestSkipped('ACLI_DDEV is not set to a DDEV project.');
         }
 
-        $this->dir = $dir;
-        // Der erste Lauf nach einer Codeänderung kann noch den alten Container nutzen.
-        $this->console(['cache:clear']);
+        if (null === self::$original) {
+            $this->markTestSkipped('config.yaml already sets agent_bridge.console_hint (or has no parameters section).');
+        }
     }
 
     public function testHintAfterCacheClearOnStderrOnly(): void
@@ -95,31 +151,12 @@ class ConsoleHintTest extends TestCase
         $this->assertMatchesRegularExpression('/agent:skill\s+START HERE: /', $list);
     }
 
-    public function testSwitchOffInInstanceConfig(): void
+    public function testNoHintByDefault(): void
     {
-        $file = $this->dir.'/config/config.yaml';
-        // Feste Sicherung neben der Datei (Rechte 600): bricht ein Lauf hart ab, stellt der nächste sie zuerst wieder her.
-        $backup = $file.'.acli-console-hint.bak';
-
-        if (is_file($backup)) {
-            $this->assertTrue(rename($backup, $file), 'Could not restore config.yaml from an aborted run');
-            $this->console(['cache:clear']);
-        }
-
-        $original = file_get_contents($file);
-        $this->assertIsString($original);
-        $this->assertStringContainsString("parameters:\n", $original);
-
-        if (str_contains($original, 'agent_bridge.console_hint')) {
-            $this->markTestSkipped('config.yaml already sets agent_bridge.console_hint.');
-        }
-
         $stdoutOn = $this->console(['cache:clear'])[1];
-        $this->assertTrue(copy($file, $backup) && chmod($backup, 0600) && file_get_contents($backup) === $original, 'Backup of config.yaml failed');
 
         try {
-            file_put_contents($file, str_replace("parameters:\n", "parameters:\n    agent_bridge.console_hint: false\n", $original));
-            $this->console(['cache:clear']);
+            self::applyConfig(self::$original);
             [$code, $stdoutOff, $stderr] = $this->console(['cache:clear']);
 
             $this->assertSame([0, ''], [$code, $stderr]);
@@ -127,15 +164,27 @@ class ConsoleHintTest extends TestCase
             $this->assertSame('', $this->console(['about'])[2]);
             $this->assertSame('', $this->console(['dbal:run-sql', 'update tl_content set tstamp = tstamp where 1=0'])[2]);
         } finally {
-            if (file_get_contents($backup) === $original) {
-                rename($backup, $file);
-            }
-            $this->console(['cache:clear']);
-            $this->console(['cache:clear']);
+            self::applyConfig(self::withHint(self::$original));
         }
 
-        $this->assertSame($original, file_get_contents($file), 'config.yaml must be byte-identical');
         $this->assertSame(1, substr_count($this->console(['cache:clear'])[2], self::HINT));
+    }
+
+    private static function configFile(): string
+    {
+        return self::$dir.'/config/config.yaml';
+    }
+
+    private static function withHint(string $config): string
+    {
+        return str_replace("parameters:\n", "parameters:\n    agent_bridge.console_hint: true\n", $config);
+    }
+
+    private static function applyConfig(string $config): void
+    {
+        file_put_contents(self::configFile(), $config);
+        self::console(['cache:clear']);
+        self::console(['cache:clear']);
     }
 
     /**
@@ -143,12 +192,12 @@ class ConsoleHintTest extends TestCase
      *
      * @return array{int, string, string} Exit-Code, stdout, stderr
      */
-    private function console(array $args, string $env = ''): array
+    private static function console(array $args, string $env = ''): array
     {
         // ddev exec fügt Argumente ohne Quoting zusammen (Backticks würden ausgeführt): ein Kommando als eine Zeichenkette.
         require_once __DIR__.'/../live/ddev-name.php';
-        $command = [acli_ddev($this->dir), 'exec', trim($env.' contao-console '.implode(' ', array_map('escapeshellarg', $args)))];
-        $process = new Process($command, $this->dir, null, null, 300);
+        $command = [acli_ddev(self::$dir), 'exec', trim($env.' contao-console '.implode(' ', array_map('escapeshellarg', $args)))];
+        $process = new Process($command, self::$dir, null, null, 300);
         $process->run();
 
         // PHP-Deprecations fremder Pakete (tiny-compress-images auf PHP 8.4) erscheinen beim Neubau des Containers auf stderr.

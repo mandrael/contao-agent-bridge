@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
- * Löschen mit Kaskade in eine gesperrte Tabelle (Review Codex 06.10.2026): Eine Erweiterung könnte eine gesperrte Tabelle
+ * Löschen mit Kaskade in eine gesperrte Tabelle: Eine Erweiterung könnte eine gesperrte Tabelle
  * als ctable einer erlaubten führen; DC_Table::deleteChildren() nähme deren Zeilen ungeprüft mit. Nachgestellt mit einer
  * Test-DCA (tl_faq_category bekommt tl_opt_in_related als Kind), nur während des Tests.
  * Gegenproben (von Hand, 06.10.2026): Sperre in RecordWriter::deleteInBackend() entfernt → Exit 0, Kindzeile gelöscht (rot);
@@ -83,7 +83,7 @@ class CascadeLockTest extends IntegrationTestCase
 
     /**
      * Baumtabelle ohne ptable (tl_page): delete() nimmt alle Nachfahren mit und deren ctable-Kinder; die gesperrte Zeile
-     * hängt an der Unterseite, nicht an der gelöschten Seite (Review dsh Runde 2).
+     * hängt an der Unterseite, nicht an der gelöschten Seite.
      */
     public function testCascadeBelowTreeDescendantIsDenied(): void
     {

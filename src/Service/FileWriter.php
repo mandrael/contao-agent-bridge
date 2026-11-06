@@ -570,7 +570,9 @@ class FileWriter
 
                 // Contao 5.7 übernimmt beim Abgleich den alten Hash, wenn die Änderungszeit in derselben Sekunde bleibt;
                 // ohne gespeicherte Zeit rechnet es neu (Dbafs: kein Rückfall ohne lastModified). 5.3 rechnet ohnehin neu.
-                if (!$dryRun && $overwrite && false !== $before) {
+                $stampCleared = !$dryRun && $overwrite && false !== $before;
+
+                if ($stampCleared) {
                     $this->connection->executeStatement('UPDATE tl_files SET lastModified = NULL WHERE id = ?', [$before['id']]);
                 }
 
@@ -634,6 +636,11 @@ class FileWriter
                         $note = $keepBackup ? \sprintf(' Restoring the previous file failed; it is kept as "%s".', $backup) : ' The previous file was restored.';
 
                         throw $e instanceof AgentException ? new AgentException($e->errorCode, $e->getMessage().$note, $e->fields) : new AgentException('inconsistent', $e::class.': '.$e->getMessage().$note);
+                    }
+
+                    // Abgelehnt, bevor die Datei ersetzt wurde: die Datei ist unberührt, also auch ihre gespeicherte Änderungszeit.
+                    if ($stampCleared) {
+                        $this->connection->update('tl_files', ['lastModified' => $before['lastModified']], ['id' => $before['id']]);
                     }
 
                     throw $e;

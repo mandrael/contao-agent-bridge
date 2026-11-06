@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
- * P1 (docs/plan-prod-luecken.md, „Nach der Planprüfung“): numero2/contao-opengraph3 (og_properties) und terminal42/
+ * Lücken bei verbreiteten Erweiterungen: numero2/contao-opengraph3 (og_properties) und terminal42/
  * contao-leads an den Testdaten aus tests/live/prod-testdaten.sh (nur im dritten Instanzpaar acli-c53c/acli-c57c).
  * Nachweise an der DB-Spalte (HEX vor/nach), mit CHECKSUM TABLE und auf der Platte. Geänderte Zeilen und die dabei
  * entstandenen Versionen stellt tearDown() per SQL wieder her. Sind die Pakete installiert, fehlen aber die Testdaten, schlägt
  * der Test fehl (ein alter Snapshot soll P1 nicht still überspringen).
  *
- * Gegenproben (von Hand, je Regel, Messbericht docs/recherche/prod-luecken-messung-2026-10-05.md): decode() gibt den Text
+ * Gegenproben (von Hand, je Regel): decode() gibt den Text
  * zurück → Lese- und Rundlauftests rot; post() ohne Katalogprüfung bzw. ohne Objektprüfung → testInvalidForms rot;
  * openGraphPost() ohne Typwechsel-Konflikt → testOgTypeChange rot; 5.x ohne _rows → testWritingTheBackendInput rot; 5.x mit
  * browserValue() für decodeEntities-Unterfelder → testNumericEntities rot; READ_ONLY_TABLES ohne tl_lead* →
@@ -481,7 +481,7 @@ class ProdLueckenTest extends IntegrationTestCase
             $this->assertSame($before, $increment(), 'refused before INSERT');
         }
 
-        // Andere Schreibweisen, die die Checkbox als gesetzt annimmt (Codex Runde 2: 1.0), zählen ebenso.
+        // Andere Schreibweisen, die die Checkbox als gesetzt annimmt (z. B. 1.0), zählen ebenso.
         foreach ([1.0, 'on'] as $enabled) {
             $before = $increment();
             $this->refused(['agent:record:create', 'tl_form', '--operator=it-admin'], ['leadEnabled' => $enabled] + $values, 4);

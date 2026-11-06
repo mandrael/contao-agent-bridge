@@ -16,7 +16,7 @@ class FilesWriteTest extends IntegrationTestCase
     private const SAMPLE = 'files/acli-test/g/test.png';
     private const PAGE = 'content-elements.html';
 
-    /** Aktive Inhalte, auch wenn uploadTypes sie erlaubt (swf steht in Contaos Standard); Review M8c: Rand-Leerzeichen und php*; T2: Templates. */
+    /** Aktive Inhalte, auch wenn uploadTypes sie erlaubt (swf steht in Contaos Standard); Rand-Leerzeichen, php* und Templates. */
     private const ACTIVE = ['x.swf', 'x.html', 'x.htm', 'x.js', 'x.exe', 'x.dmg', 'x.php', 'x.phtml', 'x.phar', 'x.php5', 'x.PHP', 'x.php.gif', 'x.php .gif', "x.php\u{00A0}.gif", 'x.phpt.gif', 'x.phpfoo.gif', 'x.html5', 'x.twig', 'x.html.twig', 'x.tpl', 'x.tpl.gif', 'x.HTML5'];
 
     private string $w;
@@ -350,7 +350,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testCaseOnlyRenameIsRefused(): void
     {
-        // Codex CRITICAL 1: Contao benennt über "c.png__" um und überschreibt dort und am Ziel ungeprüft.
+        // Contao benennt über "c.png__" um und überschreibt dort und am Ziel ungeprüft.
         $source = $this->w.'/c.png';
         $this->file($source);
         $uuid = $this->uuidOf($source);
@@ -391,7 +391,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testFolderMoveKeepsEveryDescendantUuid(): void
     {
-        // Codex CRITICAL 2: 5.7 erkennt Verschiebungen über Hash und Name; gleiche Dateien gleichen Namens werden
+        // 5.7 erkennt Verschiebungen über Hash und Name; gleiche Dateien gleichen Namens werden
         // dort gelöscht und neu angelegt (neue UUID). Die Bridge lehnt das vorher ab; 5.3 verschiebt nach Pfad.
         $folder = $this->w.'/dup';
         $this->console(['agent:file:mkdir', $folder.'/a', '--operator=it-admin']);
@@ -425,7 +425,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testSourceInNosyncFolderIsRefused(): void
     {
-        // dsh M1: veraltete Zeile unter .nosync; Contao würde am Ziel eine neue UUID vergeben.
+        // veraltete Zeile unter .nosync; Contao würde am Ziel eine neue UUID vergeben.
         $folder = $this->w.'/ns';
         $this->console(['agent:file:mkdir', $folder, '--operator=it-admin']);
         $this->file($folder.'/x.png');
@@ -446,7 +446,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testImageInGalleryFolderIsProtected(): void
     {
-        // Codex MAJOR 3 / Grok: Galerie auf den Ordner verwendet das Bild indirekt; Filemounts (Behälter) nicht.
+        // Galerie auf den Ordner verwendet das Bild indirekt; Filemounts (Behälter) nicht.
         $folder = $this->w.'/gal';
         $this->console(['agent:file:mkdir', $folder, '--operator=it-admin']);
         $this->file($folder.'/1.png');
@@ -457,7 +457,7 @@ class FilesWriteTest extends IntegrationTestCase
         $this->assertSame([4, 'conflict'], [$exit, $json['code'] ?? null], json_encode($json));
         $this->assertTrue($this->exists($folder.'/1.png'));
 
-        // Indirekte Verwender werden invalidiert (dsh m6): meta am Bild, Galerie-Seite neu gerendert.
+        // Indirekte Verwender werden invalidiert: meta am Bild, Galerie-Seite neu gerendert.
         [$exit, $json] = $this->console(['agent:file:meta', $folder.'/1.png', '--operator=it-admin'], ['meta' => [$this->rootLanguage() => ['alt' => 'g '.$this->marker]]]);
         $this->assertSame(0, $exit, json_encode($json));
         $this->assertMatchesRegularExpression('/contao-cache: miss/i', $this->http(self::PAGE)[0]);
@@ -469,7 +469,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testHiddenFolderContentNeedsRecursiveRight(): void
     {
-        // Codex MAJOR 4: Contaos f4-Prüfung (Finder) übersieht Punktdateien, rrdir() löscht sie.
+        // Contaos f4-Prüfung (Finder) übersieht Punktdateien, rrdir() löscht sie.
         $folder = $this->w.'/hid';
         $this->console(['agent:file:mkdir', $folder, '--operator=it-admin']);
         $this->shell('echo x > '.$folder.'/.htaccess');
@@ -483,7 +483,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testCacheInvalidationIsNotCutOffAfterThousandUsages(): void
     {
-        // Codex MAJOR 5: 1000 verwaiste Verweise mit kleinerer ID, das sichtbare Element dahinter.
+        // 1000 verwaiste Verweise mit kleinerer ID, das sichtbare Element dahinter.
         $image = $this->w.'/many.png';
         $this->file($image);
         $hex = str_replace('-', '', (string) $this->uuidOf($image));
@@ -505,7 +505,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testMetaMergesUnderRowLock(): void
     {
-        // Codex MAJOR 6: Ein anderer Schreiber hält die Zeile gesperrt und setzt title; file:meta setzt nur alt.
+        // Ein anderer Schreiber hält die Zeile gesperrt und setzt title; file:meta setzt nur alt.
         $image = $this->w.'/lock.png';
         $id = $this->file($image);
         $language = $this->rootLanguage();
@@ -527,7 +527,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testMetaNeverTouchesAFolderOnDisk(): void
     {
-        // Codex MAJOR 7: veralteter Typ "file" für einen öffentlichen Ordner; Contao würde ihn ohne protected schützen.
+        // veralteter Typ "file" für einen öffentlichen Ordner; Contao würde ihn ohne protected schützen.
         $folder = 'files/'.$this->marker.'-s';
         $this->cleanup[] = $folder;
         $this->console(['agent:file:mkdir', $folder, '--public', '--operator=it-admin']);
@@ -544,7 +544,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testMoveWithCaseChangeIntoOtherFolderIsRefused(): void
     {
-        // Runde 2, Codex CRITICAL / dsh MAJOR 1: nach cut benennt Contao b/x.png über b/x.png__ in b/X.png um.
+        // nach cut benennt Contao b/x.png über b/x.png__ in b/X.png um.
         $this->console(['agent:file:mkdir', $this->w.'/a', '--operator=it-admin']);
         $this->console(['agent:file:mkdir', $this->w.'/b', '--operator=it-admin']);
         $this->file($this->w.'/a/x.png');
@@ -563,7 +563,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testFolderMoveRefusesContentChangedBehindContaosBack(): void
     {
-        // Runde 2, Codex MAJOR 2: Inhalt geändert, Änderungszeit erhalten; 5.7 vergäbe am Ziel eine neue UUID.
+        // Inhalt geändert, Änderungszeit erhalten; 5.7 vergäbe am Ziel eine neue UUID.
         $folder = $this->w.'/stale';
         $this->console(['agent:file:mkdir', $folder, '--operator=it-admin']);
         $this->file($folder.'/x.png');
@@ -583,7 +583,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testFolderMoveRefusesNosyncDescendants(): void
     {
-        // Runde 2, Codex MAJOR 3: Nachfahre unter .nosync mit Zeile; 5.7 löschte die Zeile beim Abgleich.
+        // Nachfahre unter .nosync mit Zeile; 5.7 löschte die Zeile beim Abgleich.
         $folder = $this->w.'/src';
         $this->console(['agent:file:mkdir', $folder.'/ns', '--operator=it-admin']);
         $this->file($folder.'/ns/x.png');
@@ -603,7 +603,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testOrphanRowsAtTargetAreRefused(): void
     {
-        // Runde 2, dsh MAJOR 3: verwaiste Zeile am Ziel mit gleichem Hash und Namen verdrängte in 5.7 die Quell-UUID.
+        // verwaiste Zeile am Ziel mit gleichem Hash und Namen verdrängte in 5.7 die Quell-UUID.
         $this->console(['agent:file:mkdir', $this->w.'/s1/sub', '--operator=it-admin']);
         $this->console(['agent:file:mkdir', $this->w.'/s2', '--operator=it-admin']);
         $this->file($this->w.'/s1/sub/x.png');
@@ -616,7 +616,7 @@ class FilesWriteTest extends IntegrationTestCase
         $this->assertSame($uuid, $this->uuidOf($this->w.'/s1/sub/x.png'));
         $this->assertTrue($this->exists($this->w.'/s1/sub/x.png'));
 
-        // Runde 3: Verschieben mit Umbenennen; cut landet zuerst am Zwischenziel s2/sub mit der verwaisten Zeile.
+        // Verschieben mit Umbenennen; cut landet zuerst am Zwischenziel s2/sub mit der verwaisten Zeile.
         [$exit, $json] = $this->console(['agent:file:move', $this->w.'/s1/sub', $this->w.'/s2/sub2', '--operator=it-admin']);
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], json_encode($json));
         $this->assertSame($uuid, $this->uuidOf($this->w.'/s1/sub/x.png'));
@@ -624,7 +624,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testCaseOnlyFolderChangeAndNewMarkerAreRefused(): void
     {
-        // Runde 3, dsh CRITICAL: Files::rename vergleicht volle Pfade; a/x.png → A/x.png ginge über a/x.png__.
+        // Files::rename vergleicht volle Pfade; a/x.png → A/x.png ginge über a/x.png__.
         $this->console(['agent:file:mkdir', $this->w.'/a', '--operator=it-admin']);
         $this->console(['agent:file:mkdir', $this->w.'/b', '--operator=it-admin']);
         $this->file($this->w.'/a/x.png');
@@ -633,7 +633,7 @@ class FilesWriteTest extends IntegrationTestCase
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], json_encode($json));
         $this->assertSame($uuid, $this->uuidOf($this->w.'/a/x.png'));
 
-        // Runde 3, Codex MAJOR: __new__ im Pfad hält DC_Folder für eine Neuanlage (neue UUID).
+        // __new__ im Pfad hält DC_Folder für eine Neuanlage (neue UUID).
         $marked = $this->w.'/logo__new__.png';
         $this->file($marked);
         foreach ([[$marked, $this->w.'/logo.png'], [$this->w.'/a/x.png', $this->w.'/b/y__NEW__.png']] as [$from, $to]) {
@@ -648,7 +648,7 @@ class FilesWriteTest extends IntegrationTestCase
 
     public function testStaleTypeIsRefusedForMoveAndDelete(): void
     {
-        // Runde 2, dsh MAJOR 2: veralteter Typ beim Umbenennen; ohne protected würde der öffentliche Ordner geschützt.
+        // veralteter Typ beim Umbenennen; ohne protected würde der öffentliche Ordner geschützt.
         $folder = 'files/'.$this->marker.'-t';
         array_push($this->cleanup, $folder, 'files/'.$this->marker.'-u');
         $this->console(['agent:file:mkdir', $folder, '--public', '--operator=it-admin']);
@@ -659,7 +659,7 @@ class FilesWriteTest extends IntegrationTestCase
         $this->assertTrue($this->exists($folder.'/.public'));
         $this->assertTrue($this->isLink('public/'.$folder));
 
-        // Runde 2, Codex MAJOR 4: veralteter Typ beim rekursiven Löschen; das verwendete Bild darin bliebe ungeschützt.
+        // veralteter Typ beim rekursiven Löschen; das verwendete Bild darin bliebe ungeschützt.
         $used = $this->w.'/st';
         $this->console(['agent:file:mkdir', $used, '--operator=it-admin']);
         $this->file($used.'/x.png');
@@ -734,7 +734,7 @@ class FilesWriteTest extends IntegrationTestCase
         $this->assertLogged('it-admin', 'uploaded and replaced "'.$path.'"');
         $this->assertStringNotContainsString('.agent-', $this->shell('ls -A '.escapeshellarg($this->w)), 'No backup or partial file is left');
 
-        // Delta-Review M8c, Codex MAJOR 2: tl_files führt das Ziel als Ordner, auf der Platte ist es eine Datei; Contao 5.7
+        // tl_files führt das Ziel als Ordner, auf der Platte ist es eine Datei; Contao 5.7
         // legte beim Abgleich eine neue UUID an. Vorab Exit 2, nichts geändert.
         $this->sql("UPDATE tl_files SET type = 'folder' WHERE path = '$path'");
         [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'up.gif', '--overwrite', '--operator=it-admin'], $bytes);
@@ -749,9 +749,16 @@ class FilesWriteTest extends IntegrationTestCase
         [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'v.svg', '--operator=it-admin'], $valid);
         $this->assertSame(0, $exit, json_encode($json));
         $stored = $this->sha256($svg);
+        $row = "SELECT lastModified, hash FROM tl_files WHERE path = '".addslashes($svg)."'";
+        // Neu angelegte Zeilen haben je nach Contao-Stand noch keine Änderungszeit: eine setzen, die nicht NULL ist.
+        $this->sql("UPDATE tl_files SET lastModified = 1700000000 WHERE path = '".addslashes($svg)."'");
+        $rowBefore = $this->sql($row);
+        $this->assertSame('1700000000', $rowBefore[0][0] ?? null);
         [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'v.svg', '--overwrite', '--operator=it-admin'], 'this is not <svg');
         $this->assertSame([2, 'validation'], [$exit, $json['code'] ?? null], json_encode($json));
         $this->assertSame($stored, $this->sha256($svg));
+        // Die Ablehnung lässt auch die gespeicherte Änderungszeit und den Hash unberührt (nicht NULL).
+        $this->assertSame($rowBefore, $this->sql($row));
 
         // SVG mit Skript wird bereinigt.
         $script = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script><rect width="10" height="10" onload="alert(2)"/></svg>';
@@ -765,7 +772,7 @@ class FilesWriteTest extends IntegrationTestCase
         [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'ed.gif', '--operator=it-editor'], $other);
         $this->assertSame(0, $exit, json_encode($json));
 
-        // Review M8c, Codex MAJOR 3: Unicode-Schreibweise und -Form (NFD) gelten als derselbe Name, auch mit --overwrite
+        // Unicode-Schreibweise und -Form (NFD) gelten als derselbe Name, auch mit --overwrite
         // nie über eine Datei anderer Schreibweise (css nimmt proper-filenames von der Bereinigung aus).
         [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'Ä.css', '--operator=it-admin'], 'a{}');
         $this->assertSame(0, $exit, json_encode($json));
@@ -779,7 +786,7 @@ class FilesWriteTest extends IntegrationTestCase
 
         $this->assertSame(hash('sha256', 'a{}'), $this->sha256($this->w.'/Ä.css'));
 
-        // Review M8c, Codex MAJOR 5: eine neue Datei ändert die Ausgabe einer Galerie auf ihren Ordner.
+        // eine neue Datei ändert die Ausgabe einer Galerie auf ihren Ordner.
         $this->elements[] = $this->gallery($this->w);
         $this->warmCache(self::PAGE);
         [$exit, $json] = $this->console(['agent:file:upload', $this->w, 'new.gif', '--operator=it-admin'], self::image('gif', 30, 30));
@@ -869,7 +876,7 @@ class FilesWriteTest extends IntegrationTestCase
 
 
     /**
-     * Review M8c, Codex MAJOR 4: Contao 5.7 übernähme bei gleicher Änderungssekunde den alten Hash. Schnell
+     * Contao 5.7 übernähme bei gleicher Änderungssekunde den alten Hash. Schnell
      * hintereinander im Container überschrieben; tl_files.hash muss jedes Mal zur Platte passen (die Bridge prüft das
      * selbst und meldete sonst Exit 1).
      */
@@ -898,7 +905,7 @@ class FilesWriteTest extends IntegrationTestCase
     }
 
     /**
-     * Review M8c MAJOR 1: zwei gleichzeitige Uploads desselben neuen Namens ohne --overwrite. Genau einer gewinnt, der
+     * zwei gleichzeitige Uploads desselben neuen Namens ohne --overwrite. Genau einer gewinnt, der
      * andere endet mit Konflikt, und die Datei enthält die Bytes des Gewinners (link() legt das Ziel exklusiv an).
      */
     public function testConcurrentUploadsOfOneNameNeverOverwrite(): void
@@ -972,9 +979,9 @@ class FilesWriteTest extends IntegrationTestCase
      * unberührt): imageWidth/imageHeight 100 und leerer Kompressionsschlüssel (überschreibt den gesetzten, ohne ihn zu
      * lesen).
      * - Große Bilder werden verkleinert, die Antwort meldet die neuen Maße.
-     * - Review M8c MAJOR 2: scheitert die Verkleinerung (beschädigtes GIF mit lesbarem Kopf), bleibt die vorhandene
+     * - scheitert die Verkleinerung (beschädigtes GIF mit lesbarem Kopf), bleibt die vorhandene
      *   Datei bei --overwrite unverändert, und keine Teildatei bleibt liegen.
-     * - Review M8c MINOR 11: ohne Schlüssel bleibt ein JPG unverändert, compressed = 0.
+     * - ohne Schlüssel bleibt ein JPG unverändert, compressed = 0.
      */
     public function testUploadWithImageLimitAndWithoutApiKey(): void
     {
@@ -1039,7 +1046,7 @@ class FilesWriteTest extends IntegrationTestCase
     }
 
     /**
-     * numero2/contao-proper-filenames benennt im postUpload-Hook um und überschreibt dabei
+     * numero2/contao-proper-filenames (in den Testinstanzen installiert) benennt im postUpload-Hook um und überschreibt dabei
      * ungeprüft eine vorhandene Datei. Die Bridge lehnt Namen ab, die die Erweiterung ändern würde, mit deren Vorschlag.
      */
     public function testUploadRefusesNamesProperFilenamesWouldChange(): void

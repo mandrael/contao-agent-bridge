@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Mandrael\ContaoAgentBridgeBundle\Tests\Integration;
 
 /**
- * F1 Feldverschiebung (docs/plan-feldverschiebung.md, „Nach der Planprüfung“): Kopie-Hinweise bei record:get --palette,
+ * Feldverschiebung: Kopie-Hinweise bei record:get --palette,
  * undo und version:restore vor Verlust, virtuelle Felder ohne Definition (5.7). Eigene Testnachrichten (Präfix acli-fs),
  * Testspalten acli_* per ALTER TABLE und eine Test-DCA (tests/live/fs-dca-tl_news.php) nur während des Tests; Nachweise per SQL.
  */

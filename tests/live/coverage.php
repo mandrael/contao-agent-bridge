@@ -1349,34 +1349,8 @@ function typeUniverse(): array
  */
 function missingReason(string $table, string $type, string|null $class): string
 {
-    $used = prodUse()[$table][$type] ?? 0;
-    $reason = missingBase($table, $type, $class);
-
-    // L2: nur in der Produktion genutzte Typen bekommen ein Fixture; der Rest bleibt fehlt, mit diesem Beleg (tests/live/prod-typen.tsv).
-    return $reason.($used > 0 ? '; Fixture offen' : '');
-}
-
-const PROD_STAND = '06.10.2026';
-
-/**
- * Typen der Produktion mit Anzahl (tests/live/prod-typen.tsv: nur Typnamen und Zahlen, lesend gezählt).
- *
- * @return array<string, array<string, int>>
- */
-function prodUse(): array
-{
-    static $use = null;
-
-    if (null === $use) {
-        $use = [];
-
-        foreach (array_slice(file(__DIR__.'/prod-typen.tsv', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [], 1) as $line) {
-            [$table, $type, $count] = explode("\t", $line) + [null, null, 0];
-            $use[$table][$type] = (int) $count;
-        }
-    }
-
-    return $use;
+    // Nur ein Beleg im Text: Fixtures entstehen unabhängig davon (siehe die Fixture-Abschnitte), die Zeile bleibt `fehlt`.
+    return missingBase($table, $type, $class).'; kein Fixture';
 }
 
 function missingBase(string $table, string $type, string|null $class): string
@@ -1526,7 +1500,7 @@ function lockedScope(): string
  * L2: Versionstabellen ohne Matrix-Beispiel mit festem, gemessenem Status. gesperrt: die Bridge sperrt die Tabelle (Exit 3
  * denied, CHECKSUM der Matrix- und der Sperr-Tabellen gleich). grenze: kein DC_Table (tl_files DC_Folder, tl_cfg_tag Treiber des
  * Bundles) bzw. in dieser Version kein Backend-Modul (tl_calendar_feed 5.7). fehlt mit Grund: Backend-Hilfstabelle, in der
- * Produktion nicht vorhanden.
+ * Referenzinstallation nicht vorhanden.
  *
  * @return bool true, wenn eine Zeile ausgegeben wurde
  */
@@ -1598,7 +1572,7 @@ function versionFixed(string $table): bool
 
     $reason = match ($table) {
         'tl_favorites' => 'kein Agentenfall: Backend-Hilfstabelle (Favoriten des angemeldeten Backend-Benutzers), kein Inhalt der Website',
-        'tl_comments', 'tl_newsletter', 'tl_newsletter_channel', 'tl_newsletter_recipients' => 'kein Fixture',
+        'tl_comments', 'tl_newsletter', 'tl_newsletter_channel', 'tl_newsletter_recipients' => 'Tabelle existiert in der Testinstanz nicht, kein Fixture',
         default => null,
     };
 
@@ -2476,7 +2450,7 @@ function l1bUpload(): void
 }
 
 /*
- * L2: Fixtures für die in der Produktion genutzten Typen (tests/live/prod-typen.tsv), die die Instanz registriert und die bisher
+ * Fixtures für Typen, die die Instanz registriert und die bisher
  * fehlt waren: accordionSingle, player, Rocksolid Columns, TAO-Elemente und -Module (rsce_tao_*), faqlist, altcha (5.7) und der
  * Kalender-Feed (5.3). Alles über die Bridge angelegt, in einem eigenen Testartikel unter der Demo-Seite content-elements (damit der
  * Redakteur dieselben Rechte hat wie bei den Demo-Elementen), aufgeräumt von cleanup().
@@ -2733,7 +2707,7 @@ function l2Fixtures(): void
     $want = static fn (string $table, string $type): bool => array_key_exists($type, $universe[$table] ?? []) && (wanted("$table:$type") || wantedMatrix('rsce-tao') && str_starts_with($type, 'rsce_tao_'));
     $any = [];
 
-    foreach ([['tl_content', [...TAO_CONTENT, 'accordionSingle', 'player', 'rs_columns_start', 'rs_columns_stop', 'rs_column_start', 'rs_column_stop']], ['tl_module', [...TAO_MODULE, 'faqlist']], ['tl_form_field', ['altcha', 'mp_form_pageswitch', 'countryselect']]] as [$table, $types]) {
+    foreach ([['tl_content', [...TAO_CONTENT, 'accordionSingle', 'player', 'vimeo', 'rs_columns_start', 'rs_columns_stop', 'rs_column_start', 'rs_column_stop']], ['tl_module', [...TAO_MODULE, 'faqlist', 'quicklink', 'quicknav', 'rssReader']], ['tl_form_field', ['altcha', 'mp_form_pageswitch', 'countryselect']]] as [$table, $types]) {
         foreach ($types as $type) {
             $want($table, $type) && $any[] = "$table:$type";
         }
@@ -2781,6 +2755,7 @@ function l2Fixtures(): void
 
     $plain = [
         'accordionSingle' => ['title' => "$marker-akkordeon", 'mooHeadline' => 'acli Bereich', 'mooStyle' => 'acli-style', 'mooClasses' => ['acli-a', 'acli-b'], 'text' => '<p>acli Akkordeon Ä &amp; „Text“</p>', 'addImage' => true, 'singleSRC' => $ctx['png'], 'fullsize' => true, 'size' => [100, 80, 'crop'], 'floating' => 'left', 'overwriteMeta' => true, 'alt' => 'acli alt', 'imageTitle' => 'acli Titel', 'caption' => 'acli Legende', 'cssID' => ['acli-id', 'acli-klasse']],
+        'vimeo' => ['title' => "$marker-vimeo", 'vimeo' => '76979871', 'vimeoOptions' => ['vimeo_autoplay', 'vimeo_loop'], 'playerAspect' => '16:9', 'playerCaption' => 'acli Untertitel', 'playerStart' => '5', 'playerColor' => 'ff0000', 'cssID' => ['acli-id', 'acli-klasse']],
         'player' => ['title' => "$marker-player", 'playerSRC' => [$ctx['mp4']], 'posterSRC' => $ctx['png'], 'playerOptions' => ['player_autoplay', 'player_loop'], 'playerSize' => ['640', '360'], 'playerPreload' => 'metadata', 'playerCaption' => 'acli Untertitel', 'playerStart' => '0:05', 'playerStop' => '0:30', 'cssID' => ['acli-id', 'acli-klasse']],
     ];
 
@@ -2885,6 +2860,32 @@ function l2Fixtures(): void
         l2Stored('tl_module', 'faqlist', l1bFixture('tl_module', 'faqlist', ['--into='.$theme], ['name' => "$marker-faqlist", 'type' => 'faqlist', ...$values], true), $values);
     }
 
+    // Kernmodule ohne bisheriges Beispiel: quicklink, quicknav, rssReader. Der Feed zeigt auf eine Adresse, die nie antwortet
+    // (.invalid): Speichern und Lesen dürfen kein Netz brauchen, das belegt die Zeile kein-netz an den http_requests der Antwort.
+    if ($want('tl_module', 'quicklink')) {
+        $values = ['pages' => [$page], 'customLabel' => 'acli Sprungmenü', 'showProtected' => true, 'cssID' => ['acli-id', 'acli-klasse']];
+        l2Stored('tl_module', 'quicklink', l1bFixture('tl_module', 'quicklink', ['--into='.$theme], ['name' => "$marker-quicklink", 'type' => 'quicklink', ...$values], true), $values);
+    }
+
+    if ($want('tl_module', 'quicknav')) {
+        $values = ['customLabel' => 'acli Navigation', 'showLevel' => '2', 'hardLimit' => true, 'showProtected' => true, 'showHidden' => true, 'rootPage' => $page, 'cssID' => ['acli-id', 'acli-klasse']];
+        l2Stored('tl_module', 'quicknav', l1bFixture('tl_module', 'quicknav', ['--into='.$theme], ['name' => "$marker-quicknav", 'type' => 'quicknav', ...$values], true), $values);
+    }
+
+    if ($want('tl_module', 'rssReader')) {
+        $values = ['rss_feed' => "https://acli-feed.invalid/a.xml\nhttps://acli-feed.invalid/b.xml", 'numberOfItems' => '5', 'perPage' => '3', 'skipFirst' => '1', 'rss_cache' => '300', 'rss_template' => 'rss_items_only', 'cssID' => ['acli-id', 'acli-klasse']];
+        $id = l1bFixture('tl_module', 'rssReader', ['--into='.$theme], ['name' => "$marker-rssreader", 'type' => 'rssReader', ...$values], true);
+        l2Stored('tl_module', 'rssReader', $id, $values);
+
+        if ($id > 0) {
+            [$exit, $json] = console(['agent:record:update', 'tl_module', (string) $id, '--operator=it-admin'], ['rss_feed' => "https://acli-feed.invalid/c.xml", 'perPage' => '4']);
+            $requests = (array) ($json['http_requests'] ?? []);
+            row('tl_module', 'rssReader', 'kein-netz', 'it-admin', 0 === $exit && [] === $requests ? 'ok' : 'fehler', 0 === $exit && [] === $requests
+                ? 'record:update der Feed-Adresse (.invalid) ohne Netzabruf (http_requests leer)'
+                : "Exit $exit, http_requests ".json_encode($requests));
+        }
+    }
+
     // mp_forms (Seitenwechsel), countryselect, conditionalformfields: gesendete Nichtstandardwerte, vor jeder Kopie gegen record:get.
     $form = ['--into='.l1bBase('form')];
 
@@ -2925,7 +2926,7 @@ function l2Fixtures(): void
 }
 
 /**
- * RSCE-Elemente und -Module der Produktion (rsce_tao_*): Nachweise unabhängig vom Befehl. (1) record:get liefert die gefüllte
+ * RSCE-Elemente und -Module der Referenzinstallation (rsce_tao_*): Nachweise unabhängig vom Befehl. (1) record:get liefert die gefüllte
  * Nutzlast zurück; (2) get --palette → create: rsce_data von Original und Kopie byte-gleich (HEX) und record:get der Kopie gleich
  * der gesendeten Nutzlast; (3) ein Unterwert (in einer Liste: Eintrag 2, erstes Textfeld) geändert: nur dieser Wert ändert sich
  * (JSON der Spalte vor/nach), neue Version, dropped leer. Backend-Orakel bleibt tests/Integration/RsceTest.php (testTaoRoundTrip).
@@ -4525,7 +4526,7 @@ function templateMatrix(): void
 }
 
 /*
- * Eigene Bundles (E1): Grenzen aus docs/recherche/eigene-bundles-messung-2026-10-04.md als Matrixzeilen. Jede Zeile belegt den
+ * Eigene Bundles: Grenzen als Matrixzeilen. Jede Zeile belegt den
  * gemessenen Ist-Zustand unabhängig vom Befehl (SQL, CHECKSUM TABLE, HTTP mit Contao-Cache, Nominatim-Attrappe) und stellt
  * ihren Ausgangszustand selbst wieder her. E2 hat Regex-Sperre, Warnungen (emptied_fields, contao_messages), Invalidierung
  * der Karten und den leeren Schlüssel-Wert-Assistenten nachgezogen; die Zeilen belegen den neuen Stand.
@@ -4663,7 +4664,7 @@ if (wantedMatrix('templates')) {
 }
 
 /*
- * P1 Prod-Lücken (docs/plan-prod-luecken.md): numero2/contao-opengraph3 (og_properties) und terminal42/contao-leads, nur im
+ * Lücken bei verbreiteten Erweiterungen: numero2/contao-opengraph3 (og_properties) und terminal42/contao-leads, nur im
  * dritten Instanzpaar (acli-c53c/acli-c57c) mit tests/live/prod-testdaten.sh. Nachweise an der DB-Spalte (HEX) und mit
  * CHECKSUM TABLE; was eine Zeile ändert, stellt sie selbst zurück.
  */
@@ -4790,7 +4791,7 @@ function prodMatrix(): void
 }
 
 if ([] !== sql("SHOW TABLES LIKE 'tl_lead'") && [] !== sql("SHOW COLUMNS FROM tl_page LIKE 'og_properties'") && (wantedMatrix('prod'))) {
-    fwrite(STDERR, "$version Prod-Lücken (opengraph3, Leads)\n");
+    fwrite(STDERR, "$version Lücken gegenüber der Referenzinstallation (opengraph3, Leads)\n");
     prodMatrix();
 }
 

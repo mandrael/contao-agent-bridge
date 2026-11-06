@@ -527,7 +527,7 @@ class CustomElementData
     }
 
     /**
-     * Datei wie in M8: UUID und Pfad (null, wenn die UUID in tl_files fehlt).
+     * Datei: UUID und Pfad (null, wenn die UUID in tl_files fehlt).
      *
      * @return array{uuid: mixed, path: string|null}
      */

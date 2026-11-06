@@ -146,4 +146,49 @@ class FachbefehleTest extends IntegrationTestCase
         [$exit, $json] = $this->console(['agent:log:list', '--source=XX']);
         $this->assertSame([2, 'invalid_input'], [$exit, $json['code']]);
     }
+
+    /**
+     * Die Suche läuft auf dem geschwärzten Text: ein geschwärzter Wert ist weder über Treffer noch über `more` erkennbar.
+     */
+    public function testLogSearchIgnoresRedactedValues(): void
+    {
+        $marker = 'zq'.bin2hex(random_bytes(4));
+        $source = 'BE';
+
+        try {
+            // Zwei ältere Zeilen zeigen den Suchbegriff, drei neuere tragen ihn nur als geheimen Wert (erscheint als ***).
+            foreach (['note '.$marker.' shown A', 'note '.$marker.' shown B', 'reset failed token='.$marker.'&x=1', 'reset failed token='.$marker.'&x=2', 'reset failed token='.$marker.'&x=3'] as $text) {
+                $this->sql("INSERT INTO tl_log (tstamp, source, action, username, text, func, uri) VALUES (UNIX_TIMESTAMP(), '$source', 'ACLITEST', '', '$text', '', '')");
+            }
+
+            $json = $this->listLog('--search='.$marker);
+            $this->assertSame(2, $json['count'], json_encode($json));
+            $this->assertFalse($json['more']);
+            $this->assertSame(['note '.$marker.' shown B', 'note '.$marker.' shown A'], array_column($json['entries'], 'text'));
+
+            // Zu wenige Treffer im ersten Stapel von limit+1 Zeilen: more muss trotzdem stimmen.
+            $json = $this->listLog('--search='.$marker, '--limit=1');
+            $this->assertSame([1, true], [$json['count'], $json['more']], json_encode($json));
+
+            // Teile des geheimen Werts finden nichts; der übrige Text derselben Zeile schon.
+            $this->assertSame(0, $this->listLog('--search=token='.$marker)['count']);
+            $this->assertSame(0, $this->listLog('--search=reset failed token='.$marker)['count']);
+            $json = $this->listLog('--search=reset failed', '--limit=10');
+            $this->assertSame(3, $json['count'], json_encode($json));
+            $this->assertSame(['reset failed token=***&x=3', 'reset failed token=***&x=2', 'reset failed token=***&x=1'], array_column($json['entries'], 'text'));
+        } finally {
+            $this->sql("DELETE FROM tl_log WHERE source = '$source' AND action = 'ACLITEST' AND text LIKE '%$marker%'");
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function listLog(string ...$options): array
+    {
+        [$exit, $json] = $this->console(['agent:log:list', '--action=ACLITEST', ...$options]);
+        $this->assertSame(0, $exit, json_encode($json));
+
+        return $json;
+    }
 }

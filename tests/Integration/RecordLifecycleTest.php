@@ -14,6 +14,9 @@ class RecordLifecycleTest extends IntegrationTestCase
     /** @var list<int> */
     private array $created = [];
 
+    /** @var list<int> */
+    private array $createdNews = [];
+
     private string $marker;
 
     protected function setUp(): void
@@ -27,6 +30,10 @@ class RecordLifecycleTest extends IntegrationTestCase
     {
         foreach ($this->created as $id) {
             $this->console(['agent:record:delete', 'tl_content', (string) $id, '--operator=it-admin']);
+        }
+
+        foreach ($this->createdNews as $id) {
+            $this->console(['agent:record:delete', 'tl_news', (string) $id, '--operator=it-admin']);
         }
 
         parent::tearDown();
@@ -246,6 +253,68 @@ class RecordLifecycleTest extends IntegrationTestCase
         $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_content WHERE id = $id"));
     }
 
+    public function testRestoreChecksTheRightsOnTheRestoredState(): void
+    {
+        $news = (int) $this->sqlValue('SELECT id FROM tl_news ORDER BY id LIMIT 1');
+
+        // Elementtyp swiper hat die Redakteursgruppe nicht freigegeben; der heutige Typ text schon.
+        [$exit, $json] = $this->console(['agent:record:create', 'tl_content', '--into='.$news, '--ptable=tl_news', '--operator=it-admin'], ['type' => 'swiper']);
+        $this->assertSame(0, $exit, json_encode($json));
+        $id = $this->created[] = $json['id'];
+        $this->ok(['agent:record:update', 'tl_content', (string) $id, '--operator=it-admin'], ['type' => 'text', 'text' => '<p>'.$this->marker.'</p>']);
+        $row = $this->sql("SELECT * FROM tl_content WHERE id = $id");
+
+        foreach ([[], ['--dry-run']] as $flags) {
+            [$exit, $json] = $this->console(['agent:version:restore', 'tl_content', (string) $id, '1', '--operator=it-editor', ...$flags]);
+            $this->assertSame([3, 'denied'], [$exit, $json['code']], json_encode($json));
+        }
+
+        $this->assertSame($row, $this->sql("SELECT * FROM tl_content WHERE id = $id"), 'A denied restore must not change the record');
+
+        // Gegenprobe: eine Version mit erlaubtem Typ stellt der Redakteur wieder her.
+        $this->ok(['agent:record:update', 'tl_content', (string) $id, '--operator=it-admin'], ['text' => '<p>changed</p>']);
+        $this->ok(['agent:version:restore', 'tl_content', (string) $id, '2', '--operator=it-editor']);
+        $this->assertSame('<p>'.$this->marker.'</p>', $this->sqlValue("SELECT text FROM tl_content WHERE id = $id"));
+    }
+
+    public function testEditorUndoesAllowedParentWithChildren(): void
+    {
+        $archive = (int) $this->sqlValue('SELECT id FROM tl_news_archive ORDER BY id LIMIT 1');
+        $news = $this->createdNews[] = $this->ok(['agent:record:create', 'tl_news', '--into='.$archive, '--operator=it-editor'], ['headline' => $this->marker])['id'];
+        $child = $this->ok(['agent:record:create', 'tl_content', '--into='.$news, '--ptable=tl_news', '--operator=it-editor'], ['type' => 'text', 'text' => '<p>'.$this->marker.'</p>'])['id'];
+        $undoId = $this->ok(['agent:record:delete', 'tl_news', (string) $news, '--operator=it-editor'])['undo_id'];
+
+        // Die Kindzeile hängt an einer News, die vor dem Wiederherstellen fehlt: kein Grund zur Ablehnung.
+        $json = $this->ok(['agent:undo', (string) $undoId, '--operator=it-editor']);
+        $this->assertSame(['tl_news' => [$news], 'tl_content' => [$child]], $json['restored']);
+        $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_content WHERE id = $child"));
+    }
+
+    public function testUndoRefusesForbiddenChildRowAndKeepsEntry(): void
+    {
+        $news = (int) $this->sqlValue('SELECT id FROM tl_news ORDER BY id LIMIT 1');
+        $editor = $this->sqlValue("SELECT id FROM tl_user WHERE username = 'h.lewis'");
+        $main = (int) $this->sqlValue('SELECT MAX(id) FROM tl_content') + 100;
+        $child = $main + 1;
+
+        // Hauptzeile ist erlaubt (text), die zweite Zeile nicht (swiper ist für die Redakteursgruppe nicht freigegeben).
+        $data = addslashes(serialize(['tl_content' => [
+            ['id' => $main, 'pid' => $news, 'ptable' => 'tl_news', 'type' => 'text', 'tstamp' => 1],
+            ['id' => $child, 'pid' => $news, 'ptable' => 'tl_news', 'type' => 'swiper', 'tstamp' => 1],
+        ]]));
+        $this->sql("INSERT INTO tl_undo (pid, tstamp, fromTable, query, affectedRows, data) VALUES ($editor, UNIX_TIMESTAMP(), 'tl_content', '', 2, '$data')");
+        $undoId = (string) $this->sqlValue('SELECT MAX(id) FROM tl_undo');
+
+        try {
+            [$exit, $json] = $this->console(['agent:undo', $undoId, '--operator=it-editor']);
+            $this->assertSame([3, 'denied'], [$exit, $json['code']], json_encode($json));
+            $this->assertSame('0', $this->sqlValue("SELECT COUNT(*) FROM tl_content WHERE id IN ($main, $child)"), 'Nothing may be restored');
+            $this->assertSame('1', $this->sqlValue("SELECT COUNT(*) FROM tl_undo WHERE id = $undoId"), 'The undo entry must stay');
+        } finally {
+            $this->sql("DELETE FROM tl_undo WHERE id = $undoId");
+        }
+    }
+
     public function testInvalidPositionIsRejected(): void
     {
         [$a] = $this->firstTwoElements();
@@ -254,6 +323,20 @@ class RecordLifecycleTest extends IntegrationTestCase
             [$exit, $json] = $this->console(['agent:record:create', 'tl_content', ...$options, '--operator=it-admin'], ['type' => 'text']);
             $this->assertSame([2, 'invalid_input'], [$exit, $json['code']], implode(' ', $options));
         }
+    }
+
+    /**
+     * @param list<string>                    $args
+     * @param array<string, mixed>|null $stdin
+     *
+     * @return array<string, mixed>
+     */
+    private function ok(array $args, array|null $stdin = null): array
+    {
+        [$exit, $json] = $this->console($args, $stdin);
+        $this->assertSame(0, $exit, json_encode($json));
+
+        return $json;
     }
 
     /**

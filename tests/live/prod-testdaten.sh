@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# P1: Testdaten für die Prod-Lücken (numero2/contao-opengraph3, terminal42/contao-leads) in einer DDEV-Testinstanz.
+# P1: Testdaten für die Lücken gegenüber der Referenzinstallation (numero2/contao-opengraph3, terminal42/contao-leads) in einer DDEV-Testinstanz.
 # Aufruf: tests/live/prod-testdaten.sh ~/ddev/agent-cli/acli-c53c
 # Voraussetzung: beide Pakete installiert, contao:migrate gelaufen, Demo-Daten (Wurzelseite 1, Nachrichtenarchiv, Kalender
 # „Contao Example Events“, FAQ-Kategorie), Instanz ohne diese Testdaten (sonst Abbruch).
@@ -61,7 +61,7 @@ og do=page "$page_root" profile '[["og_profile_first_name","Zoë"],["og_profile_
 og do=page "$page_fallback" article '[["og_article_author","Autorin Eins"],["og_article_author","Autor <Zwei>"],["og_article_section","Sektion"]]'
 og "do=news&table=tl_news" "$news" article "$(jq -nc --arg s "$special" '[["og_description",$s],["og_article_author","A & B"],["og_article_author","A & B"]]')"
 # Termine erlauben nur website, Nachrichten nur article (allowedOpenGraphTypes); Datum (book) an der FAQ.
-og "do=calendar&table=tl_calendar_events" "$event" website '[["og_description","Termin & <mehr>"],["og_site_name","NK"],["og_site_name","NK"]]'
+og "do=calendar&table=tl_calendar_events" "$event" website '[["og_description","Termin & <mehr>"],["og_site_name","Test"],["og_site_name","Test"]]'
 og "do=faq&table=tl_faq" "$faq" book '[["og_book_release_date","2026-10-05 14:30"],["og_book_tag","Tag & eins"],["og_book_tag","Tag \"zwei\""],["og_book_isbn","978-3-16-148410-0"]]'
 
 # --- Leads: Upload-Ordner, Formular mit Leads-Speicherung, Seite mit Formular, eine Einsendung über das Frontend

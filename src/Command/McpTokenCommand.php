@@ -12,7 +12,7 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
-#[AsCommand('agent:mcp:token', 'Manages the access keys of the MCP endpoint: create (prints the key once), list, revoke; only for operators whose backend user is an administrator. Never offered as an MCP tool.')]
+#[AsCommand('agent:mcp:token', 'Manages the access keys of the MCP endpoint: create (prints the key once; needs an operator whose backend user is an administrator), list, revoke (list and revoke need only console access). Never offered as an MCP tool.')]
 class McpTokenCommand extends AbstractAgentCommand
 {
     private const DEFAULT_DAYS = 90;

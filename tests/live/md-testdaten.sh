@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # MD0: Testdaten für mandrael/contao-member-directory in einer DDEV-Testinstanz (Contao 5.3 oder 5.7) anlegen.
 # Aufruf: tests/live/md-testdaten.sh ~/ddev/agent-cli/acli-c57
-# Voraussetzung: Bundle installiert, contao:migrate gelaufen, Nominatim-Attrappe aktiv (docs/recherche/member-directory-recherche-2026-10-04.md
-# Abschnitt 7), keine MD-Testdaten vorhanden (sonst Abbruch). Nur erfundene Personen und Adressen @example.test.
+# Voraussetzung: Bundle installiert, contao:migrate gelaufen, Nominatim-Attrappe aktiv, keine MD-Testdaten vorhanden (sonst Abbruch). Nur erfundene Personen und Adressen @example.test.
 # Angelegt wird über die Bridge (Operator claude); Zustände, die kein Bridge-Weg setzt oder die gesperrt sind
 # (Antrag, Veröffentlichung, Gruppen, gesperrtes Konto), per SQL als Ausgangslage.
 # Danach: Dateiarchiv <instanz>/.acli-md-files.tar (Snapshots sichern nur die DB) und tests/live/md-fixture-<5.x>.json.

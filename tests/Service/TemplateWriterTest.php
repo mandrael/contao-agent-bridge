@@ -14,7 +14,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 /**
- * Gegenprobe zu Review T2 (Cache-Fehler nach dem Austausch): Ein HTTP-Cache-Client, der beim Leeren wirft, ergibt
+ * Gegenprobe zu (Cache-Fehler nach dem Austausch): Ein HTTP-Cache-Client, der beim Leeren wirft, ergibt
  * „failed“ statt „cleared“; replace() macht daraus Exit 1 inconsistent mit Sicherungskennung.
  */
 class TemplateWriterTest extends TestCase
@@ -54,7 +54,7 @@ class TemplateWriterTest extends TestCase
     }
 
     /**
-     * Gegenprobe Review T2b, Punkt 1: Zwischen Prüfung und Entfernen ersetzt jemand die Datei. Die fremde Fassung geht
+     * Gegenprobe: Zwischen Prüfung und Entfernen ersetzt jemand die Datei. Die fremde Fassung geht
      * nie verloren: zurück an ihren Platz (Exit 4) bzw., wenn dort schon wieder etwas liegt, in der Sicherung.
      */
     public function testRemoveIfUnchangedNeverLosesAForeignVersion(): void

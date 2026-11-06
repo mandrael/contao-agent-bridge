@@ -9,7 +9,7 @@ use Mandrael\ContaoAgentBridgeBundle\AgentException;
 /**
  * mandrael/contao-autolink: Begriffe mit regex=1 laufen im Frontend ungeprüft als preg_replace() über jeden Textknoten
  * jeder Seite. Ein Muster, das nicht kompiliert oder am Backtracking-Limit scheitert, leert den Text (preg_replace()
- * liefert NULL), und die Seite landet so im HTTP-Cache (docs/recherche/eigene-bundles-messung-2026-10-04.md, Abschnitt 2).
+ * liefert NULL), und die Seite landet so im HTTP-Cache.
  * ReDoS ist nicht verlässlich erkennbar: Ergibt ein Schreibvorgang (auch agent:undo) regex=1 und ist der Begriff danach
  * vorgemerkt (published, stop leer oder in der Zukunft; start egal, ein zukünftiger Start wird später ohne Bridge aktiv),
  * muss das Muster kompilieren (sonst validation) und der Aufruf braucht --force (sonst denied). Geprüft wird, wenn regex oder

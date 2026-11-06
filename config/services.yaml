@@ -2,8 +2,8 @@ parameters:
     # Operator-Etikett => Backend-Benutzername. Leer = jeder Schreibzugriff wird verweigert.
     # In der Contao-Installation überschreiben (config/config.yaml, parameters).
     agent_bridge.operators: {}
-    # Hinweis auf stderr nach cache:clear, about und schreibendem SQL. false = aus (wirkt nach dem nächsten Container-Neubau).
-    agent_bridge.console_hint: true
+    # Hinweis auf stderr nach cache:clear, about und schreibendem SQL. Standard aus; true = ein (wirkt nach dem nächsten Container-Neubau).
+    agent_bridge.console_hint: false
     # MCP über HTTPS. Aus = Route nicht registriert (wirkt nach cache:clear). Die Zugangsschlüssel stehen in der Tabelle
     # tl_agent_bridge_token (agent:mcp:token), nicht hier.
     agent_bridge.mcp.enabled: false

@@ -671,6 +671,10 @@ class RecordWriter
                 throw new AgentException('conflict', 'The records could not be restored (an ID is already in use).');
             }
 
+            // Die Voter prüfen Kindzeilen gegen den Elternsatz, der vor dem Undo fehlt: erst jetzt prüfbar. Eine Verweigerung
+            // rollt die ganze Transaktion zurück (Zeilen und Löschung des tl_undo-Eintrags), der Eintrag bleibt.
+            $this->assertRestoredRowsAllowed($undo['fromTable'], $data);
+
             $restored = [];
 
             foreach ($data as $table => $rows) {
@@ -715,8 +719,9 @@ class RecordWriter
             // Der Konstruktor führt die onload_callbacks aus; der Plan rechnet mit derselben DCA wie Versions::restore().
             $dc = new DcAgent($table);
 
-            // Auch im Probelauf: darf der Benutzer diesen Datensatz bearbeiten (wie edit())?
-            if (null === $dc->getCurrentRecord() || !System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new UpdateAction($table, $before))) {
+            // Auch im Probelauf: darf der Benutzer diesen Datensatz bearbeiten (wie edit())? Mit dem Versionsstand als neuen
+            // Werten, sonst prüft z. B. die Typfreigabe nur den heutigen Elementtyp und nicht den wiederhergestellten.
+            if (null === $dc->getCurrentRecord() || !System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new UpdateAction($table, $before, $data))) {
                 throw new AgentException('denied', \sprintf('The backend user may not edit %s.id=%d.', $table, $id));
             }
 
@@ -1567,6 +1572,29 @@ class RecordWriter
     }
 
     /**
+     * Alle wiederhergestellten Zeilen außer der Hauptzeile (die prüft assertUndoAllowed() vorab) müssen CreateAction bestehen;
+     * Contaos undo() fügt sie sonst ungeprüft ein.
+     *
+     * @param array<mixed> $data
+     */
+    private function assertRestoredRowsAllowed(string $fromTable, array $data): void
+    {
+        $security = System::getContainer()->get('security.helper');
+
+        foreach ($data as $table => $rows) {
+            Controller::loadDataContainer((string) $table);
+
+            foreach (array_values((array) $rows) as $index => $row) {
+                if (($table === $fromTable && 0 === $index) || (\is_array($row) && $security->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new CreateAction((string) $table, $row)))) {
+                    continue;
+                }
+
+                throw new AgentException('denied', \sprintf('The backend user may not restore a record of table "%s" contained in this undo entry; nothing was restored.', $table));
+            }
+        }
+    }
+
+    /**
      * undo() invalidiert nur tl_undo; ohne diese Tags zeigt die Seite den gelöschten Stand bis zum Cache-Ablauf.
      *
      * @param array<string, list<array<string, mixed>>> $data
@@ -1807,7 +1835,7 @@ class RecordWriter
     /**
      * Zeilen eines rowWizard streng prüfen, bevor Contao etwas anlegt: das Widget verwirft unbekannte Spalten und Spalten
      * ohne Eingabefeld still, nimmt Objekte mit Schlüsseln als Zeilen, speichert Arrays in Textzellen, prüft min/max nur im
-     * Browser und bricht bei einem String mit TypeError ab (gemessen 05.10.2026, Contao 5.7; Review Codex). null oder ''
+     * Browser und bricht bei einem String mit TypeError ab (gemessen 05.10.2026, Contao 5.7). null oder ''
      * heißt keine Zeile (record:get liefert null für eine leere Spalte), {} wird abgelehnt; jede Zeile nennt jede Spalte.
      * Felder mit anderen als einfachen Spalten sperrt RecordReader::simpleRows() schon vorher. Datum und Zeit stehen als Text
      * im Format der Systemeinstellungen.
@@ -1838,7 +1866,7 @@ class RecordWriter
                 throw new AgentException('invalid_input', \sprintf('Row %d of field "%s" must be an object with the columns %s.', $i, $field, implode(', ', $keys)), [$field.'['.$i.']' => 'object']);
             }
 
-            // Das Widget setzt jede nicht gesendete Spalte auf null: Teilzeilen löschten still (Review dsh).
+            // Das Widget setzt jede nicht gesendete Spalte auf null: Teilzeilen löschten still.
             if ([] !== ($missing = array_diff($keys, array_keys($row)))) {
                 throw new AgentException('invalid_input', \sprintf('Row %d of field "%s" lacks the columns %s; send every column (null for empty), as record:get returns them.', $i, $field, implode(', ', $missing)), [$field.'['.$i.']' => 'incomplete']);
             }
@@ -1871,7 +1899,7 @@ class RecordWriter
                 }
 
                 // Mehrfachwerte (Auswahl, Checkbox, Text mit size) nur als Liste; eine leere Liste füllt keine Pflichtzelle, die
-                // das Unter-Widget sonst annähme (Review Codex Runde 2).
+                // das Unter-Widget sonst annähme.
                 $multiple = (bool) ($columns[$column]['eval']['multiple'] ?? false);
                 $scalar = static fn (mixed $v): bool => null === $v || \is_scalar($v);
 

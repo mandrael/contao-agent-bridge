@@ -1,7 +1,7 @@
 <?php
 
 // RowWizardTest (nur Contao 5.7): als contao/dca/tl_content.php der Instanz nur während eines Tests. Das Kernfeld data
-// (rowWizard, text NULL) bekommt die Spalten von courseDates (Datum/Zeit mit rgxp, Datepicker) plus Pflicht, gruppierte
+// (rowWizard, text NULL) bekommt die Spalten von Terminfeldern (Datum/Zeit mit rgxp, Datepicker) plus Pflicht, gruppierte
 // Auswahl, Checkbox, Zeilengrenzen und den Schalter „enable“. RowWizardTest hängt für die Sperrprobe eine Dateispalte an.
 $GLOBALS['TL_DCA']['tl_content']['fields']['data']['fields'] = [
     'dateFrom' => ['label' => ['Von', ''], 'inputType' => 'text', 'eval' => ['rgxp' => 'date', 'mandatory' => true, 'datepicker' => true]],
