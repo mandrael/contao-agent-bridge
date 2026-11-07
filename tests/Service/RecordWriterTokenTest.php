@@ -28,5 +28,6 @@ class RecordWriterTokenTest extends TestCase
         $this->assertTrue($mentions('a:1:{s:8:"apiToken";s:1:"x";}'));
         $this->assertFalse($mentions('{"text":"Grüße"}'));
         $this->assertFalse($mentions(''));
+        $this->assertFalse($mentions('{"sections":[{"rows":[{"cards":[{"title":"alt"}]}]}]}'));
     }
 }

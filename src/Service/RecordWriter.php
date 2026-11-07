@@ -849,8 +849,13 @@ class RecordWriter
             $decoded = @unserialize($raw, ['allowed_classes' => false]);
         }
 
-        if (!\is_array($decoded) || $depth > 5) {
-            return \is_array($decoded);
+        if (!\is_array($decoded)) {
+            return false;
+        }
+
+        // Tiefer als jede gewöhnliche RSCE-Liste: lieber ablehnen als nicht prüfen.
+        if ($depth > 32) {
+            return true;
         }
 
         foreach ($decoded as $key => $value) {
@@ -876,7 +881,9 @@ class RecordWriter
         }
 
         // Formulardaten: was der Filter entfernt oder schwärzt (Anmelde-UUIDs, Token), zählt.
-        if ('form_data' === $column && $this->reader->redactFormData($raw) !== $raw) {
+        $normal = \is_array($json = json_decode($raw, true)) ? (string) json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $raw;
+
+        if ('form_data' === $column && $this->reader->redactFormData($raw) !== $normal) {
             return true;
         }
 
