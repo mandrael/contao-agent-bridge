@@ -176,6 +176,15 @@ class FachbefehleTest extends IntegrationTestCase
             $json = $this->listLog('--search=reset failed', '--limit=10');
             $this->assertSame(3, $json['count'], json_encode($json));
             $this->assertSame(['reset failed token=***&x=3', 'reset failed token=***&x=2', 'reset failed token=***&x=1'], array_column($json['entries'], 'text'));
+
+            // Sichtbarer Text, der erst durch Dekodieren entsteht, wird gefunden, unabhängig vom geschwärzten Wert daneben
+            // (ein Vorfilter auf dem Rohtext träfe nur die Zeile, deren Geheimnis den Begriff enthält).
+            foreach (['probe '.$marker.' y=%77 token=www', 'probe '.$marker.' y=%77 token=kkk'] as $text) {
+                $this->sql("INSERT INTO tl_log (tstamp, source, action, username, text, func, uri) VALUES (UNIX_TIMESTAMP(), '$source', 'ACLITEST', '', '$text', '', '')");
+            }
+
+            $json = $this->listLog('--search=y=w', '--limit=10');
+            $this->assertSame(2, $json['count'], json_encode($json));
         } finally {
             $this->sql("DELETE FROM tl_log WHERE source = '$source' AND action = 'ACLITEST' AND text LIKE '%$marker%'");
         }

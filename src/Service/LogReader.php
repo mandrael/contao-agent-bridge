@@ -68,13 +68,9 @@ class LogReader
             $params[] = (new \DateTimeImmutable($filters['since']))->getTimestamp();
         }
 
-        if (isset($filters['search'])) {
-            $where[] = 'text LIKE ?';
-            $params[] = '%'.addcslashes($filters['search'], '%_\\').'%';
-        }
-
-        // Ohne Suche genügt ein Abruf. Mit Suche ist SQL-LIKE nur der Vorfilter auf dem rohen Text; entschieden wird auf dem
-        // geschwärzten Text (matchesSearch), in Stapeln nach ID absteigend, bis limit+1 Treffer da sind oder die Zeilen enden.
+        // Ohne Suche genügt ein Abruf. Mit Suche entscheidet allein der geschwärzte Text (matchesSearch), in Stapeln nach ID
+        // absteigend, bis limit+1 Treffer da sind oder die Zeilen enden. Kein LIKE-Vorfilter auf dem Rohtext: er hinge vom
+        // geschwärzten Wert ab (Treffer nur, wenn der Begriff auch im Geheimnis steht) und verwürfe dekodierten Text.
         $batch = isset($filters['search']) ? 500 : $limit + 1;
         $rows = [];
         $last = null;
