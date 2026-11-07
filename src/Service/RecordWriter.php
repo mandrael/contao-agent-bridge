@@ -798,12 +798,54 @@ class RecordWriter
         $old = $this->reader->expandVirtual($table, $data);
         $now = $this->reader->expandVirtual($table, $before);
 
-        foreach ($GLOBALS['TL_DCA'][$table]['fields'] ?? [] as $field => $config) {
-            if (isset($config['targetColumn']) && (RecordReader::isSecretName((string) $field) || RecordReader::flaggedHidden($config) || RecordReader::flaggedHidden($GLOBALS['TL_DCA'][$table]['fields'][$config['targetColumn']] ?? []))
+        $fields = $GLOBALS['TL_DCA'][$table]['fields'] ?? [];
+
+        foreach ($fields as $field => $config) {
+            // Bleibt die Zielspalte ohnehin stehen (versionize=false), holt Contao nichts zurück.
+            if (isset($config['targetColumn']) && false !== ($fields[$config['targetColumn']]['eval']['versionize'] ?? null)
+                && (RecordReader::isSecretName((string) $field) || RecordReader::flaggedHidden($config) || RecordReader::flaggedHidden($fields[$config['targetColumn']] ?? []))
                 && ($old[$field] ?? null) !== ($now[$field] ?? null)) {
                 throw new AgentException('denied', \sprintf('Version %d of %s.id=%d holds another value of the secret field %s; restoring it would bring back an old access value. Restore it in the backend.', $version, $table, $id, $field), [(string) $field => 'secret']);
             }
         }
+
+        // Jede JSON-Spalte, die Contao ganz zurückschreibt (rsce_data, jsonData mit Schlüsseln ohne Felddefinition): Schlüssel auf
+        // „token“ in beliebiger Tiefe müssen in Version und heutigem Stand gleich sein.
+        foreach ($data as $column => $value) {
+            if (!\is_string($value) || false === ($fields[$column]['eval']['versionize'] ?? null) || !\is_array($versioned = json_decode($value, true))) {
+                continue;
+            }
+
+            $current = json_decode((string) ($before[$column] ?? ''), true);
+
+            if (self::secretValues($versioned) !== self::secretValues(\is_array($current) ? $current : [])) {
+                throw new AgentException('denied', \sprintf('Version %d of %s.id=%d holds other values under secret keys in %s; restoring it would bring back or drop an access value. Restore it in the backend.', $version, $table, $id, $column), [(string) $column => 'secret']);
+            }
+        }
+    }
+
+    /**
+     * Werte unter Schlüsseln auf „token“ in beliebiger Tiefe, nach Pfad sortiert.
+     *
+     * @param array<mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function secretValues(array $data, string $path = ''): array
+    {
+        $found = [];
+
+        foreach ($data as $key => $value) {
+            if (\is_string($key) && RecordReader::isSecretName($key)) {
+                $found[$path.'/'.$key] = $value;
+            } elseif (\is_array($value)) {
+                $found += self::secretValues($value, $path.'/'.$key);
+            }
+        }
+
+        ksort($found);
+
+        return $found;
     }
 
     /**

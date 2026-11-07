@@ -543,6 +543,17 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
             $this->assertClean($refused, 'version:restore virtual');
             $this->assertSame($state, $this->sql("SELECT jsonData, text FROM tl_content WHERE id = $child"));
         }
+
+        // Ein Token-Schlüssel ohne Felddefinition in der JSON-Spalte: die Version ohne ihn verwürfe ihn, also ebenso Exit 3.
+        $this->sql("UPDATE tl_content SET jsonData = JSON_SET(jsonData, '$.acliVirtToken', '{$this->marker}-SECRET', '$.acliGoneToken', '{$this->marker}-SECRET-ohne') WHERE id = $child");
+        $state = $this->sql("SELECT jsonData, text FROM tl_content WHERE id = $child");
+
+        foreach ([['--dry-run'], []] as $flags) {
+            $refused = $this->refused(['agent:version:restore', 'tl_content', $child, (string) $json['version'], '--operator=it-admin', ...$flags], 'denied');
+            $this->assertSame(['jsonData' => 'secret'], $refused['fields']);
+            $this->assertClean($refused, 'version:restore orphan token');
+            $this->assertSame($state, $this->sql("SELECT jsonData, text FROM tl_content WHERE id = $child"));
+        }
     }
 
     /**
