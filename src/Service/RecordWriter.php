@@ -802,7 +802,7 @@ class RecordWriter
 
         foreach ($fields as $field => $config) {
             // Bleibt die Zielspalte ohnehin stehen (versionize=false), holt Contao nichts zurück.
-            if (isset($config['targetColumn']) && false !== ($fields[$config['targetColumn']]['eval']['versionize'] ?? null)
+            if (isset($config['targetColumn']) && \array_key_exists($config['targetColumn'], $before) && false !== ($fields[$config['targetColumn']]['eval']['versionize'] ?? null)
                 && (RecordReader::isSecretName((string) $field) || RecordReader::flaggedHidden($config) || RecordReader::flaggedHidden($fields[$config['targetColumn']] ?? []))
                 && ($old[$field] ?? null) !== ($now[$field] ?? null)) {
                 throw new AgentException('denied', \sprintf('Version %d of %s.id=%d holds another value of the secret field %s; restoring it would bring back an old access value. Restore it in the backend.', $version, $table, $id, $field), [(string) $field => 'secret']);
@@ -811,21 +811,38 @@ class RecordWriter
 
         // JSON-Spalten, in denen die Bridge Schlüssel auf „token“ schwärzt (rsce_data, form_data, Zielspalten virtueller Felder),
         // schreibt Contao nur ganz zurück. Ändert die Version eine solche Spalte und steht „token“ in alter oder heutiger Fassung,
-        // ablehnen: fail-closed, auch wenn das Wort nur im Text vorkommt, und ohne Dekodieren, das Werte gleichsetzen könnte.
-        foreach ($data as $column => $value) {
+        // ablehnen: fail-closed, auch wenn das Wort nur im Text vorkommt; Werte werden nicht verglichen, nur der Rohtext.
+        // Über die heutigen Spalten: fehlt die Spalte in der Version, setzte Contao sie leer und verwürfe einen heutigen Token.
+        foreach ($before as $column => $current) {
             $container = \in_array($column, ['rsce_data', 'form_data'], true) || ($fields[$column]['virtualTarget'] ?? false);
 
-            if (!$container || !\array_key_exists($column, $before) || false === ($fields[$column]['eval']['versionize'] ?? null)) {
+            if (!$container || false === ($fields[$column]['eval']['versionize'] ?? null)) {
                 continue;
             }
 
+            $value = $data[$column] ?? '';
             $old = \is_scalar($value) ? (string) $value : serialize($value);
-            $now = (string) $before[$column];
+            $now = (string) $current;
 
-            if ($old !== $now && (false !== stripos($old, 'token') || false !== stripos($now, 'token'))) {
+            if ($old !== $now && (self::mentionsToken($old) || self::mentionsToken($now))) {
                 throw new AgentException('denied', \sprintf('Version %d of %s.id=%d changes %s, which holds access values under keys ending in "token" (or mentions them); restoring it could bring back or drop such a value. Restore it in the backend.', $version, $table, $id, $column), [(string) $column => 'secret']);
             }
         }
+    }
+
+    /**
+     * „token“ im Rohtext oder, wenn er JSON ist, im dekodierten Text (Unicode-Escapes wie Token, die der Lesefilter
+     * dekodiert und schwärzt).
+     */
+    private static function mentionsToken(string $raw): bool
+    {
+        if (false !== stripos($raw, 'token')) {
+            return true;
+        }
+
+        $decoded = json_decode($raw, true, 512, JSON_BIGINT_AS_STRING);
+
+        return null !== $decoded && false !== stripos((string) json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), 'token');
     }
 
     /**
