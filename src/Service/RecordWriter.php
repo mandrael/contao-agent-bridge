@@ -67,8 +67,9 @@ class RecordWriter
     private const MAIL_TABLES = ['tl_comments'];
 
     // Ohne Eingabefeld (Widgets schreiben sie nie) und auch durch version:restore nicht zu ändern: Versandstatus eines
-    // Newsletters (sent, date) und die Benachrichtigungsmarken eines Kommentars (notified, notifiedReply).
-    private const STATE_FIELDS = ['tl_newsletter' => ['sent', 'date'], 'tl_comments' => ['notified', 'notifiedReply']];
+    // Newsletters (sent, date), Benachrichtigungsmarken eines Kommentars (notified, notifiedReply), 2FA-Schalter eines Mitglieds.
+    // Passwörter, 2FA-Daten und Felder auf token gelten immer als solche (restoreVersion()).
+    private const STATE_FIELDS = ['tl_newsletter' => ['sent', 'date'], 'tl_comments' => ['notified', 'notifiedReply'], 'tl_member' => ['useTwoFactor']];
 
     // terminal42/contao-leads: PurgeCron löscht täglich Einsendungen (und mit leadPurgeUploads deren Dateien) aller Formulare
     // mit leadEnabled, leadMain=0 und leadPeriod; jede Änderung daran nur mit --force.
@@ -324,8 +325,8 @@ class RecordWriter
         $dc = new DcAgent($table);
 
         // Kaskade (ctable) in eine gesperrte Tabelle: vor jedem Schreiben und jedem ondelete_callback ablehnen, anhand
-        // desselben Löschplans, den delete() bildet (DcAgent::deletePlan(), liest nur). In acli-c53/c57 gibt es keine
-        // solche ctable (06.10.2026); die Sperre gilt für jede installierte Erweiterung.
+        // desselben Löschplans, den delete() bildet (DcAgent::deletePlan(), liest nur). Im Kern und in den
+        // getesteten Erweiterungen gibt es keine solche ctable; die Sperre gilt für jede installierte Erweiterung.
         if ([] !== ($locked = array_values(array_intersect(array_keys($dc->deletePlan($id)), [...RecordReader::BLOCKED_TABLES, ...RecordReader::UNREADABLE_TABLES, ...array_keys(self::READ_ONLY_TABLES)])))) {
             throw new AgentException('denied', \sprintf('Deleting this record would also delete records of table "%s", which agents cannot write.', implode('", "', $locked)));
         }
@@ -730,9 +731,12 @@ class RecordWriter
             // Der Konstruktor führt die onload_callbacks aus; der Plan rechnet mit derselben DCA wie Versions::restore().
             $dc = new DcAgent($table);
 
-            // Zustandsfelder bleiben, wie sie sind (wie versionize=false: Contao überspringt sie, der Plan meldet skipped_fields).
-            foreach (self::STATE_FIELDS[$table] ?? [] as $field) {
-                $GLOBALS['TL_DCA'][$table]['fields'][$field]['eval']['versionize'] = false;
+            // Zustandsfelder und Zugangsdaten bleiben, wie sie sind (wie versionize=false: Contao überspringt sie, der Plan meldet
+            // skipped_fields): eine alte Version darf ein geändertes Passwort oder 2FA-Geheimnis nicht wieder aktivieren.
+            foreach (array_keys($before) as $field) {
+                if (\in_array($field, self::STATE_FIELDS[$table] ?? [], true) || RecordReader::isSecretName($field) || RecordReader::flaggedHidden($GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [])) {
+                    $GLOBALS['TL_DCA'][$table]['fields'][$field]['eval']['versionize'] = false;
+                }
             }
 
             // Auch im Probelauf: darf der Benutzer diesen Datensatz bearbeiten (wie edit())? Mit dem Versionsstand als neuen

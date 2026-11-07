@@ -33,7 +33,7 @@ vendor/bin/contao-console contao:migrate
 
 **Nie `--with-deletes` verwenden:** Es löscht alle Tabellen und Spalten, die das aktuelle Datenbankschema nicht enthält, auch Daten anderer oder vorübergehend entfernter Erweiterungen. Die Bridge selbst braucht es nicht; sie legt nur eigene Tabellen und Spalten an.
 
-Ohne Konfiguration ist die Bridge gesperrt (fail-closed). Lege in `config/config.yaml` der Installation fest, welcher Operator-Name
+Ohne Konfiguration schreibt die Bridge nichts (fail-closed). Lesebefehle brauchen keinen Operator: wer die Konsole aufrufen darf, darf lesen. Lege in `config/config.yaml` der Installation fest, welcher Operator-Name
 welchem Backend-Benutzer entspricht; leer = gesperrt (siehe auch das Beispiel unter „Befehle“):
 
 ```yaml
@@ -210,7 +210,7 @@ als `[redacted]`. Hochgeladene Dateien einer Einsendung zählen als Verwendung; 
 **Newsletter und Kommentare** (`contao/newsletter-bundle`, `contao/comments-bundle`, optional): Verteiler (`tl_newsletter_channel`) und
 Newsletter (`tl_newsletter`) laufen über den normalen Schreibweg mit den Rechten des Benutzers; **versenden kann die Bridge nie**
 (kein Befehl und kein MCP-Werkzeug löst den Versand aus), der Versandstatus `sent`/`date` ist weder schreibbar noch lesbar und bleibt
-bei `version:restore` stehen. Abonnenten (`tl_newsletter_recipients`) sind nur lesbar (Schreiben Exit 3), ein Verteiler mit
+bei `version:restore` stehen. Abonnenten (`tl_newsletter_recipients`) sind direkt nur lesbar (Schreiben Exit 3; Ausnahme: `record:update tl_member --force` übernimmt wie Contao die Abos des Mitglieds), ein Verteiler mit
 Abonnenten lässt sich nicht löschen (Exit 3). Sperrliste und Kommentar-Abonnenten sind gesperrt (Lesen und Schreiben Exit 3). Kommentare
 (`tl_comments`) lesen, bearbeiten, freigeben und löschen Agenten wie im Backend; benachrichtigt das Speichern Abonnenten
 (Freigabe, Antwort), endet es ohne `--force` mit Exit 4 `conflict` und der Anzahl der Mails (auch mit `--dry-run`, der keine Mail

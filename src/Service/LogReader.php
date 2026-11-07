@@ -92,7 +92,7 @@ class LogReader
                 }
             }
 
-            $last = $batchRows[array_key_last($batchRows)]['id'] ?? null;
+            $last = $batchRows[\count($batchRows) - 1]['id'] ?? null;
         } while (\count($batchRows) === $batch && \count($rows) <= $limit && isset($filters['search']));
 
         $entries = array_map(function (array $row): array {

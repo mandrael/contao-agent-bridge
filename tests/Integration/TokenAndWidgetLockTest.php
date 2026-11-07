@@ -195,9 +195,10 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
             $this->assertClean($json, 'version:restore '.implode(' ', $flags));
         }
 
-        $this->assertContains('acliSecretTOKEN', $json['changed']);
+        $this->assertNotContains('acliSecretTOKEN', $json['changed']);
+        $this->assertContains('acliSecretTOKEN', $json['skipped_fields']);
         $this->assertArrayNotHasKey('acliSecretTOKEN', $json['values']);
-        $this->assertSame($this->marker.'-SECRET-v', $this->sqlValue("SELECT acliSecretTOKEN FROM tl_news WHERE id = $id"), 'Restored raw like the backend');
+        $this->assertSame($this->marker.'-SECRET-jetzt', $this->sqlValue("SELECT acliSecretTOKEN FROM tl_news WHERE id = $id"), 'A version never brings an access token back');
 
         // Undo mit einem inzwischen vergebenen Unique-Wert.
         $this->sql("UPDATE tl_news SET acli_uniqtoken = '{$this->marker}-SECRET-dup' WHERE id = $id");

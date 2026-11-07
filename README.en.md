@@ -33,7 +33,7 @@ vendor/bin/contao-console contao:migrate
 
 **Never use `--with-deletes`:** it drops every table and column that is not part of the current database schema, including data of other or temporarily removed extensions. The bridge does not need it; it only adds its own tables and columns.
 
-Without configuration the bridge is locked (fail-closed). In the installation's `config/config.yaml`, define which operator name
+Without configuration the bridge writes nothing (fail-closed). Read commands need no operator: whoever may run the console may read. In the installation's `config/config.yaml`, define which operator name
 maps to which backend user; empty = locked (see also the example under "Commands"):
 
 ```yaml
@@ -209,7 +209,7 @@ reads and writes `og_properties` as a list of `{property, value}`; `describe` li
 **Newsletters and comments** (`contao/newsletter-bundle`, `contao/comments-bundle`, optional): channels (`tl_newsletter_channel`) and
 newsletters (`tl_newsletter`) use the normal write path with the permissions of the mapped user; **the bridge can never send**
 (no command and no MCP tool triggers a send), the send status `sent`/`date` is neither writable nor readable and stays put on
-`version:restore`. Subscribers (`tl_newsletter_recipients`) are read only (writing: exit 3), a channel that has subscribers cannot
+`version:restore`. Subscribers (`tl_newsletter_recipients`) are read only directly (writing: exit 3; exception: `record:update tl_member --force` lets Contao adjust that member's subscriptions), a channel that has subscribers cannot
 be deleted (exit 3). The deny list and the comment subscribers are blocked (reading and writing: exit 3). Agents read, edit,
 approve and delete comments (`tl_comments`) as in the backend; if saving would notify subscribers (approval, reply) it ends with
 exit 4 `conflict` and the number of mails unless `--force` is given (also with `--dry-run`, which sends no mail). Background jobs

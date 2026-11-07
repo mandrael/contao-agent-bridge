@@ -352,8 +352,8 @@ Fields whose name ends in `token` (any case, also in form data and RSCE) are cre
 out, not as a filter either, not in `file:usages`), never writable (exit 3, `fields`: `secret`); `describe` shows them with
 `"writable":false, "reason":"secret"` and no default. Fields with multi-column input (MultiColumnWizard, `multiColumnEditor`,
 `eval.columnFields`) or a widget without class: readable (stored text), writing → exit 3 (`unsupported_widget`), also `create` and
-`--dry-run`; change them in the backend only. `undo` and `version:restore` restore both raw, like the backend. If the database
+`--dry-run`; change them in the backend only. `undo` restores both raw, like the backend; `version:restore` only the multi-column fields, it leaves token fields, passwords and 2FA data alone (`skipped_fields`). If the database
 reports a duplicate value, the error names neither the value nor the index.
 `record:*` for DC_Table tables only (files only through `file:*`, no settings `tl_settings`). Files: only below `files/`, no
 copying, no source editing, no synchronization (the human runs `contao:filesync`). Members with login need a password and are
-therefore created without login. All documented limits (German): [docs/grenzen.md](docs/grenzen.md).
+therefore created without login. All documented limits (German): https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md

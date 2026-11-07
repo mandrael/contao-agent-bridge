@@ -98,7 +98,7 @@ class FileAccess
 
     /**
      * Details nur aus Tabellen, deren Backend-Modul der Benutzer öffnen darf (Admin und ohne Operator: alle). Module mit
-     * disablePermissionChecks (login, favorites …) stehen jedem offen und zählen nicht; Benutzer und Gruppen nie.
+     * disablePermissionChecks (login, favorites …) stehen jedem offen und zählen nicht; Redakteure sehen Benutzer und Gruppen nie.
      * $ptable: bei Tabellen mit dynamischer Elterntabelle die oberste Elterntabelle der Zeile ('' = unbekannt).
      */
     public function canSeeTable(string $table, string|null $ptable = null): bool

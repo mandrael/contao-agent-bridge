@@ -354,8 +354,8 @@ Felder, deren Name auf `token` endet (Groß-/Kleinschreibung egal, auch in Formu
 lesbar (`[redacted]` oder ganz weg, auch nicht als Filter, nicht in `file:usages`), nie schreibbar (Exit 3, `fields`: `secret`);
 `describe` zeigt sie mit `"writable":false, "reason":"secret"` ohne Standardwert. Felder mit mehrspaltiger Eingabe
 (MultiColumnWizard, `multiColumnEditor`, `eval.columnFields`) oder einem Widget ohne Klasse: lesbar (gespeicherter Text), Schreiben
-→ Exit 3 (`unsupported_widget`), auch `create` und `--dry-run`; nur im Backend ändern. `undo` und `version:restore` stellen beide
-roh her wie das Backend. Meldet die Datenbank einen doppelten Wert, nennt der Fehler weder Wert noch Index.
+→ Exit 3 (`unsupported_widget`), auch `create` und `--dry-run`; nur im Backend ändern. `undo` stellt beide roh her wie das Backend,
+`version:restore` nur die mehrspaltigen Felder; Token-Felder, Passwörter und 2FA-Daten lässt es stehen (`skipped_fields`). Meldet die Datenbank einen doppelten Wert, nennt der Fehler weder Wert noch Index.
 `record:*` nur für DC_Table-Tabellen (Dateien nur über `file:*`, keine Einstellungen `tl_settings`). Dateien: nur unter `files/`,
 kein Kopieren, kein Quelltext bearbeiten, kein Abgleich (`contao:filesync` macht der Mensch). Mitglieder mit Login brauchen ein
-Passwort und werden daher ohne Login angelegt. Alle belegten Grenzen: [docs/grenzen.md](docs/grenzen.md).
+Passwort und werden daher ohne Login angelegt. Alle belegten Grenzen: https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md

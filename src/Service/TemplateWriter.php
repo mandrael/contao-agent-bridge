@@ -627,7 +627,7 @@ class TemplateWriter
     /**
      * Neue oder entfernte Twig-Dateien nur, wo die CLI die Hierarchie des Webservers erreicht: ab 5.7 cache.app
      * (Dateien); vorher cache.system, das bei aktivem APCu im Webserver in APCu liegt. Die CLI sieht die FPM-Einstellung
-     * nicht; aktives APCu in der CLI gilt als Zeichen dafür (APCu nur in FPM bleibt unerkannt, siehe grenzen.md). Ohne APCu belegt in acli-c53 (apc.enabled=0).
+     * nicht; aktives APCu in der CLI gilt als Zeichen dafür (APCu nur in FPM bleibt unerkannt, siehe grenzen.md). Ohne APCu belegt mit apc.enabled=0.
      */
     private static function assertHierarchyWritable(string $path): void
     {

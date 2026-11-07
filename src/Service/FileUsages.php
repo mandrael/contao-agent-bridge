@@ -98,7 +98,7 @@ class FileUsages
             'uuid' => $targets[bin2hex($row['uuid'])]['uuid'],
             'type' => $row['type'],
             'usages' => $usages,
-            // Tabellen und Zeilen, deren Modul der Backend-Benutzer nicht öffnen darf (tl_user immer): nur die Anzahl.
+            // Tabellen und Zeilen, deren Modul der Backend-Benutzer nicht öffnen darf (Redakteure: tl_user und tl_user_group immer): nur die Anzahl.
             'counts' => (object) $counts,
             'hints' => $this->hints($row, $targets, $detail, $truncated),
             'truncated' => $truncated,

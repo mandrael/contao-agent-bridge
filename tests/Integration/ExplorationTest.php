@@ -180,12 +180,13 @@ class ExplorationTest extends IntegrationTestCase
         $this->assertSame(0, $exit);
         $version = $json['version'];
 
-        // Abweichender Hash in der Zeile: die Wiederherstellung setzt den versionierten zurück. „#“ kommt in bcrypt- und
-        // Argon2-Hashes nicht vor, das Aufräumen trifft also nur den eigenen Zusatz.
+        // Abweichender Hash in der Zeile: die Wiederherstellung lässt ihn stehen, eine alte Version aktiviert kein altes Passwort.
+        // „#“ kommt in bcrypt- und Argon2-Hashes nicht vor, das Aufräumen trifft also nur den eigenen Zusatz.
         $this->sql("UPDATE tl_member SET password = CONCAT(password, '#acli') WHERE id = $member");
 
         try {
             [$exit, $json] = $this->console(['agent:version:restore', 'tl_member', (string) $member, (string) $version, '--operator=it-admin']);
+            $kept = $this->sqlValue("SELECT password LIKE '%#acli' FROM tl_member WHERE id = $member");
         } finally {
             $this->sql("UPDATE tl_member SET password = LEFT(password, CHAR_LENGTH(password) - 5) WHERE id = $member AND password LIKE '%#acli'");
             [$cleanup] = $this->console(['agent:record:update', 'tl_member', (string) $member, '--operator=it-admin'], ['city' => $city]);
@@ -195,8 +196,13 @@ class ExplorationTest extends IntegrationTestCase
 
         // Keine Ausgabe der Antwort in der Fehlermeldung: sie könnte genau den Hash enthalten.
         $this->assertSame(0, $exit);
-        $this->assertContains('password', $json['changed']);
+        $this->assertSame('1', $kept);
+        $this->assertNotContains('password', $json['changed']);
         $this->assertArrayNotHasKey('password', $json['values']);
+
+        foreach (['password', 'secret', 'backupCodes', 'useTwoFactor'] as $field) {
+            $this->assertContains($field, $json['skipped_fields']);
+        }
     }
 
     public function testVirtualFieldsRoundTrip(): void

@@ -23,6 +23,7 @@ Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026
   müssen neu ausgestellt werden. `agent:mcp:token list` zeigt den Benutzer.
 - OAuth: ein zweites Einlösen desselben Autorisierungscodes widerruft die ganze Freigabe (wie schon bei Refresh-Tokens), auch wenn
   der Code inzwischen abgelaufen ist; eingelöste Codes bleiben dafür gespeichert, solange ihre Freigabe gilt.
+- `version:restore` schreibt Passwörter, 2FA-Daten und Felder auf `token` nicht mehr zurück (`skipped_fields`): eine alte Version aktiviert kein altes Passwort. `undo` stellt einen gelöschten Datensatz weiter unverändert her.
 - Newsletter, Kommentare, Hintergrundaufträge gemessen und abgedeckt: `tl_newsletter_recipients` und `tl_job` sind nur lesbar
   (Exit 3), `tl_newsletter_deny_list` und `tl_comments_notify` weder lesbar noch schreibbar; ein Verteiler mit Abonnenten lässt sich
   nicht löschen. Der Versandstatus eines Newsletters (`sent`, `date`) und die Benachrichtigungsmarken eines Kommentars (`notified`,
@@ -148,7 +149,7 @@ Entwicklungsstand davor stand unter MIT.
   Kommentar zum MultiColumnWizard korrigiert. Testdaten `tests/live/prod-testdaten.sh`, Integrationstest
   `ProdLueckenTest` mit Gegenproben, Unit-Test `OpenGraphPropertiesTest`, Matrixzeilen `prodMatrix()` in `tests/live/coverage.php`.
   SKILL DE/EN, README DE/EN, `docs/grenzen.md` (auch `group`-Widget, Leads-Grenzen, Fehler von opengraph3 4.3.10 mit
-  Datums-Properties unter Contao 5). `tests/live/settings-switch/aufbauen.sh` lässt auch `acli-c53c`/`acli-c57c` zu
+  Datums-Properties unter Contao 5). `tests/live/settings-switch/aufbauen.sh` lässt auch weitere Testinstanzen zu
   (`TemplateSwitchTest` scheiterte dort sonst mit Exit 2). Nachgeschärft: Schwärzung von Einsendungen
   fail-closed auch nach gelöschtem oder umgestelltem Formularfeld, gelöschtem Formular und bei Passwort-Hashes (eine Abfrage je
   Liste); `file:usages` nennt geschwärzte Einsendungszeilen nicht; `create` (auch Kopie) und `agent:undo` von Formularen mit
