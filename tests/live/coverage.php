@@ -2006,8 +2006,8 @@ function l1bFixtures(): void
                 $fallback > 0 && l1bFixture('tl_page', $error, ['--into='.$fallback], ['title' => "$marker-$error", 'type' => $error], false, true, ['position' => ['--into='.$root], 'sibling' => $jump]);
             }
 
-            l1bFixture('tl_page', 'news_feed', ['--into='.$root], ['title' => "$marker-newsfeed", 'alias' => "$marker-newsfeed", 'type' => 'news_feed', 'newsArchives' => [(int) sql('SELECT MIN(id) FROM tl_news_archive')[0][0]], 'maxFeedItems' => 25]);
-            l1bFixture('tl_page', 'calendar_feed', ['--into='.$root], ['title' => "$marker-terminfeed", 'alias' => "$marker-terminfeed", 'type' => 'calendar_feed', 'eventCalendars' => [(int) (sql('SELECT MIN(id) FROM tl_calendar')[0][0] ?? 0)], 'maxFeedItems' => 25, 'feedRecurrenceLimit' => 10]);
+            l1bFixture('tl_page', 'news_feed', ['--into='.$root], ['title' => "$marker-newsfeed", 'alias' => "$marker-newsfeed", 'type' => 'news_feed', 'newsArchives' => [(int) sql('SELECT MIN(id) FROM tl_news_archive')[0][0]], 'maxFeedItems' => 25, 'feedBase' => 'https://example.test/']);
+            l1bFixture('tl_page', 'calendar_feed', ['--into='.$root], ['title' => "$marker-terminfeed", 'alias' => "$marker-terminfeed", 'type' => 'calendar_feed', 'eventCalendars' => [(int) (sql('SELECT MIN(id) FROM tl_calendar')[0][0] ?? 0)], 'maxFeedItems' => 25, 'feedRecurrenceLimit' => 10, 'feedBase' => 'https://example.test/']);
         }
     }
 

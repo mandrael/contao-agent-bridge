@@ -251,6 +251,18 @@ class BookingTest extends IntegrationTestCase
         $this->assertSame($before, $this->sql("SELECT pid, sorting, tstamp FROM tl_page WHERE id = $page"));
     }
 
+    public function testUndoOfADeletedEventRestoresRegistrationsOfTheClosedTable(): void
+    {
+        $before = $this->sql('SELECT id, pid, confirmed, cancelled, waiting, form_data FROM tl_event_registration ORDER BY id');
+
+        [$exit, $json] = $this->console(['agent:record:delete', 'tl_calendar_events', (string) $this->eventB, '--operator=it-admin']);
+        $this->assertSame(0, $exit, json_encode($json));
+
+        [$exit, $undo] = $this->console(['agent:undo', (string) $json['undo_id'], '--operator=it-admin']);
+        $this->assertSame(0, $exit, json_encode($undo));
+        $this->assertSame($before, $this->sql('SELECT id, pid, confirmed, cancelled, waiting, form_data FROM tl_event_registration ORDER BY id'));
+    }
+
     public function testRefusalsChangeNothing(): void
     {
         $id = (int) $this->sqlValue("SELECT MIN(id) FROM tl_event_registration WHERE pid = $this->eventB");

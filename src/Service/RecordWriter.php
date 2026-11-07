@@ -1613,6 +1613,9 @@ class RecordWriter
 
         foreach ($data as $table => $rows) {
             Controller::loadDataContainer((string) $table);
+            // Zurückholen ist kein Anlegen: ab Contao 5.7 lehnt der Voter CreateAction bei closed ab, das träfe sonst Kindzeilen
+            // geschlossener Tabellen (Anmeldungen eines Termins), deren Hauptzeile der Benutzer zurückholen darf.
+            unset($GLOBALS['TL_DCA'][$table]['config']['closed'], $GLOBALS['TL_DCA'][$table]['config']['notCreatable']);
 
             foreach (array_values((array) $rows) as $index => $row) {
                 if (($table === $fromTable && 0 === $index) || (\is_array($row) && $security->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new CreateAction((string) $table, $row)))) {
