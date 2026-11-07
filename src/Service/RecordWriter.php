@@ -824,7 +824,9 @@ class RecordWriter
             $old = \is_scalar($value) ? (string) $value : serialize($value);
             $now = (string) $current;
 
-            if ($old !== $now && ($this->holdsSecret($table, $column, $old, $data) || $this->holdsSecret($table, $column, $now, $before))) {
+            // Jede Fassung mit dem Typ beider Fassungen lesen: bleibt der heutige Typ stehen, gilt dessen Lesefilter.
+            if ($old !== $now && ($this->holdsSecret($table, $column, $old, $data) || $this->holdsSecret($table, $column, $old, $before)
+                || $this->holdsSecret($table, $column, $now, $before) || $this->holdsSecret($table, $column, $now, $data))) {
                 throw new AgentException('denied', \sprintf('Version %d of %s.id=%d changes %s, which holds access values under keys ending in "token" (or mentions them); restoring it could bring back or drop such a value. Restore it in the backend.', $version, $table, $id, $column), [(string) $column => 'secret']);
             }
         }
@@ -834,16 +836,31 @@ class RecordWriter
      * „token“ im Rohtext oder, wenn er JSON ist, im dekodierten Text (Unicode-Escapes wie Token, die der Lesefilter
      * dekodiert und schwärzt).
      */
-    private static function mentionsToken(string $raw): bool
+    private static function mentionsToken(string $raw, int $depth = 0): bool
     {
         if (false !== stripos($raw, 'token')) {
             return true;
         }
 
+        // Verschachtelt kodierte Texte (JSON in JSON, serialisierte Werte mit Hex-Escapes) wie die Lesefilter auflösen.
         $decoded = json_decode($raw, true, 512, JSON_BIGINT_AS_STRING);
 
-        // PARTIAL: ein nicht kodierbarer Wert (etwa INF aus 1e400) darf die Schlüssel nicht mit verschlucken.
-        return null !== $decoded && false !== stripos((string) json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR), 'token');
+        if (!\is_array($decoded) && str_contains($raw, ':{')) {
+            $decoded = @unserialize($raw, ['allowed_classes' => false]);
+        }
+
+        if (!\is_array($decoded) || $depth > 5) {
+            return \is_array($decoded);
+        }
+
+        foreach ($decoded as $key => $value) {
+            if ((\is_string($key) && self::mentionsToken($key, $depth + 1)) || (\is_string($value) && self::mentionsToken($value, $depth + 1))
+                || (\is_array($value) && self::mentionsToken((string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR), $depth + 1))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -855,6 +872,11 @@ class RecordWriter
     private function holdsSecret(string $table, string $column, string $raw, array $row): bool
     {
         if (self::mentionsToken($raw)) {
+            return true;
+        }
+
+        // Formulardaten: was der Filter entfernt oder schwärzt (Anmelde-UUIDs, Token), zählt.
+        if ('form_data' === $column && $this->reader->redactFormData($raw) !== $raw) {
             return true;
         }
 
