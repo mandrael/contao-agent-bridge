@@ -217,7 +217,7 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
         $this->sql("UPDATE tl_news SET acli_uniqtoken = NULL WHERE id = $other");
         $json = $this->ok(['agent:undo', (string) $delete['undo_id'], '--operator=it-admin']);
         $this->assertClean($json, 'undo');
-        $this->assertSame([$this->marker.'-SECRET-v', $this->marker.'-SECRET-dup'], $this->sql("SELECT acliSecretTOKEN, acli_uniqtoken FROM tl_news WHERE id = $id")[0]);
+        $this->assertSame([$this->marker.'-SECRET-jetzt', $this->marker.'-SECRET-dup'], $this->sql("SELECT acliSecretTOKEN, acli_uniqtoken FROM tl_news WHERE id = $id")[0]);
     }
 
     /**
