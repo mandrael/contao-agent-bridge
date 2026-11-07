@@ -824,7 +824,7 @@ class RecordWriter
             $old = \is_scalar($value) ? (string) $value : serialize($value);
             $now = (string) $current;
 
-            if ($old !== $now && (self::mentionsToken($old) || self::mentionsToken($now))) {
+            if ($old !== $now && ($this->holdsSecret($table, $column, $old, $data) || $this->holdsSecret($table, $column, $now, $before))) {
                 throw new AgentException('denied', \sprintf('Version %d of %s.id=%d changes %s, which holds access values under keys ending in "token" (or mentions them); restoring it could bring back or drop such a value. Restore it in the backend.', $version, $table, $id, $column), [(string) $column => 'secret']);
             }
         }
@@ -842,7 +842,25 @@ class RecordWriter
 
         $decoded = json_decode($raw, true, 512, JSON_BIGINT_AS_STRING);
 
-        return null !== $decoded && false !== stripos((string) json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), 'token');
+        // PARTIAL: ein nicht kodierbarer Wert (etwa INF aus 1e400) darf die Schlüssel nicht mit verschlucken.
+        return null !== $decoded && false !== stripos((string) json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR), 'token');
+    }
+
+    /**
+     * Geheimnis in einer JSON-Spalte: „token“ im Text (mentionsToken()) oder was der Lesefilter beim Ausgeben schwärzt
+     * (auch serialisiert oder anders kodiert, wie RecordReader::decodeField() es dekodiert).
+     *
+     * @param array<string, mixed> $row Zeile dieser Fassung (für den Typ bei rsce_data)
+     */
+    private function holdsSecret(string $table, string $column, string $raw, array $row): bool
+    {
+        if (self::mentionsToken($raw)) {
+            return true;
+        }
+
+        $read = $this->reader->decodeField($table, $column, $raw, $row);
+
+        return str_contains((string) json_encode($read, JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR), '[redacted]');
     }
 
     /**

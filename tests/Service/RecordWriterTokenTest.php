@@ -17,8 +17,13 @@ class RecordWriterTokenTest extends TestCase
     {
         $mentions = (new \ReflectionMethod(RecordWriter::class, 'mentionsToken'))->getClosure();
 
+        $escape = '\\'.'u0054';
+
         $this->assertTrue($mentions('{"apiToken":"x"}'));
-        $this->assertTrue($mentions('{"apiToken":"x"}'));
+        $this->assertStringNotContainsStringIgnoringCase('token', '{"api'.$escape.'oken":"x"}');
+        $this->assertTrue($mentions('{"api'.$escape.'oken":"x"}'));
+        // Zahlenüberlauf: json_encode scheitert an INF, die Prüfung darf trotzdem nicht durchlassen.
+        $this->assertTrue($mentions('{"api'.$escape.'oken":"x","p":1e400}'));
         $this->assertTrue($mentions('{"a":{"b":"tOKEN"}}'));
         $this->assertTrue($mentions('a:1:{s:8:"apiToken";s:1:"x";}'));
         $this->assertFalse($mentions('{"text":"Grüße"}'));
