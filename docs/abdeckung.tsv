@@ -677,7 +677,7 @@ tl_module	rsce_tao_footer_copyright	rsce-teilupdate	5.3	it-admin	ok	Wert text ge
 tl_module	rsce_tao_footer_top	rsce-payload	5.3	it-admin	ok	1 Felder gefüllt gesendet und von record:get gleich zurück; Feldarten text (Dateien als UUID bzw. Pfad, Checkbox bool, Insert-Tag-Flag der Adresse normalisiert)
 tl_module	rsce_tao_footer_top	rsce-bytes	5.3	it-admin	ok	rsce_data von Original und Kopie byte-gleich (HEX, 38 Bytes, SQL); record:get der Kopie gleich der gesendeten Nutzlast
 tl_module	rsce_tao_footer_top	rsce-teilupdate	5.3	it-admin	ok	Wert text geändert: JSON der Spalte gleich vorher bis auf diesen Wert (SQL), neue Version, dropped leer
--	rest	aufraeumen	5.3	it-admin	ok	189 Zeilen registriert; 73 Reste gelöscht (tl_article#172, tl_article#161, tl_calendar_feed#1, tl_form_field#110, tl_form_field#143, tl_form_field#142, tl_form_field#118, tl_form_field#117, …); Ordner files/acli-test/acli-6e09ee-l1b gelöscht
+-	rest	aufraeumen	5.3	it-admin	ok	189 Zeilen registriert; 73 Reste gelöscht (tl_article#172, tl_article#161, tl_calendar_feed#1, tl_form_field#110, tl_form_field#143, tl_form_field#142, tl_form_field#118, tl_form_field#117, …); Ordner files/acli-test/acli-abd73b-l1b gelöscht
 tl_page	root	frontend-nach-aufraeumen	5.3	it-admin	ok	Demo-Host nach dem Aufräumen: / ohne und mit Accept-Language it/de und 404 frisch abgerufen (Contao-Cache miss), Status 200/200/200/404, Seitenkörper gleich wie vor den Root-Schritten
 -	rest	seiteneffekte	5.3	it-admin	ok	nach den Fixtures und dem Aufräumen: Mailpit 0 Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich
 -	rest	zustand	5.3	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
@@ -688,7 +688,7 @@ tl_settings	-	get	5.3	it-admin	grenze	not_found: Table "tl_settings" does not ex
 tl_files	ordner verschachtelt	mkdir	5.3	it-admin	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.3	it-admin	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.3	it-admin	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-6e09ee/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-abd73b/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.3	it-admin	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.3	it-admin	gesperrt	Exit 2 invalid_input: Active content (".html") is not allowed in names written through the bridge (upload or rename). | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.3	it-admin	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -700,18 +700,18 @@ tl_files	--name --type	list	5.3	it-admin	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.3	it-admin	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.3	it-admin	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.3	it-admin	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.3	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-6e09ee/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.3	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-abd73b/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.3	it-admin	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.3	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-6e09ee/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-6e09ee/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.3	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-abd73b/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.3	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-abd73b/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.3	it-admin	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.3	it-admin	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-6e09ee/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-abd73b/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
 tl_files	ordner rekursiv	delete	5.3	it-admin	ok	Zeilen und Ordner weg; Protokoll mit Operator
 tl_files	ordner verschachtelt	mkdir	5.3	it-editor	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.3	it-editor	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.3	it-editor	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-6e09ee/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-abd73b/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.3	it-editor	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.3	it-editor	gesperrt	Exit 2 invalid_input: Active content (".html") is not allowed in names written through the bridge (upload or rename). | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.3	it-editor	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -723,18 +723,18 @@ tl_files	--name --type	list	5.3	it-editor	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.3	it-editor	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.3	it-editor	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.3	it-editor	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.3	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-6e09ee/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.3	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-abd73b/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.3	it-editor	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.3	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-6e09ee/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-6e09ee/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.3	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-abd73b/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.3	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-abd73b/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.3	it-editor	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.3	it-editor	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-6e09ee/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
-tl_files	ordner rekursiv	delete	5.3	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-6e09ee/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.3	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-abd73b/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner rekursiv	delete	5.3	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-abd73b/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
 tl_files	außerhalb Mount	list	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	get	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	usages	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
-tl_files	außerhalb Mount	mkdir	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-6e09ee". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
+tl_files	außerhalb Mount	mkdir	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-abd73b". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	upload	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	meta	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	move	5.3	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
@@ -988,89 +988,7 @@ tl_newsletter_recipients	-	verschieben	5.3	it-admin	gesperrt	Exit 3 denied: Tabl
 tl_newsletter_recipients	-	version-restore	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_recipients" is read-only for agents (subscribers are personal data and a subscription created by an | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES); Zustand unverändert
 tl_newsletter_recipients	-	undo	5.3	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES)
 tl_newsletter_deny_list	-	lesen	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not readable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	liste	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not readable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	create	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	update	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	update-dry-run	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	loeschen	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	sichtbarkeit	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	verschieben	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	version-restore	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	undo	5.3	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt | Hashes von Adressen (UNREADABLE_TABLES)
-tl_comments	-	lesen	5.3	it-admin	ok	name, email, website, comment, reply, published lesbar; ip, date, source, parent, notified, notifiedReply verborgen
-tl_comments	-	create	5.3	it-admin	-	Exit 3 denied: Invalid command "create.; Zustand unverändert
-tl_comments	-	verschieben	5.3	it-admin	-	Exit 2 invalid_input: Table "tl_comments" has no parent records; omit --into, --after and --before.; Zustand unverändert
-tl_comments	-	update-dry-run	5.3	it-admin	ok	Probelauf ohne Abonnenten: mails_triggered 0
-tl_comments	-	update	5.3	it-admin	ok	Kommentar ohne Abonnenten bearbeitet: mails_triggered 0, kein --force nötig
-tl_comments	-	version-restore	5.3	it-admin	ok	Text zurück; notified und notifiedReply bleiben (skipped_fields), sonst gingen Mails ein zweites Mal hinaus
-tl_comments	-	sichtbarkeit	5.3	it-admin	ok	sperren und freigeben ohne Abonnenten: keine Mail, kein --force
-tl_comments	-	update	5.3	it-editor	verweigert	Exit 3 denied: The backend user may not access the backend module "comments", which edits tl_comments. | Redakteur ohne Modul comments; Zustand unverändert
-tl_comments	-	sichtbarkeit-ohne-force-probelauf	5.3	it-admin	gesperrt	Exit 4 conflict: Saving this tl_comments record would send 2 mail(s) to subscribers (publishing a comment or adding a reply notifies them | Freigabe und Antwort würden 2 Mails an Abonnenten senden; ohne --force Konflikt; Zustand unverändert
-tl_comments	-	sichtbarkeit-ohne-force	5.3	it-admin	gesperrt	Exit 4 conflict: Saving this tl_comments record would send 2 mail(s) to subscribers (publishing a comment or adding a reply notifies them | Freigabe und Antwort würden 2 Mails an Abonnenten senden; ohne --force Konflikt; Zustand unverändert
-tl_comments	-	sichtbarkeit-force-probelauf	5.3	it-admin	ok	Probelauf mit --force: mails_triggered 2 gezählt und verworfen, Zeile, Queue und Mailpit unverändert
-tl_comments	-	sichtbarkeit-force	5.3	it-admin	ok	mit --force 2 Mails eingereiht (Freigabe, Antwort), nach messenger:consume 2 in Mailpit, Marken gesetzt
-tl_comments	-	update-antwort-ohne-force	5.3	it-admin	gesperrt	Exit 4 conflict: Saving this tl_comments record would send 1 mail(s) to subscribers (publishing a comment or adding a reply notifies them | eine Antwort würde 1 Mail an Abonnenten senden; ohne --force Konflikt; Zustand unverändert
-tl_comments	-	loeschen-probelauf	5.3	it-admin	ok	Probelauf: Zeile unverändert
-tl_comments	-	loeschen	5.3	it-admin	ok	gelöscht, Undo stellt die Zeile mit allen Spalten (ip, notified, Datum) wieder her
-tl_comments_notify	-	lesen	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not readable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	liste	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not readable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	create	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	update	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	update-dry-run	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	loeschen	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	sichtbarkeit	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	verschieben	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	version-restore	5.3	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	undo	5.3	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES)
-tl_job	-	lesen	5.3	it-admin	-	Contao 5.3 kennt die Tabelle nicht: Exit 2 not_found, kein interner Fehler
-tl_job	-	create	5.3	it-admin	-	Contao 5.3 kennt die Tabelle nicht: Exit 2 not_found, kein interner Fehler
-tl_job	-	update	5.3	it-admin	-	Contao 5.3 kennt die Tabelle nicht: Exit 2 not_found, kein interner Fehler
-tl_job	-	loeschen	5.3	it-admin	-	Contao 5.3 kennt die Tabelle nicht: Exit 2 not_found, kein interner Fehler
-tl_search	-	lesen	5.3	it-admin	grenze	Exit 2 invalid_input: Table "tl_search" is not edited with DC_Table. | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search	-	update	5.3	it-admin	grenze	Exit 2 invalid_input: No backend module edits table "tl_search". | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search	-	loeschen	5.3	it-admin	grenze	Exit 2 invalid_input: No backend module edits table "tl_search". | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search_index	-	lesen	5.3	it-admin	grenze	Exit 2 invalid_input: Table "tl_search_index" is not edited with DC_Table. | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search_index	-	update	5.3	it-admin	grenze	Exit 2 invalid_input: Table "tl_search_index" is not edited with DC_Table. | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search_index	-	loeschen	5.3	it-admin	grenze	Exit 2 invalid_input: Table "tl_search_index" is not edited with DC_Table. | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_favorites	-	lesen	5.3	it-admin	ok	title, url auch fremder Benutzer lesbar (Backend-Hilfstabelle, keine Zugangsdaten)
-tl_favorites	-	update	5.3	it-admin	verweigert	Exit 3 denied: Not enough permissions to read [Subject: Source: tl_favorites; ID: 1]. | Favorit eines anderen Backend-Benutzers (FavoritesVoter); Zustand unverändert
-tl_favorites	-	loeschen	5.3	it-admin	verweigert	Exit 3 denied: Not enough permissions to read [Subject: Source: tl_favorites; ID: 1]. | Favorit eines anderen Backend-Benutzers (FavoritesVoter); Zustand unverändert
-tl_favorites	-	create	5.3	it-admin	verweigert	Exit 3 denied: Table "tl_favorites" is not creatable. | Tabelle notCreatable (Contao 5.3); Zustand unverändert
-tl_favorites	-	version-restore	5.3	it-admin	verweigert	Exit 3 denied: Not enough permissions to read [Subject: Source: tl_favorites; ID: 1]. | Favorit eines anderen Backend-Benutzers; Zustand unverändert
-tl_favorites	-	update-eigene	5.3	it-admin	ok	eigener Favorit (Benutzer des Operators) wird über den normalen Weg gespeichert
-tl_content	rsce_tao_centered_wrapper_start	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_centered_wrapper_stop	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_counter_boxes	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_feature_box	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_headline_box	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_highlight_box	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_icon_buttons	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_icon_links	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_image_table	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_info_map	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_map	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_pricing_table	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_rotating_boxes	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_tab_nav	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_tab_start	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_tab_stop	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_icon_buttons	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_icon_text_blocks	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_info_map	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_map	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_separator	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_tab_nav	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_tab_start	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_tab_stop	-	5.3	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	member_event_registrations	-	5.3	it-admin	fehlt	kein Beispiel; Pflichtfelder: name; kein Fixture
-tl_module	mp_form_steps	-	5.3	it-admin	fehlt	kein Beispiel; Pflichtfelder: name; kein Fixture
-tl_module	event_registration_list	-	5.3	it-admin	fehlt	kein Beispiel; Pflichtfelder: name; kein Fixture
-tl_module	event_registration_calendar	-	5.3	it-admin	fehlt	kein Beispiel; Pflichtfelder: name, cal_calendar; kein Fixture
-tl_module	newsletterSubscribeNotificationCenter	-	5.3	it-admin	fehlt	kein Beispiel; Pflichtfelder: name, nl_channels; kein Fixture
-tl_module	newsletterUnsubscribeNotificationCenter	-	5.3	it-admin	fehlt	kein Beispiel; Pflichtfelder: name, nl_channels; kein Fixture
-tl_form_field	mp_form_placeholder	-	5.3	it-admin	fehlt	kein Beispiel; Pflichtfelder: html; kein Fixture
-tl_form_field	event_registration	-	5.3	it-admin	fehlt	kein Beispiel; Pflichtfelder: name; kein Fixture
--	rest	aufraeumen-ende	5.3	it-admin	ok	203 Zeilen registriert; 2 Reste gelöscht (tl_newsletter#4, tl_newsletter_channel#4)
+-	rest	aufraeumen-ende	5.3	it-admin	ok	203 Zeilen registriert; 2 Reste gelöscht (tl_newsletter#4, tl_newsletter_channel#4); SQL-Probezeile gelöscht (tl_newsletter_deny_list WHERE hash = 'c7194d5f0b63af5d7a3579)
 -	rest	seiteneffekte-ende	5.3	it-admin	ok	Segmentende: Startseite (Status 200, Prüfsumme des Körpers) wie vor dem Lauf; Mailpit 0 → 0 (Matrizen mit gewollten Mails: tl_event_registration, tl_nc_notification, tl_nc_gateway, member-directory)
 tl_content	accordionSingle	fixture-gespeichert	5.3	it-admin	ok	14 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
 tl_content	vimeo	fixture-gespeichert	5.3	it-admin	ok	7 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
@@ -2319,7 +2237,7 @@ tl_module	registrationNotificationCenter	verweise	5.3	it-admin	grenze	nc_notific
 tl_module	lostPasswordNotificationCenter	verweise	5.3	it-admin	grenze	nc_notification ungültig abgelehnt (validation); nc_lost_password_jumpTo gültig; jumpTo gültig; Contao speichert nicht vorhandene Seiten-ID ohne Prüfung (PageTree::validator prüft ohne rootNodes nur Format und Pflicht, das Backend-Formular speichert sie genauso): nc_lost_password_jumpTo, jumpTo (dan
 tl_module	member_directory_access	verweise	5.3	it-admin	grenze	dirGroups gültig; dirGroups ungültig abgelehnt (validation); dirRegisterPage gültig; jumpTo gültig; Contao speichert nicht vorhandene Seiten-ID ohne Prüfung (PageTree::validator prüft ohne rootNodes nur Format und Pflicht, das Backend-Formular speichert sie genauso): dirRegisterPage, jumpTo (danach 
 tl_module	member_directory_apply	verweise	5.3	it-admin	grenze	dirGroups gültig; dirGroups ungültig abgelehnt (validation); dirPrivacyPage gültig; Contao speichert nicht vorhandene Seiten-ID ohne Prüfung (PageTree::validator prüft ohne rootNodes nur Format und Pflicht, das Backend-Formular speichert sie genauso): dirPrivacyPage (danach zurückgesetzt); Mitgliede
--	tl_content+tl_module	aufraeumen	5.3	it-admin	ok	209 Zeilen registriert; 44 Reste gelöscht (tl_article#163, tl_article#162, tl_article#161, tl_nc_notification#8, tl_nc_notification#7, tl_form#19, tl_module#422, tl_module#421, …); Ordner files/acli-test/acli-db863d-l1b gelöscht
+-	tl_content+tl_module	aufraeumen	5.3	it-admin	ok	209 Zeilen registriert; 44 Reste gelöscht (tl_article#163, tl_article#162, tl_article#161, tl_nc_notification#8, tl_nc_notification#7, tl_form#19, tl_module#422, tl_module#421, …); Ordner files/acli-test/acli-de8be9-l1b gelöscht
 -	tl_content+tl_module	seiteneffekte	5.3	it-admin	ok	nach den Fixtures und dem Aufräumen: Mailpit 0 Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich
 -	tl_content+tl_module	zustand	5.3	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
 -	tl_content+tl_module	aufraeumen-ende	5.3	it-admin	ok	209 Zeilen registriert; nichts übrig
@@ -3021,7 +2939,7 @@ tl_module	rsce_tao_footer_copyright	rsce-teilupdate	5.7	it-admin	ok	Wert text ge
 tl_module	rsce_tao_footer_top	rsce-payload	5.7	it-admin	ok	1 Felder gefüllt gesendet und von record:get gleich zurück; Feldarten text (Dateien als UUID bzw. Pfad, Checkbox bool, Insert-Tag-Flag der Adresse normalisiert)
 tl_module	rsce_tao_footer_top	rsce-bytes	5.7	it-admin	ok	rsce_data von Original und Kopie byte-gleich (HEX, 38 Bytes, SQL); record:get der Kopie gleich der gesendeten Nutzlast
 tl_module	rsce_tao_footer_top	rsce-teilupdate	5.7	it-admin	ok	Wert text geändert: JSON der Spalte gleich vorher bis auf diesen Wert (SQL), neue Version, dropped leer
--	rest	aufraeumen	5.7	it-admin	ok	198 Zeilen registriert; 81 Reste gelöscht (tl_article#152, tl_article#141, tl_form_field#96, tl_form_field#131, tl_form_field#130, tl_form_field#105, tl_form_field#104, tl_form_field#103, …); Ordner files/acli-test/acli-6e1a86-l1b gelöscht
+-	rest	aufraeumen	5.7	it-admin	ok	198 Zeilen registriert; 81 Reste gelöscht (tl_article#152, tl_article#141, tl_form_field#96, tl_form_field#131, tl_form_field#130, tl_form_field#105, tl_form_field#104, tl_form_field#103, …); Ordner files/acli-test/acli-a1a52f-l1b gelöscht
 tl_page	root	frontend-nach-aufraeumen	5.7	it-admin	ok	Demo-Host nach dem Aufräumen: / ohne und mit Accept-Language it/de und 404 frisch abgerufen (Contao-Cache miss), Status 200/200/200/404, Seitenkörper gleich wie vor den Root-Schritten
 -	rest	seiteneffekte	5.7	it-admin	ok	nach den Fixtures und dem Aufräumen: Mailpit 0 Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich
 -	rest	zustand	5.7	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
@@ -3032,7 +2950,7 @@ tl_settings	-	get	5.7	it-admin	grenze	not_found: Table "tl_settings" does not ex
 tl_files	ordner verschachtelt	mkdir	5.7	it-admin	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.7	it-admin	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.7	it-admin	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-6e1a86/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-a1a52f/admin/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.7	it-admin	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.7	it-admin	gesperrt	Exit 2 invalid_input: Active content (".html") is not allowed in names written through the bridge (upload or rename). | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.7	it-admin	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -3044,18 +2962,18 @@ tl_files	--name --type	list	5.7	it-admin	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.7	it-admin	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.7	it-admin	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.7	it-admin	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.7	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-6e1a86/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.7	it-admin	gesperrt	Exit 4 conflict: File "files/acli-test/acli-a1a52f/admin/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.7	it-admin	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.7	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-6e1a86/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-6e1a86/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.7	it-admin	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-a1a52f/admin/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.7	it-admin	gesperrt	Exit 4 conflict: "files/acli-test/acli-a1a52f/admin/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.7	it-admin	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.7	it-admin	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-6e1a86/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-admin	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-a1a52f/admin/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
 tl_files	ordner rekursiv	delete	5.7	it-admin	ok	Zeilen und Ordner weg; Protokoll mit Operator
 tl_files	ordner verschachtelt	mkdir	5.7	it-editor	ok	beide Ordner in tl_files (SQL); UUID gleich SQL; auf der Platte, kein __new__; Protokoll mit Operator
 tl_files	dry-run	mkdir	5.7	it-editor	ok	dry_run, nichts angelegt; nicht auf der Platte; tl_files unverändert
 tl_files	md	upload	5.7	it-editor	ok	SHA-256 auf der Platte gleich Eingabe; Zeile in tl_files mit gleicher UUID (SQL); URL liefert den Inhalt (HTTP 200); Protokoll mit Operator
-tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-6e1a86/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
+tl_files	vorhandenes Ziel ohne --overwrite	upload	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-a1a52f/editor/matrix.md" already exists; pass --overwrite to replace its content (the UUID stays). | Platte unverändert (SHA-256); UUID unverändert
 tl_files	--overwrite	upload	5.7	it-editor	ok	gleiche UUID (SQL); SHA-256 auf der Platte gleich neuer Eingabe; tl_files.hash geändert; keine Sicherungsreste im Ordner
 tl_files	aktive Endung (html)	upload	5.7	it-editor	gesperrt	Exit 2 invalid_input: Active content (".html") is not allowed in names written through the bridge (upload or rename). | nicht auf der Platte; keine Zeile in tl_files
 tl_files	datei	get	5.7	it-editor	ok	UUID gleich SQL; Hash gleich tl_files.hash (SQL); Größe gleich Platte (stat); öffentlich mit URL
@@ -3067,18 +2985,18 @@ tl_files	--name --type	list	5.7	it-editor	ok	genau die eine Datei
 tl_files	direkt und indirekt	usages	5.7	it-editor	ok	Elemente angelegt; direkte Verweise gleich SQL (singleSRC); indirekte Verweise gleich SQL (multiSRC des Ordners)
 tl_files	je Sprache zusammengeführt	meta	5.7	it-editor	ok	neue Sprache gespeichert (SQL); andere Sprache erhalten; genau eine neue Version, Nummer gleich Antwort
 tl_files	dry-run	meta	5.7	it-editor	ok	dry_run; meta unverändert (SQL)
-tl_files	--if-match veraltet	meta	5.7	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-6e1a86/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
+tl_files	--if-match veraltet	meta	5.7	it-editor	gesperrt	Exit 4 conflict: File "files/acli-test/acli-a1a52f/editor/matrix.md" has changed since it was read (fingerprint mismatch). | meta unverändert (SQL)
 tl_files	verschieben und umbenennen	move	5.7	it-editor	ok	gleiche UUID am neuen Pfad (SQL); Datei am neuen Ort, nicht am alten (Platte); Inhalt unverändert (SHA-256); URL alt 404, neu 200; Protokoll mit Operator
-tl_files	Ziel unter .nosync	move	5.7	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-6e1a86/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
-tl_files	verwendet	delete	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-6e1a86/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
+tl_files	Ziel unter .nosync	move	5.7	it-editor	gesperrt	Exit 2 invalid_input: The target "files/acli-test/acli-a1a52f/editor/ns/m2.md" is excluded from synchronization (.nosync); the file would lose its UUID and metadata. | Datei noch am Quellpfad mit gleicher UUID; nichts im .nosync-Ordner
+tl_files	verwendet	delete	5.7	it-editor	gesperrt	Exit 4 conflict: "files/acli-test/acli-a1a52f/editor/a/m2.md" is used by 2 reference(s), directly or through a folder; see agent:file:usages, or pass --force to delete it anyway. | Datei auf der Platte, Zeile in tl_files; Element verweist noch (SQL)
 tl_files	--force	delete	5.7	it-editor	ok	Zeile weg (SQL), Platte weg; URL 404; Protokoll mit Operator
 tl_files	unverwendet	delete	5.7	it-editor	ok	Zeile und Datei weg; URL 404
-tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-6e1a86/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
-tl_files	ordner rekursiv	delete	5.7	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-6e1a86/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
+tl_files	ordner mit Inhalt ohne --recursive	delete	5.7	it-editor	gesperrt	Exit 2 invalid_input: Folder "files/acli-test/acli-a1a52f/editor/a" is not empty; pass --recursive to delete it with its content. | Ordner und Zeilen unverändert
+tl_files	ordner rekursiv	delete	5.7	it-editor	verweigert	Exit 3 denied: No permission to delete folder "files/acli-test/acli-a1a52f/editor/a" recursively. | f4 fehlt laut Datenbank (fop der Gruppen); Ordner und Zeilen unverändert
 tl_files	außerhalb Mount	list	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	get	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	usages	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
-tl_files	außerhalb Mount	mkdir	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-6e1a86". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
+tl_files	außerhalb Mount	mkdir	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/acli-a1a52f". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	upload	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	meta	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
 tl_files	außerhalb Mount	move	5.7	it-editor	verweigert	Exit 3 denied: The backend user has no filemount for "files/contaodemo/media/slider/slider_big-c.jpg". | Pfad liegt in keinem Filemount des Benutzers (Datenbank); tl_files und tl_version unverändert; Platte unverändert
@@ -3231,194 +3149,7 @@ tl_member_location	standort	verschieben-anderes-mitglied	5.7	it-admin	gesperrt	E
 tl_member	newsletter	email-auf-abonnierte-adresse	5.7	it-admin	gesperrt	Exit 4 newsletter (deleted), Abos unverändert; CHECKSUM TABLE und Dateien unverändert
 templates	-	list	5.7	it-admin	ok	38 Datei(en) gleich find, sha256 der ersten 5 gleich sha256sum, Schalter aus
 templates	-	get	5.7	it-admin	ok	templates/mod_article.html.twig: sha256 gleich sha256sum, Kern-Vorlage vendor/contao/core-bundle/contao/templates/twig/mod_article.html.twig mit gleichem sha256
-templates	-	list	5.7	it-editor	verweigert	Exit 3; tl_user.admin = 0 (h.lewis); kein Inhalt ausgegeben
-templates	-	get	5.7	it-editor	verweigert	Exit 3; tl_user.admin = 0 (h.lewis); kein Inhalt ausgegeben
-templates	-	list	5.7	it-norights	verweigert	Exit 3; tl_user.admin = 0 (agent-norights); kein Inhalt ausgegeben
-templates	-	get	5.7	it-norights	verweigert	Exit 3; tl_user.admin = 0 (agent-norights); kein Inhalt ausgegeben
-templates	-	get-pfad-aussen	5.7	it-admin	gesperrt	templates/../composer.json: Exit 2 invalid_input, kein Inhalt ausgegeben
-templates	-	get-pfad-files	5.7	it-admin	gesperrt	files/x.html5: Exit 2 invalid_input, kein Inhalt ausgegeben
-templates	-	get-endung	5.7	it-admin	gesperrt	templates/rsce_acli_simple_config.php: Exit 2 invalid_input, kein Inhalt ausgegeben
-tl_page	og_properties (regular)	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
-tl_page	og_properties (regular)	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
-tl_page	og_properties (regular)	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
-tl_page	og_properties (regular)	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
-tl_page	og_properties (root)	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
-tl_page	og_properties (root)	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
-tl_page	og_properties (root)	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
-tl_page	og_properties (root)	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
-tl_page	og_properties (rootfallback)	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
-tl_page	og_properties (rootfallback)	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
-tl_page	og_properties (rootfallback)	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
-tl_page	og_properties (rootfallback)	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
-tl_news	og_properties	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
-tl_news	og_properties	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
-tl_news	og_properties	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
-tl_news	og_properties	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
-tl_calendar_events	og_properties	lesen	5.7	it-admin	ok	3 Zeilen als {property, value} (opengraph3 5.0.0)
-tl_calendar_events	og_properties	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
-tl_calendar_events	og_properties	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
-tl_calendar_events	og_properties	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
-tl_faq	og_properties	lesen	5.7	it-admin	ok	4 Zeilen als {property, value} (opengraph3 5.0.0)
-tl_faq	og_properties	rundlauf	5.7	it-admin	ok	get → update: Spalte byte-gleich (HEX), changed leer
-tl_faq	og_properties	falsche-form	5.7	it-admin	ok	unbekannte Property: Exit 2 invalid_input, Spalte unverändert
-tl_faq	og_properties	teil-update	5.7	it-admin	ok	nur og_title: og_properties byte-gleich
-tl_page	og_properties (regular)	typwechsel	5.7	it-admin	ok	og_type website → article ohne og_properties: Exit 4 outside_og_type, Zeile unverändert
-tl_lead	-	lesen	5.7	it-admin	ok	main_id, form_id, member_id lesbar; post_data verborgen
-tl_lead_data	-	schwaerzung	5.7	it-admin	ok	Passwortfeld (Typ password) und apiToken: value und label [redacted]; übrige Felder lesbar, auch Freitext (Grenze)
-tl_lead_data	-	filter-value	5.7	it-admin	gesperrt	Filter auf value: Exit 3 (verriete geschwärzte Werte)
-tl_lead	-	create	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead	-	update	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead	-	version:restore	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
-tl_lead_data	-	create	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_data	-	update	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_data	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_data	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_data	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_data	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_data	-	version:restore	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_data	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
-tl_lead_export	-	create	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_export	-	update	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_export	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_export	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_export	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_export	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_export	-	version:restore	5.7	it-admin	gesperrt	Exit 3 denied (read-only); CHECKSUM TABLE tl_lead* und AUTO_INCREMENT unverändert
-tl_lead_export	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt
-tl_lead_data	upload	file-usages	5.7	it-admin	ok	files/leads-test/leads-upload.txt: Verwendung tl_lead_data.value (UUID-Text)
-tl_lead_data	upload	file-delete	5.7	it-admin	ok	ohne --force Exit 4 conflict, Datei bleibt auf der Platte
-tl_form	leads	lead-einstellungen	5.7	it-admin	ok	leadPeriod ohne --force: Exit 4 lead_purge, Zeile unverändert (PurgeCron löscht sonst Einsendungen)
-tl_form	leads	loeschen	5.7	it-admin	grenze	Probelauf: Kaskade nur tl_form_field; Einsendungen bleiben ohne Formular stehen (Backend gleich, Messung P1)
-tl_newsletter_channel	-	create	5.7	it-admin	ok	Verteiler angelegt (Pflichtfeld sender), keine Mail
-tl_newsletter_channel	-	lesen	5.7	it-admin	ok	title, sender, template, jumpTo lesbar
-tl_newsletter	-	create	5.7	it-admin	ok	Newsletter im Verteiler angelegt, nicht versendet (sent leer)
-tl_newsletter	-	lesen	5.7	it-admin	ok	subject, content, Absender lesbar; sent und date verborgen (kein Eingabefeld)
-tl_newsletter_channel	-	update-dry-run	5.7	it-admin	ok	Probelauf: Spalte unverändert, keine Mail
-tl_newsletter_channel	-	update	5.7	it-admin	ok	title gespeichert, Version angelegt, keine Mail
-tl_newsletter_channel	-	sichtbarkeit	5.7	it-admin	-	Exit 2 invalid_input: Table "tl_newsletter_channel" has no unique visibility toggle field.; Zustand unverändert
-tl_newsletter_channel	-	verschieben	5.7	it-admin	-	Exit 2 invalid_input: Table "tl_newsletter_channel" has no parent records; omit --into, --after and --before.; Zustand unverändert
-tl_newsletter	-	update-dry-run	5.7	it-admin	ok	Probelauf: Spalte unverändert, keine Mail
-tl_newsletter	-	update	5.7	it-admin	ok	subject gespeichert, Version angelegt, keine Mail
-tl_newsletter	-	sichtbarkeit	5.7	it-admin	-	Exit 2 invalid_input: Table "tl_newsletter" has no unique visibility toggle field.; Zustand unverändert
-tl_newsletter	-	verschieben	5.7	it-admin	ok	Exit 0 : 
-tl_newsletter	-	update-sent	5.7	it-admin	gesperrt	Exit 2 not_in_palette: Fields were not processed (not in the active palette or read-only): sent | Statusfeld ohne Eingabefeld, nicht schreibbar; Zustand unverändert
-tl_newsletter	-	filter-sent	5.7	it-admin	gesperrt	Exit 3 denied: Columns of tl_newsletter not available to agents: sent | verborgene Spalte, auch als Filter; Zustand unverändert
-tl_newsletter	-	update-date	5.7	it-admin	gesperrt	Exit 2 not_in_palette: Fields were not processed (not in the active palette or read-only): date | Statusfeld ohne Eingabefeld, nicht schreibbar; Zustand unverändert
-tl_newsletter	-	filter-date	5.7	it-admin	gesperrt	Exit 3 denied: Columns of tl_newsletter not available to agents: date | verborgene Spalte, auch als Filter; Zustand unverändert
-tl_newsletter	-	version-restore	5.7	it-admin	ok	Betreff zurück; sent und date (als gesendet markiert) bleiben: skipped_fields
-tl_newsletter_channel	-	version-restore	5.7	it-admin	ok	Titel auf den Stand der ersten Version zurück
-tl_newsletter	-	update	5.7	it-editor	verweigert	Exit 3 denied: The backend user may not access the backend module "newsletter", which edits tl_newsletter. | Redakteur ohne Modul newsletter; Zustand unverändert
-tl_newsletter_channel	-	update	5.7	it-editor	verweigert	Exit 3 denied: The backend user may not access the backend module "newsletter", which edits tl_newsletter_channel. | Redakteur ohne Modul newsletter; Zustand unverändert
-tl_newsletter_channel	-	loeschen-abonnenten-probelauf	5.7	it-admin	gesperrt	Exit 3 denied: Deleting this record would also delete records of table "tl_newsletter_recipients", which agents cannot write. | Kaskade in tl_newsletter_recipients (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_channel	-	loeschen-abonnenten	5.7	it-admin	gesperrt	Exit 3 denied: Deleting this record would also delete records of table "tl_newsletter_recipients", which agents cannot write. | Kaskade in tl_newsletter_recipients (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_channel	-	loeschen-probelauf	5.7	it-admin	ok	Kaskade nur tl_newsletter (Abonnenten gäbe es hier keine); Zeilen unverändert
-tl_newsletter_channel	-	loeschen	5.7	it-admin	ok	Verteiler samt Newsletter gelöscht; die Sperrliste bleibt verwaist stehen (keine ctable, Contao gleich)
-tl_newsletter_channel	-	undo	5.7	it-admin	ok	Verteiler und Newsletter mit denselben IDs und Spaltenwerten zurück (sent, date eingeschlossen)
-tl_newsletter	-	kein-versand	5.7	it-admin	ok	Anlegen, Bearbeiten (Probelauf und echt), Statusfelder, version-restore, Löschen, Undo: mails_triggered 0, Mailpit und tl_message_queue unverändert; kein agent:*-Befehl und kein MCP-Werkzeug ruft den Newsletter-Versand
-tl_newsletter_recipients	-	lesen	5.7	it-admin	ok	id, pid, email, active lesbar (wie tl_member.email); addedOn verborgen; Tabelle ohne token- und IP-Spalte
-tl_newsletter_recipients	-	create	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_recipients" is read-only for agents (subscribers are personal data and a subscription created by an | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_recipients	-	update	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_recipients" is read-only for agents (subscribers are personal data and a subscription created by an | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_recipients	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_recipients" is read-only for agents (subscribers are personal data and a subscription created by an | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_recipients	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_recipients" is read-only for agents (subscribers are personal data and a subscription created by an | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_recipients	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_recipients" is read-only for agents (subscribers are personal data and a subscription created by an | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_recipients	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_recipients" is read-only for agents (subscribers are personal data and a subscription created by an | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_recipients	-	version-restore	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_recipients" is read-only for agents (subscribers are personal data and a subscription created by an | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES); Zustand unverändert
-tl_newsletter_recipients	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt | Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES)
-tl_newsletter_deny_list	-	lesen	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not readable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	liste	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not readable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	create	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	update	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	version-restore	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_newsletter_deny_list" holds copies of other records or tokens and is not writable by agents. | Hashes von Adressen (UNREADABLE_TABLES); Zustand unverändert
-tl_newsletter_deny_list	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt | Hashes von Adressen (UNREADABLE_TABLES)
-tl_comments	-	lesen	5.7	it-admin	ok	name, email, website, comment, reply, published lesbar; ip, date, source, parent, notified, notifiedReply verborgen
-tl_comments	-	create	5.7	it-admin	-	Exit 3 denied: Table "tl_comments" is not creatable.; Zustand unverändert
-tl_comments	-	verschieben	5.7	it-admin	-	Exit 2 invalid_input: Table "tl_comments" has no parent records; omit --into, --after and --before.; Zustand unverändert
-tl_comments	-	update-dry-run	5.7	it-admin	ok	Probelauf ohne Abonnenten: mails_triggered 0
-tl_comments	-	update	5.7	it-admin	ok	Kommentar ohne Abonnenten bearbeitet: mails_triggered 0, kein --force nötig
-tl_comments	-	version-restore	5.7	it-admin	ok	Text zurück; notified und notifiedReply bleiben (skipped_fields), sonst gingen Mails ein zweites Mal hinaus
-tl_comments	-	sichtbarkeit	5.7	it-admin	ok	sperren und freigeben ohne Abonnenten: keine Mail, kein --force
-tl_comments	-	update	5.7	it-editor	verweigert	Exit 3 denied: The backend user may not access the backend module "comments", which edits tl_comments. | Redakteur ohne Modul comments; Zustand unverändert
-tl_comments	-	sichtbarkeit-ohne-force-probelauf	5.7	it-admin	gesperrt	Exit 4 conflict: Saving this tl_comments record would send 2 mail(s) to subscribers (publishing a comment or adding a reply notifies them | Freigabe und Antwort würden 2 Mails an Abonnenten senden; ohne --force Konflikt; Zustand unverändert
-tl_comments	-	sichtbarkeit-ohne-force	5.7	it-admin	gesperrt	Exit 4 conflict: Saving this tl_comments record would send 2 mail(s) to subscribers (publishing a comment or adding a reply notifies them | Freigabe und Antwort würden 2 Mails an Abonnenten senden; ohne --force Konflikt; Zustand unverändert
-tl_comments	-	sichtbarkeit-force-probelauf	5.7	it-admin	ok	Probelauf mit --force: mails_triggered 2 gezählt und verworfen, Zeile, Queue und Mailpit unverändert
-tl_comments	-	sichtbarkeit-force	5.7	it-admin	ok	mit --force 2 Mails eingereiht (Freigabe, Antwort), nach messenger:consume 2 in Mailpit, Marken gesetzt
-tl_comments	-	update-antwort-ohne-force	5.7	it-admin	gesperrt	Exit 4 conflict: Saving this tl_comments record would send 1 mail(s) to subscribers (publishing a comment or adding a reply notifies them | eine Antwort würde 1 Mail an Abonnenten senden; ohne --force Konflikt; Zustand unverändert
-tl_comments	-	loeschen-probelauf	5.7	it-admin	ok	Probelauf: Zeile unverändert
-tl_comments	-	loeschen	5.7	it-admin	ok	gelöscht, Undo stellt die Zeile mit allen Spalten (ip, notified, Datum) wieder her
-tl_comments_notify	-	lesen	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not readable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	liste	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not readable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	create	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	update	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	version-restore	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_comments_notify" holds copies of other records or tokens and is not writable by agents. | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES); Zustand unverändert
-tl_comments_notify	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt | Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES)
-tl_job	-	lesen	5.7	it-admin	ok	type, status, createdAt lesbar; jobData (Fehlertexte, Pfade), uuid und owner verborgen
-tl_job	-	filter-jobdata	5.7	it-admin	gesperrt	Exit 3 denied: Columns of tl_job not available to agents: jobData | verborgene Spalte, auch als Filter; Zustand unverändert
-tl_job	-	create	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_job" is read-only for agents (background jobs are written by Contao itself); change it in the backend. | Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES); Zustand unverändert
-tl_job	-	update	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_job" is read-only for agents (background jobs are written by Contao itself); change it in the backend. | Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES); Zustand unverändert
-tl_job	-	update-dry-run	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_job" is read-only for agents (background jobs are written by Contao itself); change it in the backend. | Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES); Zustand unverändert
-tl_job	-	loeschen	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_job" is read-only for agents (background jobs are written by Contao itself); change it in the backend. | Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES); Zustand unverändert
-tl_job	-	sichtbarkeit	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_job" is read-only for agents (background jobs are written by Contao itself); change it in the backend. | Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES); Zustand unverändert
-tl_job	-	verschieben	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_job" is read-only for agents (background jobs are written by Contao itself); change it in the backend. | Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES); Zustand unverändert
-tl_job	-	version-restore	5.7	it-admin	gesperrt	Exit 3 denied: Table "tl_job" is read-only for agents (background jobs are written by Contao itself); change it in the backend. | Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES); Zustand unverändert
-tl_job	-	undo	5.7	it-admin	gesperrt	Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt | Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES)
-tl_search	-	lesen	5.7	it-admin	grenze	Exit 2 invalid_input: Table "tl_search" is not edited with DC_Table. | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search	-	update	5.7	it-admin	grenze	Exit 2 invalid_input: No backend module edits table "tl_search". | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search	-	loeschen	5.7	it-admin	grenze	Exit 2 invalid_input: No backend module edits table "tl_search". | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search_index	-	lesen	5.7	it-admin	grenze	Exit 2 invalid_input: Table "tl_search_index" is not edited with DC_Table. | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search_index	-	update	5.7	it-admin	grenze	Exit 2 invalid_input: Table "tl_search_index" is not edited with DC_Table. | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_search_index	-	loeschen	5.7	it-admin	grenze	Exit 2 invalid_input: Table "tl_search_index" is not edited with DC_Table. | kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator; Zustand unverändert
-tl_favorites	-	lesen	5.7	it-admin	ok	title, url auch fremder Benutzer lesbar (Backend-Hilfstabelle, keine Zugangsdaten)
-tl_favorites	-	update	5.7	it-admin	verweigert	Exit 3 denied: Not enough permissions to read [Subject: Source: tl_favorites; ID: 1]. | Favorit eines anderen Backend-Benutzers (FavoritesVoter); Zustand unverändert
-tl_favorites	-	loeschen	5.7	it-admin	verweigert	Exit 3 denied: Not enough permissions to read [Subject: Source: tl_favorites; ID: 1]. | Favorit eines anderen Backend-Benutzers (FavoritesVoter); Zustand unverändert
-tl_favorites	-	create	5.7	it-admin	ok	legt einen Favoriten des Operators an (Spalte user)
-tl_favorites	-	version-restore	5.7	it-admin	verweigert	Exit 3 denied: Not enough permissions to read [Subject: Source: tl_favorites; ID: 1]. | Favorit eines anderen Backend-Benutzers; Zustand unverändert
-tl_favorites	-	update-eigene	5.7	it-admin	ok	eigener Favorit (Benutzer des Operators) wird über den normalen Weg gespeichert
-tl_content	rsce_tao_centered_wrapper_start	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_centered_wrapper_stop	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_counter_boxes	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_feature_box	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_headline_box	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_highlight_box	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_icon_buttons	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_icon_links	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_image_table	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_info_map	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_map	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_pricing_table	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_rotating_boxes	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_tab_nav	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_tab_start	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_content	rsce_tao_tab_stop	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_icon_buttons	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_icon_text_blocks	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_info_map	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_map	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_separator	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_tab_nav	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_tab_start	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	rsce_tao_tab_stop	-	5.7	it-admin	fehlt	RSCE: Palette dynamisch (Templates der Instanz), kein Beispiel; kein Fixture
-tl_module	member_event_registrations	-	5.7	it-admin	fehlt	kein Beispiel; Pflichtfelder: name; kein Fixture
-tl_module	mp_form_steps	-	5.7	it-admin	fehlt	kein Beispiel; Pflichtfelder: name; kein Fixture
-tl_module	event_registration_list	-	5.7	it-admin	fehlt	kein Beispiel; Pflichtfelder: name; kein Fixture
-tl_module	event_registration_calendar	-	5.7	it-admin	fehlt	kein Beispiel; Pflichtfelder: name, cal_calendar; kein Fixture
-tl_module	newsletterSubscribeNotificationCenter	-	5.7	it-admin	fehlt	kein Beispiel; Pflichtfelder: name, nl_channels; kein Fixture
-tl_module	newsletterUnsubscribeNotificationCenter	-	5.7	it-admin	fehlt	kein Beispiel; Pflichtfelder: name, nl_channels; kein Fixture
-tl_form_field	mp_form_placeholder	-	5.7	it-admin	fehlt	kein Beispiel; Pflichtfelder: html; kein Fixture
-tl_form_field	event_registration	-	5.7	it-admin	fehlt	kein Beispiel; Pflichtfelder: name; kein Fixture
--	rest	aufraeumen-ende	5.7	it-admin	ok	213 Zeilen registriert; 2 Reste gelöscht (tl_newsletter#4, tl_newsletter_channel#4)
+-	rest	aufraeumen-ende	5.7	it-admin	ok	210 Zeilen registriert; nichts übrig
 -	rest	seiteneffekte-ende	5.7	it-admin	ok	Segmentende: Startseite (Status 200, Prüfsumme des Körpers) wie vor dem Lauf; Mailpit 0 → 0 (Matrizen mit gewollten Mails: tl_event_registration, tl_nc_notification, tl_nc_gateway, member-directory)
 tl_content	accordionSingle	fixture-gespeichert	5.7	it-admin	ok	15 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
 tl_content	vimeo	fixture-gespeichert	5.7	it-admin	ok	8 gesendete Felder von record:get gleich zurück (Nichtstandardwerte, Dateien als UUID), vor jeder Kopie
@@ -4722,7 +4453,7 @@ tl_module	registrationNotificationCenter	verweise	5.7	it-admin	grenze	nc_notific
 tl_module	lostPasswordNotificationCenter	verweise	5.7	it-admin	grenze	nc_notification ungültig abgelehnt (validation); nc_lost_password_jumpTo gültig; jumpTo gültig; Contao speichert nicht vorhandene Seiten-ID ohne Prüfung (PageTree::validator prüft ohne rootNodes nur Format und Pflicht, das Backend-Formular speichert sie genauso): nc_lost_password_jumpTo, jumpTo (dan
 tl_module	member_directory_access	verweise	5.7	it-admin	grenze	dirGroups gültig; dirGroups ungültig abgelehnt (validation); dirRegisterPage gültig; jumpTo gültig; Contao speichert nicht vorhandene Seiten-ID ohne Prüfung (PageTree::validator prüft ohne rootNodes nur Format und Pflicht, das Backend-Formular speichert sie genauso): dirRegisterPage, jumpTo (danach 
 tl_module	member_directory_apply	verweise	5.7	it-admin	grenze	dirGroups gültig; dirGroups ungültig abgelehnt (validation); dirPrivacyPage gültig; Contao speichert nicht vorhandene Seiten-ID ohne Prüfung (PageTree::validator prüft ohne rootNodes nur Format und Pflicht, das Backend-Formular speichert sie genauso): dirPrivacyPage (danach zurückgesetzt); Mitgliede
--	tl_content+tl_module	aufraeumen	5.7	it-admin	ok	222 Zeilen registriert; 50 Reste gelöscht (tl_article#143, tl_article#142, tl_article#141, tl_nc_notification#7, tl_nc_notification#6, tl_form#17, tl_module#356, tl_module#355, …); Ordner files/acli-test/acli-568337-l1b gelöscht
+-	tl_content+tl_module	aufraeumen	5.7	it-admin	ok	222 Zeilen registriert; 50 Reste gelöscht (tl_article#143, tl_article#142, tl_article#141, tl_nc_notification#7, tl_nc_notification#6, tl_form#17, tl_module#356, tl_module#355, …); Ordner files/acli-test/acli-8af10f-l1b gelöscht
 -	tl_content+tl_module	seiteneffekte	5.7	it-admin	ok	nach den Fixtures und dem Aufräumen: Mailpit 0 Nachrichten vorher/nachher gleich; Startseite (Status 200, Prüfsumme des Körpers) vorher/nachher gleich
 -	tl_content+tl_module	zustand	5.7	it-admin	ok	CHECKSUM TABLE der 31 Matrix-Tabellen (ohne tl_version, tl_undo; tl_files Zeile für Zeile ohne tstamp, hash nur von files/acli-test ausgenommen) wie vor den Fixtures
 -	tl_content+tl_module	aufraeumen-ende	5.7	it-admin	ok	222 Zeilen registriert; nichts übrig
