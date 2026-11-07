@@ -16,7 +16,7 @@ mit Claude Code und Codex, die Abnahme mit claude.ai steht aus (Abschnitt „MCP
 ## Voraussetzungen
 
 - PHP 8.2 oder neuer
-- Contao 5.3 oder neuer innerhalb von 5.x (`contao/core-bundle ^5.3`); getestet werden die Reihen 5.3 und 5.7
+- Contao 5.3 oder neuer innerhalb von 5.x (`contao/core-bundle ^5.3`); getestet mit 5.3.53 und 5.7.16
 - Zugriff auf die Konsole der Installation (`vendor/bin/contao-console`), z. B. per SSH
 
 ## Installation

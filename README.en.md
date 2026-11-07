@@ -16,7 +16,7 @@ pending (section "MCP over HTTPS").
 ## Requirements
 
 - PHP 8.2 or later
-- Contao 5.3 or later within 5.x (`contao/core-bundle ^5.3`); the 5.3 and 5.7 series are tested
+- Contao 5.3 or later within 5.x (`contao/core-bundle ^5.3`); tested with 5.3.53 and 5.7.16
 - Access to the installation's console (`vendor/bin/contao-console`), e.g. over SSH
 
 ## Installation

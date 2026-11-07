@@ -1,8 +1,8 @@
-# Grenzen (Stand OAuth am MCP-Endpunkt, 07.10.2026)
+# Grenzen (Stand Version 0.2.0, 07.11.2026)
 
 Was das Bundle bewusst nicht kann oder wo Contao selbst das Ergebnis bestimmt. Belegt durch die Abdeckungsmatrix
 [`abdeckung.tsv`](abdeckung.tsv) (Status `grenze`, `gesperrt`, `verweigert`; erzeugt mit `tests/live/run.sh`) und die
-Integrationstests auf Contao 5.3.51 und 5.7.13. Zeilenangaben zu Contao: 5.3.51 / 5.7.13, Pfade relativ zu `vendor/contao/core-bundle/`.
+Integrationstests auf Contao 5.3.53 und 5.7.16. Zeilenangaben zu Contao: 5.3.51 / 5.7.13, Pfade relativ zu `vendor/contao/core-bundle/`.
 
 | Feature | Symptom | Ursache | Entscheidung |
 |---|---|---|---|

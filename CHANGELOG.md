@@ -4,9 +4,9 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.2.0] - 2026-11-07
 
-Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026.
+Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026. Getestet mit Contao 5.3.53 und 5.7.16.
 
 ### Geändert
 - Der Konsolenhinweis auf stderr ist standardmäßig aus (`agent_bridge.console_hint: false`, einschalten mit `true`).
