@@ -79,8 +79,8 @@ den Standardwert. Den Wert des Originals überträgt nur ein Mensch im Backend.
   Undo-Eintrag. Die Bridge lehnt vorher ab: Exit 4, `fields` nennt `tabelle.spalte`, der Eintrag bleibt.
 - `version:restore`: `dropped_fields` (Spalten der Version, die es nicht mehr gibt; bleiben in der Version), `reset_fields`
   (heutige Werte, die auf leer gesetzt würden: später ergänzte Spalten und eindeutige Felder, deren Versionswert inzwischen ein
-  anderer Datensatz hat; der Restore sichert den heutigen Stand nicht als Version), `skipped_fields` (nicht versioniert, oder
-  eindeutiges Feld, das schon leer ist). Sind `reset_fields` nicht leer: Exit 4, nichts geändert.
+  anderer Datensatz hat; der Restore sichert den heutigen Stand nicht als Version), `skipped_fields` (bleiben stehen: nicht versioniert,
+  Passwörter, 2FA-Daten, Felder auf `token`, Spalten ohne Felddefinition, oder eindeutiges Feld, das schon leer ist). Sind `reset_fields` nicht leer: Exit 4, nichts geändert.
 - Speichern (Contao 5.7, Tabellen mit virtuellen Feldern): gespeicherte JSON-Schlüssel ohne Felddefinition gingen verloren: Exit 4.
 - In allen drei Fällen `--force` nur, wenn der Mensch den Verlust ausdrücklich annimmt; die Antwort nennt dann `dropped_fields`
   bzw. `reset_fields`. `--force` heißt hier nur „diesen Verlust annehmen“; an `record:update`/`create`/`visibility` von

@@ -733,8 +733,9 @@ class RecordWriter
 
             // Zustandsfelder und Zugangsdaten bleiben, wie sie sind (wie versionize=false: Contao überspringt sie, der Plan meldet
             // skipped_fields): eine alte Version darf ein geändertes Passwort oder 2FA-Geheimnis nicht wieder aktivieren.
+            // Spalten ohne Felddefinition sieht kein Agent; sie bleiben ebenso (etwa ein Passwort einer Erweiterung ohne DCA-Eintrag).
             foreach (array_keys($before) as $field) {
-                if (\in_array($field, self::STATE_FIELDS[$table] ?? [], true) || RecordReader::isSecretName($field) || RecordReader::flaggedHidden($GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [])) {
+                if (!isset($GLOBALS['TL_DCA'][$table]['fields'][$field]) || \in_array($field, self::STATE_FIELDS[$table] ?? [], true) || RecordReader::isSecretName($field) || RecordReader::flaggedHidden($GLOBALS['TL_DCA'][$table]['fields'][$field])) {
                     $GLOBALS['TL_DCA'][$table]['fields'][$field]['eval']['versionize'] = false;
                 }
             }
@@ -746,6 +747,7 @@ class RecordWriter
             }
 
             $plan = $this->restorePlan($table, $id, $version, $before);
+            $this->assertNoSecretVirtualChange($table, $id, $version, $before);
             $this->assertLeadSettings($table, $id, $this->versionChanges($table, $id, $version, $before), $force);
 
             if ([] !== $plan['reset_fields'] && !$force) {
@@ -782,6 +784,26 @@ class RecordWriter
 
             return self::withoutValues($this->result($table, $id, $changed, $after, $before, false), [] === $username ? [] : ['username']) + $username + $plan;
         });
+    }
+
+    /**
+     * Virtuelle Felder (5.7) liegen in einer JSON-Spalte, die Contao nur ganz zurückschreibt: hält die Version für ein geheimes
+     * virtuelles Feld einen anderen Wert als heute, ablehnen, statt ein altes Zugangsmerkmal zurückzuholen.
+     *
+     * @param array<string, mixed> $before
+     */
+    private function assertNoSecretVirtualChange(string $table, int $id, int $version, array $before): void
+    {
+        $data = StringUtil::deserialize($this->connection->fetchOne('SELECT data FROM tl_version WHERE fromTable = ? AND pid = ? AND version = ?', [$table, $id, $version]), true);
+        $old = $this->reader->expandVirtual($table, $data);
+        $now = $this->reader->expandVirtual($table, $before);
+
+        foreach ($GLOBALS['TL_DCA'][$table]['fields'] ?? [] as $field => $config) {
+            if (isset($config['targetColumn']) && (RecordReader::isSecretName((string) $field) || RecordReader::flaggedHidden($config) || RecordReader::flaggedHidden($GLOBALS['TL_DCA'][$table]['fields'][$config['targetColumn']] ?? []))
+                && ($old[$field] ?? null) !== ($now[$field] ?? null)) {
+                throw new AgentException('denied', \sprintf('Version %d of %s.id=%d holds another value of the secret field %s; restoring it would bring back an old access value. Restore it in the backend.', $version, $table, $id, $field), [(string) $field => 'secret']);
+            }
+        }
     }
 
     /**

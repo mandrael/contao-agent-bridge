@@ -108,7 +108,8 @@ class FieldShiftTest extends IntegrationTestCase
         $alias = (string) $this->sqlValue("SELECT alias FROM tl_news WHERE id = $id");
 
         // Danach: Spalte gedroppt, neue Spalten per „Migration“ gefüllt, Alias von Version 2 an eine andere Nachricht vergeben.
-        // acli_num (SQL-Standard 4) steht auf 0 = leerer Typwert, den Contao schreibt: kein Verlust. acli_nover ist nicht
+        // acli_num (SQL-Standard 4) steht auf 0 = leerer Typwert, den Contao schreibt: kein Verlust. Spalten ohne
+        // Felddefinition (acli_mig, canonicalLink) lässt version:restore stehen. acli_nover ist nicht
         // versioniert und bleibt. acli_late wird erst im onload_callback versioniert: Contao setzt ihn zurück.
         $this->dropColumn('tl_news', 'acli_ghost');
         $this->addColumn('tl_news', 'acli_mig', "varchar(8) NOT NULL DEFAULT ''");
@@ -122,25 +123,27 @@ class FieldShiftTest extends IntegrationTestCase
         foreach ([[], ['--dry-run']] as $flags) {
             $json = $this->refused(['agent:version:restore', 'tl_news', (string) $id, '2', '--operator=it-admin', ...$flags], 'conflict');
             // alias: unique, der Wert von Version 2 gehört jetzt einer anderen Nachricht; Contao leerte den heutigen Wert.
-            $this->assertSame(['alias' => 'reset', 'acli_mig' => 'reset', 'acli_late' => 'reset', 'acli_ghost' => 'dropped'], $json['fields'], implode(' ', $flags));
+            $this->assertSame(['alias' => 'reset', 'acli_late' => 'reset', 'acli_ghost' => 'dropped'], $json['fields'], implode(' ', $flags));
             $this->assertStringContainsString('--force (here: accept the reset)', $json['error']);
             $this->assertSame($state, $this->state($id), 'Nothing written '.implode(' ', $flags));
         }
 
         $dry = $this->ok(['agent:version:restore', 'tl_news', (string) $id, '2', '--dry-run', '--force', '--operator=it-admin']);
-        $this->assertSame([['acli_ghost'], ['alias', 'acli_mig', 'acli_late'], ['acli_nover'], true], [$dry['dropped_fields'], $dry['reset_fields'], $dry['skipped_fields'], $dry['dry_run']]);
+        $this->assertSame([['acli_ghost'], ['alias', 'acli_late'], true], [$dry['dropped_fields'], $dry['reset_fields'], $dry['dry_run']]);
+        $this->assertSame([], array_diff(['canonicalLink', 'acli_mig', 'acli_nover'], $dry['skipped_fields']), json_encode($dry['skipped_fields']));
         $this->assertNotContains('canonicalLink', $dry['dropped_fields']);
         $this->assertSame($state, $this->state($id), 'Dry run writes nothing');
 
         $json = $this->ok(['agent:version:restore', 'tl_news', (string) $id, '2', '--force', '--operator=it-admin']);
-        $this->assertSame([['acli_ghost'], ['alias', 'acli_mig', 'acli_late'], false], [$json['dropped_fields'], $json['reset_fields'], $json['dry_run']]);
-        $this->assertSame(['', '0', 'x', '', 'https://acli.example/alt', '', $this->marker.' v2'], $this->sql("SELECT acli_mig, acli_num, acli_nover, acli_late, canonicalLink, alias, headline FROM tl_news WHERE id = $id")[0]);
+        $this->assertSame([['acli_ghost'], ['alias', 'acli_late'], false], [$json['dropped_fields'], $json['reset_fields'], $json['dry_run']]);
+        $this->assertSame(['on', '0', 'x', '', 'https://acli.example/neu', '', $this->marker.' v2'], $this->sql("SELECT acli_mig, acli_num, acli_nover, acli_late, canonicalLink, alias, headline FROM tl_news WHERE id = $id")[0]);
         // Der verworfene Wert bleibt in der Quellversion.
         $this->assertStringContainsString('geist-wert', (string) $this->sqlValue("SELECT data FROM tl_version WHERE fromTable = 'tl_news' AND pid = $id AND version = 2"));
 
         // Nichts mehr zurückzusetzen: ohne --force.
         $json = $this->ok(['agent:version:restore', 'tl_news', (string) $id, '2', '--operator=it-admin']);
-        $this->assertSame([[], ['alias', 'acli_nover']], [$json['reset_fields'], $json['skipped_fields']]);
+        $this->assertSame([], $json['reset_fields']);
+        $this->assertSame([], array_diff(['alias', 'acli_nover', 'acli_mig'], $json['skipped_fields']));
     }
 
     public function testUndoRefusesColumnsThatNoLongerExistAndKeepsTheEntry(): void

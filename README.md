@@ -33,7 +33,7 @@ vendor/bin/contao-console contao:migrate
 
 **Nie `--with-deletes` verwenden:** Es löscht alle Tabellen und Spalten, die das aktuelle Datenbankschema nicht enthält, auch Daten anderer oder vorübergehend entfernter Erweiterungen. Die Bridge selbst braucht es nicht; sie legt nur eigene Tabellen und Spalten an.
 
-Ohne Konfiguration schreibt die Bridge nichts (fail-closed). Lesebefehle brauchen keinen Operator: wer die Konsole aufrufen darf, darf lesen. Lege in `config/config.yaml` der Installation fest, welcher Operator-Name
+Ohne Konfiguration schreibt die Bridge nichts (fail-closed); nur das Widerrufen von MCP-Schlüsseln und OAuth-Freigaben (`agent:mcp:token revoke`, `agent:mcp:oauth revoke`) braucht allein Konsolenzugriff. Lesebefehle brauchen keinen Operator: wer die Konsole aufrufen darf, darf lesen. Lege in `config/config.yaml` der Installation fest, welcher Operator-Name
 welchem Backend-Benutzer entspricht; leer = gesperrt (siehe auch das Beispiel unter „Befehle“):
 
 ```yaml
@@ -125,7 +125,7 @@ Lesebefehle und Schreibantworten geben nie Passwörter, vom Backend verborgene F
 `token` (auch in Formulardaten und RSCE als `[redacted]`) oder interne Spalten ohne Eingabefeld (Tokens, Protokoll-URLs) aus;
 Token-Felder und Felder mit MultiColumnWizard schreiben Agenten nie (Exit 3); Fehler über doppelte Werte nennen nie den Wert; `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` und
 `tl_preview_link` (Vorschau-Links), die Newsletter-Sperrliste `tl_newsletter_deny_list` und die Kommentar-Abonnenten `tl_comments_notify`
-sind für Agenten gesperrt. Abdeckung und Grenzen: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md).
+sind für Agenten gesperrt. Abdeckung und Grenzen: [docs/abdeckung.tsv](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/abdeckung.tsv), [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md).
 
 Dateien: Pfade sind relativ zum Projekt und liegen genau unter `files/` (kein `..`, kein Symlink, kein `filesX/`); ohne
 `--operator` liest der Befehl ohne Benutzerkontext, mit Operator gelten Modul `files` und Filemounts des Backend-Benutzers.
@@ -133,7 +133,7 @@ Datei-Felder (`singleSRC`, `multiSRC` …) nehmen in `record:create` und `record
 unbekannte Datei liefert Exit 2 mit dem Feldnamen. `record:list --where=singleSRC=<uuid>` filtert auf UUID-Spalten.
 Schreibende Dateibefehle ändern die Platte und `tl_files` ohne gemeinsame Transaktion und lesen das Ergebnis nach (Abweichung:
 Exit 1 `inconsistent`); `file:delete` ist endgültig (kein Undo) und verweigert verwendete Dateien ohne `--force`; Upload nur
-über stdin, aktive Inhalte (`html`, `js`, `php` …) immer gesperrt. Grenzen: [docs/grenzen.md](docs/grenzen.md). Agenten holen sich die
+über stdin, aktive Inhalte (`html`, `js`, `php` …) immer gesperrt. Grenzen: [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md). Agenten holen sich die
 zur Version passende Anleitung mit `agent:skill`.
 
 Antwort immer JSON in einer Zeile: `{"status":"ok",...}` oder `{"status":"error","code":"...","error":"...","fields":{...}}`.
@@ -157,7 +157,7 @@ und `reg_form` in einer Nutzlast per `record:update tl_calendar_events`), Anmeld
 zeigt die Nachrück-Mail). Anlegen und Export gibt es nicht; `waiting` und `form_data` sind nicht schreibbar. Wer von der Warteliste nachrückt,
 bestimmt die Erweiterung: sofort beim Speichern einer Anmeldung, nach Änderungen an `reg_*` und nach dem Löschen erst der stündliche
 Cronjob (nur anstehende Termine); `booking:list` zeigt es als `pending_advancement`. Einen Termin zu löschen löscht seine
-Anmeldungen mit (`agent:undo` stellt sie wieder her). Details und Belege: [docs/grenzen.md](docs/grenzen.md).
+Anmeldungen mit (`agent:undo` stellt sie wieder her). Details und Belege: [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md).
 
 Benachrichtigungen (Notification Center 2, nur mit `terminal42/notification_center`): Pflege über `record:*` (`tl_nc_notification` →
 `tl_nc_message` → `tl_nc_language`), vorher `agent:nc:show`, nach jeder Textänderung `agent:nc:check <id>`. Speichern verschickt
@@ -340,7 +340,7 @@ und braucht eine öffentlich erreichbare Instanz. Auch `allowed_hosts` muss den 
 `agent:mcp:oauth revoke <grant_id>` wirkt sofort auf Access- und Refresh-Token (ohne `cache:clear`). Die festen Schlüssel (`abm_`) bleiben
 parallel gültig. Lebensdauern: Code 5 Minuten, Access-Token 1 Stunde, Refresh-Token 30 Tage (rollierend, bei jeder Erneuerung
 neu), Freigabe `grant_days` (danach neue Anmeldung). Im Protokoll (`tl_log`) steht `via=oauth grant=<grant_id>`, nie ein Token.
-Grenzen (Freigabe-Phishing, Ratenbegrenzung, Wiederverwendung): [docs/grenzen.md](docs/grenzen.md).
+Grenzen (Freigabe-Phishing, Ratenbegrenzung, Wiederverwendung): [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md).
 
 **Werkzeuge** (Namen mit Unterstrich statt Doppelpunkt, Argumente wie beim Befehl, Nutzdaten (JSON-Objekt, nur bei Schreibwerkzeugen mit stdin) im Feld `values`): `skill`, `describe`,
 `inventory`, `record_get`, `record_list`, `record_create`, `record_update`, `record_visibility`, `record_move`, `record_delete`,
@@ -356,7 +356,7 @@ Argumente nur nach fester Positivliste mit Mustern, `additionalProperties: false
 Prozessstart abgelehnt. Schreibaufrufe laufen instanzweit nacheinander (bis 30 s Wartezeit, dann `busy`), Lesewerkzeuge bis zu
 zwei gleichzeitig; Zeitlimit 120 s, Ausgabe höchstens 8 MB. `--force` und `--publish` stehen nur im Schema, wenn
 `allow_force`/`allow_publish` gesetzt sind; sonst werden sie abgelehnt. Das Protokoll (`tl_log`) nennt je Aufruf Etikett, Werkzeug,
-Exit und Dauer, nie Werte. Mehr: [docs/grenzen.md](docs/grenzen.md).
+Exit und Dauer, nie Werte. Mehr: [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md).
 
 ## Für fremde Agenten auffindbar machen
 
@@ -369,13 +369,13 @@ eingeschaltetem Hinweis auf stderr (Cron-Mail möglich), deshalb `-q` anhängen 
 
 Den Absatz für die Anleitungsdatei des Agenten liefert `vendor/bin/contao-console agent:skill --snippet` (Eintragen in
 `~/.claude/CLAUDE.md` oder `~/.codex/AGENTS.md` für Agenten auf dem Server, sonst in die Projektdatei des Agenten; die Bridge
-schreibt diese Dateien nie). Grenzen: [docs/grenzen.md](docs/grenzen.md).
+schreibt diese Dateien nie). Grenzen: [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md).
 
 ## Dokumentation
 
-- [Grenzen](docs/grenzen.md): belegte Grenzen und Verhalten im Detail.
-- [Abdeckung](docs/abdeckung.tsv): Matrix der geprüften Tabellen und Felder.
-- [Inventar](docs/inventar/): Stand von Contao 5.3 und 5.7 als JSON je Tabelle, Callback-Risiken (`callback-risiken.tsv`),
+- [Grenzen](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md): belegte Grenzen und Verhalten im Detail.
+- [Abdeckung](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/abdeckung.tsv): Matrix der geprüften Tabellen und Felder.
+- [Inventar](https://github.com/mandrael/contao-agent-bridge/tree/main/docs/inventar): Stand von Contao 5.3 und 5.7 als JSON je Tabelle, Callback-Risiken (`callback-risiken.tsv`),
   Vergleich `diff-5.3-5.7.txt`.
 - [SKILL.md](SKILL.md): Anleitung für Agenten (auch per `agent:skill`).
 - [CHANGELOG.md](CHANGELOG.md): Änderungen je Version.

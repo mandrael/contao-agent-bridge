@@ -23,7 +23,7 @@ Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026
   müssen neu ausgestellt werden. `agent:mcp:token list` zeigt den Benutzer.
 - OAuth: ein zweites Einlösen desselben Autorisierungscodes widerruft die ganze Freigabe (wie schon bei Refresh-Tokens), auch wenn
   der Code inzwischen abgelaufen ist; eingelöste Codes bleiben dafür gespeichert, solange ihre Freigabe gilt.
-- `version:restore` schreibt Passwörter, 2FA-Daten und Felder auf `token` nicht mehr zurück (`skipped_fields`): eine alte Version aktiviert kein altes Passwort. `undo` stellt einen gelöschten Datensatz weiter unverändert her.
+- `version:restore` schreibt Passwörter, 2FA-Daten, Felder auf `token` und Spalten ohne Felddefinition nicht mehr zurück (`skipped_fields`), bei virtuellen Token-Feldern mit anderem Wert Exit 3: eine alte Version aktiviert kein altes Passwort. `undo` stellt einen gelöschten Datensatz weiter unverändert her.
 - Newsletter, Kommentare, Hintergrundaufträge gemessen und abgedeckt: `tl_newsletter_recipients` und `tl_job` sind nur lesbar
   (Exit 3), `tl_newsletter_deny_list` und `tl_comments_notify` weder lesbar noch schreibbar; ein Verteiler mit Abonnenten lässt sich
   nicht löschen. Der Versandstatus eines Newsletters (`sent`, `date`) und die Benachrichtigungsmarken eines Kommentars (`notified`,
@@ -33,7 +33,7 @@ Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026
   `onsubmit_callback` läuft und die Mails zählt und verwirft. `tl_job` (Contao 5.7) zeigt Art, Status und Zeitpunkt, nicht `jobData`.
 
 ### Behoben
-- `log:list --search` sucht im geschwärzten Text: geschwärzte Werte lassen sich weder finden noch über Trefferzahl oder `more` erraten.
+- `log:list --search` sucht im geschwärzten Text: geschwärzte Werte lassen sich weder finden noch über Trefferzahl oder `more` erraten; kein Vorfilter mehr auf dem Rohtext.
 - Ein abgelehnter `file:upload --overwrite` lässt `tl_files.lastModified` unverändert (vorher NULL).
 - `file:move` benannte Dateien und Ordner in Namen mit aktivem Segment um (`bild.php.jpg`), die `file:upload` sperrt. Jetzt Exit 2.
 - Eine Liste in einem Einzelwert-Feld (`text`, `textarea`, `select`, `radio`, `checkbox` ohne `eval.multiple`, `radioTable`) wurde serialisiert

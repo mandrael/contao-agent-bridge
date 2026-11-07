@@ -532,6 +532,17 @@ class TokenAndWidgetLockTest extends IntegrationTestCase
         $this->assertClean($json, 'update virtual');
         $stored = json_decode((string) $this->sqlValue("SELECT jsonData FROM tl_content WHERE id = $child"), true);
         $this->assertSame([$this->marker.'-SECRET', 'x'], [$stored['acliVirtToken'] ?? null, $stored['acli_virtmcw'] ?? null]);
+
+        // Eine Version mit anderem Tokenwert holt ihn nicht zurück: die JSON-Spalte ginge nur ganz zurück, also Exit 3.
+        $this->sql("UPDATE tl_content SET jsonData = JSON_SET(jsonData, '$.acliVirtToken', '{$this->marker}-SECRET-neu') WHERE id = $child");
+        $state = $this->sql("SELECT jsonData, text FROM tl_content WHERE id = $child");
+
+        foreach ([['--dry-run'], []] as $flags) {
+            $refused = $this->refused(['agent:version:restore', 'tl_content', $child, (string) $json['version'], '--operator=it-admin', ...$flags], 'denied');
+            $this->assertSame(['acliVirtToken' => 'secret'], $refused['fields']);
+            $this->assertClean($refused, 'version:restore virtual');
+            $this->assertSame($state, $this->sql("SELECT jsonData, text FROM tl_content WHERE id = $child"));
+        }
     }
 
     /**

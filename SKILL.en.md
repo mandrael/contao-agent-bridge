@@ -79,8 +79,8 @@ backend carries the original's value over.
   entry. The bridge refuses beforehand: exit 4, `fields` names `table.column`, the entry stays.
 - `version:restore`: `dropped_fields` (columns of the version that no longer exist; they stay in the version), `reset_fields`
   (current values that would be set to empty: columns added later, and unique fields whose version value another record now
-  holds; the restore does not save the current state as a version), `skipped_fields` (not versioned, or a unique field that is
-  already empty). If `reset_fields` is not empty: exit 4, nothing changed.
+  holds; the restore does not save the current state as a version), `skipped_fields` (left as they are: not versioned,
+  passwords, 2FA data, fields ending in `token`, columns without a field definition, or a unique field that is already empty). If `reset_fields` is not empty: exit 4, nothing changed.
 - Saving (Contao 5.7, tables with virtual fields): stored JSON keys without a field definition would be lost: exit 4.
 - In all three cases use `--force` only if the human explicitly accepts the loss; the response then names `dropped_fields` or
   `reset_fields`. Here `--force` only means "accept this loss"; on `record:update`/`create`/`visibility` of members it also

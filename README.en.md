@@ -33,7 +33,7 @@ vendor/bin/contao-console contao:migrate
 
 **Never use `--with-deletes`:** it drops every table and column that is not part of the current database schema, including data of other or temporarily removed extensions. The bridge does not need it; it only adds its own tables and columns.
 
-Without configuration the bridge writes nothing (fail-closed). Read commands need no operator: whoever may run the console may read. In the installation's `config/config.yaml`, define which operator name
+Without configuration the bridge writes nothing (fail-closed); only revoking MCP keys and OAuth grants (`agent:mcp:token revoke`, `agent:mcp:oauth revoke`) needs console access alone. Read commands need no operator: whoever may run the console may read. In the installation's `config/config.yaml`, define which operator name
 maps to which backend user; empty = locked (see also the example under "Commands"):
 
 ```yaml
@@ -124,7 +124,7 @@ Read commands and write responses never output passwords, fields the backend hid
 ends in `token` (also in form data and RSCE as `[redacted]`) or internal columns without an input field (tokens, log URLs);
 agents never write token fields or MultiColumnWizard fields (exit 3); errors about duplicate values never name the value; `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` and
 `tl_preview_link` (preview links), the newsletter deny list `tl_newsletter_deny_list` and the comment subscribers `tl_comments_notify`
-are not available to agents. Coverage and limits: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md) (German).
+are not available to agents. Coverage and limits: [docs/abdeckung.tsv](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/abdeckung.tsv), [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md) (German).
 
 Files: paths are relative to the project and lie exactly below `files/` (no `..`, no symlink, no `filesX/`); without
 `--operator` the command reads without a user context, with an operator the backend user's `files` module and filemounts
@@ -132,7 +132,7 @@ apply. File fields (`singleSRC`, `multiSRC` …) accept a UUID or a path `files/
 an unknown file gives exit 2 naming the field. `record:list --where=singleSRC=<uuid>` filters on UUID columns.
 Writing file commands change the disk and `tl_files` without a shared transaction and read the result back (mismatch: exit 1
 `inconsistent`); `file:delete` is final (no undo) and refuses files in use without `--force`; upload only through stdin, active
-content (`html`, `js`, `php` …) always blocked. Limits: [docs/grenzen.md](docs/grenzen.md) (German). Agents fetch the guide that matches
+content (`html`, `js`, `php` …) always blocked. Limits: [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md) (German). Agents fetch the guide that matches
 the installed version with `agent:skill`.
 
 Response is always one line of JSON: `{"status":"ok",...}` or `{"status":"error","code":"...","error":"...","fields":{...}}`.
@@ -156,7 +156,7 @@ confirm (`confirmed`) and cancel (`cancelled`, `--dry-run` first: `mails_trigger
 `record:update tl_event_registration`. There is no create and no export; `waiting` and `form_data` are not writable. The extension
 decides who moves up from the waiting list: right away when a registration is saved, after changes to `reg_*` and after deleting
 only with the hourly cron job (upcoming events only); `booking:list` shows it as `pending_advancement`. Deleting an event deletes its
-registrations with it (`agent:undo` restores them). Details and evidence (German): [docs/grenzen.md](docs/grenzen.md).
+registrations with it (`agent:undo` restores them). Details and evidence (German): [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md).
 
 Notifications (Notification Center 2, only with `terminal42/notification_center`): edit through `record:*` (`tl_nc_notification` →
 `tl_nc_message` → `tl_nc_language`), `agent:nc:show` first, `agent:nc:check <id>` after every text change. Saving sends no mail
@@ -339,7 +339,7 @@ publicly reachable instance. `allowed_hosts` must contain the host as well.
 `agent:mcp:oauth revoke <grant_id>` takes effect at once on access and refresh tokens (no `cache:clear`). The fixed keys (`abm_`) stay
 valid in parallel. Lifetimes: code 5 minutes, access token 1 hour, refresh token 30 days (rolling, renewed on each refresh), grant
 `grant_days` (then sign in again). The log (`tl_log`) shows `via=oauth grant=<grant_id>`, never a token. Limits (approval phishing,
-rate limiting, reuse): [docs/grenzen.md](docs/grenzen.md) (German).
+rate limiting, reuse): [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md) (German).
 
 **Tools** (names with underscore instead of colon, arguments like the command, payload (JSON object, only for write tools with stdin) in the field `values`): `skill`, `describe`,
 `inventory`, `record_get`, `record_list`, `record_create`, `record_update`, `record_visibility`, `record_move`, `record_delete`,
@@ -354,7 +354,7 @@ no session, response `Cache-Control: no-store`, no CORS headers. Rate limit (429
 allow-list with patterns, `additionalProperties: false`; values starting with `-` are rejected before the process starts. Writes
 run one after another per installation (up to 30 s wait, then `busy`), read tools up to two at a time; time limit 120 s, output at
 most 8 MB. `--force` and `--publish` appear in the schema only if `allow_force`/`allow_publish` are set; otherwise they are
-rejected. The log (`tl_log`) records label, tool, exit and duration per call, never values. More (German): [docs/grenzen.md](docs/grenzen.md).
+rejected. The log (`tl_log`) records label, tool, exit and duration per call, never values. More (German): [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md).
 
 ## Making the bridge discoverable for other agents
 
@@ -367,13 +367,13 @@ still get the line on stderr (cron mail possible), so append `-q` or leave the h
 
 `vendor/bin/contao-console agent:skill --snippet` prints the paragraph for the agent's instruction file (add it to
 `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md` for agents running on the server, otherwise to the agent's project file; the bridge
-never writes these files). Limits: [docs/grenzen.md](docs/grenzen.md) (German).
+never writes these files). Limits: [docs/grenzen.md](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md) (German).
 
 ## Documentation
 
-- [Limits](docs/grenzen.md) (German): documented limits and behaviour in detail.
-- [Coverage](docs/abdeckung.tsv): matrix of the tested tables and fields.
-- [Inventory](docs/inventar/): Contao 5.3 and 5.7 as JSON per table, callback risks (`callback-risiken.tsv`),
+- [Limits](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/grenzen.md) (German): documented limits and behaviour in detail.
+- [Coverage](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/abdeckung.tsv): matrix of the tested tables and fields.
+- [Inventory](https://github.com/mandrael/contao-agent-bridge/tree/main/docs/inventar): Contao 5.3 and 5.7 as JSON per table, callback risks (`callback-risiken.tsv`),
   comparison `diff-5.3-5.7.txt`.
 - [SKILL.en.md](SKILL.en.md): guide for agents (also via `agent:skill --lang=en`).
 - [CHANGELOG.md](CHANGELOG.md): changes per version.
