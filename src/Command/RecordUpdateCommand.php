@@ -24,7 +24,7 @@ class RecordUpdateCommand extends AbstractAgentCommand
             ->addArgument('table', InputArgument::OPTIONAL, 'Table, e.g. tl_content')
             ->addArgument('id', InputArgument::OPTIONAL, 'Record ID')
             ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_member: save even if Contao changes newsletter subscriptions by SQL (no undo), an open e-mail change link exists or the login name follows the e-mail; tl_autolink: allow a regular expression; tables with virtual fields (Contao 5.7): save even if stored JSON keys without a field definition are dropped; tl_form: change the lead settings (terminal42/contao-leads deletes submissions)')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_member: save even if Contao changes newsletter subscriptions by SQL (no undo), an open e-mail change link exists or the login name follows the e-mail; tl_autolink: allow a regular expression; tables with virtual fields (Contao 5.7): save even if stored JSON keys without a field definition are dropped; tl_form: change the lead settings (terminal42/contao-leads deletes submissions); tl_comments: save even if subscribers get a mail (publishing, reply)')
             ->addWriteOptions();
     }
 

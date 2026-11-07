@@ -301,6 +301,35 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
 - Hochgeladene Dateien einer Einsendung zählen in `file:usages`; `file:delete` endet ohne `--force` mit Exit 4. Ein gelöschtes
   Formular lässt seine Einsendungen stehen.
 
+### Newsletter, Kommentare, Hintergrundaufträge (`tl_newsletter*`, `tl_comments*`, `tl_job`)
+- *Newsletter:* Verteiler (`tl_newsletter_channel`) und Newsletter (`tl_newsletter`, Eltern = Verteiler) anlegen, bearbeiten und löschen
+  wie andere Tabellen, mit den Rechten des Operators (Modul `newsletter`, Verteiler, Feldrechte). **Versenden geht nie**: kein Befehl und
+  kein Werkzeug löst den Versand aus, das bleibt im Backend; nie versprechen, einen Newsletter „abzuschicken“. `sent` und `date`
+  sind nicht schreibbar (Exit 2 `not_in_palette`), nicht lesbar und bleiben bei `version:restore` stehen (`skipped_fields`).
+- *Abonnenten* (`tl_newsletter_recipients`): nur lesen (`email`, `active`), jeder Schreibbefehl Exit 3. Ein Verteiler mit Abonnenten
+  lässt sich nicht löschen (Exit 3, auch `--dry-run`); Abonnenten ändern, importieren oder löschen nur der Mensch im Backend. Die
+  Sperrliste (`tl_newsletter_deny_list`) ist weder lesbar noch schreibbar (Exit 3). Beim Löschen eines Verteilers bleibt sie verwaist.
+- *Kommentare* (`tl_comments`): lesen, bearbeiten, freigeben/sperren (`record:visibility`), löschen mit Undo. `ip`, Zeit, Quelle und die
+  Benachrichtigungsmarken sind verborgen, anlegen geht nicht (Kommentare entstehen im Frontend). Freigeben und Antworten **benachrichtigt
+  die Abonnenten der Seite** (`tl_comments_notify`, nicht lesbar): `record:update`/`visibility` endet ohne `--force` mit Exit 4
+  `conflict`, `fields.mails` nennt die Anzahl (auch mit `--dry-run`, der keine Mail sendet). `--force` nur auf ausdrücklichen Auftrag
+  des Menschen; die Mails gehen dann in die Warteschlange (`mails_triggered` und `mails_queued` in der Antwort).
+- *Redakteure:* ohne Modul `newsletter` bzw. `comments` Exit 3; zusätzlich braucht der Benutzer den Verteiler bzw. das Archiv der
+  Quelle und die Felder unter den erlaubten Feldern (Contao 5: nicht aufgeführte Felder sind ausgeschlossen).
+- *Hintergrundaufträge* (`tl_job`, nur Contao 5.7): nur lesen (`type`, `status`, `createdAt`), `jobData` bleibt verborgen. Unter 5.3 gibt es
+  die Tabelle nicht (Exit 2 `not_found`).
+
+### Wartung (Konsolenbefehle von Contao, nicht der Bridge)
+- Suchindex und Caches pflegt Contao selbst, nicht diese Bridge: `contao:crawl` (baut den Suchindex neu auf, Standard-Subscriber
+  `search-index` und `broken-link-checker`), `contao:automator <Aufgabe>` (z. B. `purgeSearchTables`, `purgePageCache`,
+  `purgeInternalCache`, `generateSitemap`), `cache:clear` und `cache:warmup`, `contao:cron`, `contao:filesync`, `contao:symlinks`,
+  `contao:resize-images`, `contao:maintenance-mode`. Vorhanden in Contao 5.3 und 5.7 (`contao-console list`). Sie ändern die laufende
+  Installation außerhalb von Rechten, Versionen und Undo: nur auf ausdrücklichen Auftrag; `purgeUndoTable`, `purgeVersionTable` und
+  `purgeSystemLog` löschen Rücknahme- und Protokolldaten dauerhaft. Nach `purgeSearchTables` füllt sich der Suchindex erst
+  wieder mit `contao:crawl`.
+- Nicht über die Bridge erreichbar: Suchindex (`tl_search`, `tl_search_index`, kein DC_Table, Exit 2 `invalid_input`). Favoriten
+  (`tl_favorites`): lesbar; schreiben nur eigene Favoriten des Operators, fremde Exit 3, anlegen nur unter 5.7 (Favorit des Operators).
+
 ## MCP-Werkzeuge
 
 Ist die Bridge als MCP-Server angebunden (HTTPS, Einrichtung im README, Abschnitt „MCP über HTTPS“), entspricht jedes Werkzeug einem
@@ -320,7 +349,7 @@ gibt es nur, wenn der Betreiber sie freigegeben hat; sonst nicht versuchen, Mens
 ## Grenzen
 
 Gesperrt: `tl_user`, `tl_user_group` (lesen und schreiben); über die Lesebefehle nicht lesbar: `tl_undo`, `tl_version`,
-`tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`; Passwörter, 2FA-Daten und Spalten ohne Eingabefeld erscheinen nie in Ausgaben.
+`tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`, `tl_newsletter_deny_list`, `tl_comments_notify`; Passwörter, 2FA-Daten und Spalten ohne Eingabefeld erscheinen nie in Ausgaben.
 Felder, deren Name auf `token` endet (Groß-/Kleinschreibung egal, auch in Formulardaten und RSCE), sind Zugangsmerkmale: nie
 lesbar (`[redacted]` oder ganz weg, auch nicht als Filter, nicht in `file:usages`), nie schreibbar (Exit 3, `fields`: `secret`);
 `describe` zeigt sie mit `"writable":false, "reason":"secret"` ohne Standardwert. Felder mit mehrspaltiger Eingabe

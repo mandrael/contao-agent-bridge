@@ -299,6 +299,35 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
 - Files uploaded with a submission count in `file:usages`; `file:delete` ends with exit 4 without `--force`. Deleting a form keeps
   its submissions.
 
+### Newsletters, comments, background jobs (`tl_newsletter*`, `tl_comments*`, `tl_job`)
+- *Newsletters:* channels (`tl_newsletter_channel`) and newsletters (`tl_newsletter`, parent = channel) are created, edited and deleted
+  like other tables, with the operator's permissions (module `newsletter`, channel, field permissions). **Sending never works**: no
+  command and no tool triggers a send, that stays in the backend; never promise to "send" a newsletter. `sent` and `date` are not
+  writable (exit 2 `not_in_palette`), not readable, and stay put on `version:restore` (`skipped_fields`).
+- *Subscribers* (`tl_newsletter_recipients`): read only (`email`, `active`), every write command exit 3. A channel with subscribers
+  cannot be deleted (exit 3, also with `--dry-run`); only the human changes, imports or deletes subscribers, in the backend. The deny
+  list (`tl_newsletter_deny_list`) is neither readable nor writable (exit 3). Deleting a channel leaves its deny list orphaned.
+- *Comments* (`tl_comments`): read, edit, approve/block (`record:visibility`), delete with undo. `ip`, time, source and the
+  notification flags are hidden, creating is not possible (comments come from the frontend). Approving and replying **notifies the
+  subscribers of the page** (`tl_comments_notify`, not readable): `record:update`/`visibility` ends with exit 4 `conflict` unless
+  `--force` is given, `fields.mails` names the number (also with `--dry-run`, which sends no mail). `--force` only on a human's
+  explicit instruction; the mails then go into the queue (`mails_triggered` and `mails_queued` in the response).
+- *Editors:* without module `newsletter` or `comments` exit 3; the user also needs the channel or the archive of the source and the
+  fields among the allowed fields (Contao 5: fields not listed are excluded).
+- *Background jobs* (`tl_job`, Contao 5.7 only): read only (`type`, `status`, `createdAt`), `jobData` stays hidden. Contao 5.3 has no
+  such table (exit 2 `not_found`).
+
+### Maintenance (Contao console commands, not the bridge)
+- Contao itself maintains search index and caches, not this bridge: `contao:crawl` (rebuilds the search index, default subscribers
+  `search-index` and `broken-link-checker`), `contao:automator <task>` (e.g. `purgeSearchTables`, `purgePageCache`,
+  `purgeInternalCache`, `generateSitemap`), `cache:clear` and `cache:warmup`, `contao:cron`, `contao:filesync`, `contao:symlinks`,
+  `contao:resize-images`, `contao:maintenance-mode`. Present in Contao 5.3 and 5.7 (`contao-console list`). They change the running
+  installation outside permissions, versions and undo: only on explicit instruction; `purgeUndoTable`, `purgeVersionTable` and
+  `purgeSystemLog` delete undo and log data for good. After `purgeSearchTables` the search index only fills again with
+  `contao:crawl`.
+- Not reachable through the bridge: the search index (`tl_search`, `tl_search_index`, not DC_Table, exit 2 `invalid_input`).
+  Favorites (`tl_favorites`): readable; only the operator's own favorites are writable, others exit 3, creating only on 5.7 (the operator's favorite).
+
 ## MCP tools
 
 If the bridge is connected as an MCP server (HTTPS, setup in the README, section "MCP over HTTPS"), every tool corresponds to an
@@ -318,7 +347,7 @@ only if the operator has enabled them; otherwise do not try, ask a human.
 ## Limits
 
 Blocked: `tl_user`, `tl_user_group` (read and write); not readable through the read commands: `tl_undo`, `tl_version`,
-`tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`; passwords, 2FA data and columns without an input field never appear in output.
+`tl_opt_in`, `tl_opt_in_related`, `tl_preview_link`, `tl_newsletter_deny_list`, `tl_comments_notify`; passwords, 2FA data and columns without an input field never appear in output.
 Fields whose name ends in `token` (any case, also in form data and RSCE) are credentials: never readable (`[redacted]` or left
 out, not as a filter either, not in `file:usages`), never writable (exit 3, `fields`: `secret`); `describe` shows them with
 `"writable":false, "reason":"secret"` and no default. Fields with multi-column input (MultiColumnWizard, `multiColumnEditor`,

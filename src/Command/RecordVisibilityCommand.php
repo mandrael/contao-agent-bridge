@@ -27,7 +27,7 @@ class RecordVisibilityCommand extends AbstractAgentCommand
             ->addOption('show', null, InputOption::VALUE_NONE, 'Make the record visible')
             ->addOption('hide', null, InputOption::VALUE_NONE, 'Hide the record')
             ->addOption('publish', null, InputOption::VALUE_NONE, 'Allow writes that publish a person or grant access (member directory); only if a human explicitly asked for it')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_member: save even if Contao changes newsletter subscriptions by SQL (no undo) or the login name follows the e-mail; tables with virtual fields (Contao 5.7): save even if stored JSON keys without a field definition are dropped')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'tl_member: save even if Contao changes newsletter subscriptions by SQL (no undo) or the login name follows the e-mail; tables with virtual fields (Contao 5.7): save even if stored JSON keys without a field definition are dropped; tl_comments: save even if subscribers get a mail (publishing, reply)')
             ->addWriteOptions();
     }
 

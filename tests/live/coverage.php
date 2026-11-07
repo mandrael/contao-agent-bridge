@@ -14,7 +14,7 @@ declare(strict_types=1);
  *
  * ACLI_ONLY: Liste disjunkter Segmente (Kommas, keines ein Präfix eines anderen), z. B. "tl_content,tl_files"; Beispiel-
  * Schlüssel "tabelle:typ" und Matrixnamen (tl_files, tl_nc_gateway, tl_nc_notification, tl_event_registration, rsce,
- * eigene, member-directory, templates, prod, gesperrt, version, fehlt; L1b: tl_page-fehlerseite, tl_page-rootkonflikt, tl_page-kaskade,
+ * eigene, member-directory, templates, prod, newsletter (Newsletter, Kommentare, Jobs, Suchindex, Favoriten), gesperrt, version, fehlt; L1b: tl_page-fehlerseite, tl_page-rootkonflikt, tl_page-kaskade,
  * tl_form-kaskade, tl_form_field-upload, tl_node-nodepicker, tl_module-verweise, tl_content-elternwechsel) beginnen mit einem Segment.
  * Ohne Angabe läuft alles. ACLI_SKIP: Liste von Präfixen, die der Lauf auslässt (Rest-Lauf, siehe run.sh); ACLI_LABEL: Name des Segments
  * in den Scaffold-Zeilen (Rest-Lauf: „rest“).
@@ -1525,6 +1525,11 @@ function versionFixed(string $table): bool
             probeDone($delete);
         }
     };
+    // Zeilen dieser Tabellen stehen in nlMatrix() (Segment newsletter), mit eigenen Probedaten.
+    if (in_array($table, ['tl_newsletter_channel', 'tl_newsletter', 'tl_newsletter_recipients', 'tl_comments', 'tl_favorites'], true)) {
+        return true;
+    }
+
     $locked = ['tl_nc_gateway' => 'RecordWriter::READ_ONLY_TABLES', 'tl_lead' => 'RecordWriter::READ_ONLY_TABLES', 'tl_lead_export' => 'RecordWriter::READ_ONLY_TABLES',
         'tl_user' => 'RecordReader::BLOCKED_TABLES', 'tl_user_group' => 'RecordReader::BLOCKED_TABLES', 'tl_preview_link' => 'RecordReader::UNREADABLE_TABLES'];
 
@@ -1570,19 +1575,7 @@ function versionFixed(string $table): bool
         return true;
     }
 
-    $reason = match ($table) {
-        'tl_favorites' => 'kein Agentenfall: Backend-Hilfstabelle (Favoriten des angemeldeten Backend-Benutzers), kein Inhalt der Website',
-        'tl_comments', 'tl_newsletter', 'tl_newsletter_channel', 'tl_newsletter_recipients' => 'Tabelle existiert in der Testinstanz nicht, kein Fixture',
-        default => null,
-    };
-
-    if (null === $reason) {
-        return false;
-    }
-
-    row($table, '-', 'version-restore', 'it-admin', 'fehlt', $reason);
-
-    return true;
+    return false;
 }
 
 /**
@@ -4793,6 +4786,341 @@ function prodMatrix(): void
 if ([] !== sql("SHOW TABLES LIKE 'tl_lead'") && [] !== sql("SHOW COLUMNS FROM tl_page LIKE 'og_properties'") && (wantedMatrix('prod'))) {
     fwrite(STDERR, "$version Lücken gegenüber der Referenzinstallation (opengraph3, Leads)\n");
     prodMatrix();
+}
+
+/**
+ * Newsletter, Kommentare, Hintergrundaufträge, Suchindex und Favoriten (Segment „newsletter“): kein Agentenweg versendet einen
+ * Newsletter, Statusfelder sind nicht schreibbar, Abonnenten nur lesbar, Sperrliste und Kommentar-Abonnenten unantastbar,
+ * Kommentar-Mails nur mit --force. Nachweise per CHECKSUM TABLE, tl_message_queue und Mailpit; Adressen nur @example.test.
+ * Die version-restore-Zeilen dieser Tabellen stehen hier (versionFixed() lässt sie aus).
+ */
+function nlMatrix(): void
+{
+    global $marker, $version;
+
+    $admin = '--operator=it-admin';
+    $has = static fn (string $table): bool => [] !== sql("SHOW TABLES LIKE '$table'");
+    $sum = static function (array $tables): string {
+        $tables = array_values(array_filter($tables, static fn (string $table): bool => [] !== sql("SHOW TABLES LIKE '$table'")));
+
+        return md5(serialize([sql('CHECKSUM TABLE '.implode(', ', $tables)), sql("SELECT TABLE_NAME, AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('".implode("', '", $tables)."') ORDER BY TABLE_NAME")]));
+    };
+    $queue = static fn (): int => (int) (sql('SELECT COUNT(*) FROM tl_message_queue')[0][0] ?? -1);
+    $one = static fn (string $query): string => (string) (sql($query)[0][0] ?? '');
+    $fail = static fn (int $exit, array $json): string => "Exit $exit ".json_encode($json, JSON_UNESCAPED_UNICODE);
+    // Mails der ganzen Matrix: kein Befehl darf eine auslösen, außer den ausdrücklich mit --force erlaubten.
+    $mailsAtStart = [mails(), $queue()];
+    $triggered = 0;
+    $run = static function (array $args, array|null $stdin = null) use (&$triggered): array {
+        [$exit, $json] = console($args, $stdin);
+        $triggered += (int) ($json['mails_triggered'] ?? 0);
+
+        return [$exit, $json];
+    };
+
+    // Eine Verweigerung oder Sperre mit unverändertem Zustand.
+    $refuse = static function (string $table, string $operation, array $args, array|null $stdin, int $want, array $codes, string $status, string $note, string $role = 'it-admin', array $more = []) use ($sum, $run): void {
+        $watch = [$table, 'tl_undo', 'tl_version', ...$more];
+        $before = $sum($watch);
+        [$exit, $json] = $run($args, $stdin);
+        l1bRefusal($table, '-', $operation, $role, $exit, $json, $want, $codes, $sum($watch) === $before, $note, $status, 'verweigert' === $status);
+    };
+    // Befehl, der für diese Tabelle nichts bedeutet: Exit 0 wäre ein echter Schreibweg (ok), Exit 2 oder 3 ohne Änderung „-“.
+    $notApplicable = static function (string $table, string $operation, array $args, array|null $stdin = null) use ($sum, $run, $fail): void {
+        $before = $sum([$table, 'tl_undo', 'tl_version']);
+        [$exit, $json] = $run($args, $stdin);
+        $same = $sum([$table, 'tl_undo', 'tl_version']) === $before;
+        $ok = in_array($exit, [2, 3], true) && $same;
+        row($table, '-', $operation, 'it-admin', $ok ? '-' : (0 === $exit ? 'ok' : 'fehler'), $ok || 0 === $exit ? "Exit $exit ".($json['code'] ?? '').': '.mb_substr((string) ($json['error'] ?? ''), 0, 120).($ok ? '; Zustand unverändert' : '') : $fail($exit, $json));
+    };
+    // Sperrtabellen: lesen wie angegeben, alle Schreibwege Exit 3, Zustand und AUTO_INCREMENT unverändert.
+    $locked = static function (string $table, int $id, string $note, bool|null $readable, string $why) use ($refuse, $run, $sum, $fail, $admin): void {
+        if (null === $readable) {
+            // Der Aufrufer hat die Lesezeile selbst ausgegeben.
+        } elseif ($readable) {
+            [$exit, $json] = $run(['agent:record:get', $table, (string) $id]);
+            row($table, '-', 'lesen', 'it-admin', 0 === $exit ? 'ok' : 'fehler', 0 === $exit ? $note : $fail($exit, $json));
+        } else {
+            $refuse($table, 'lesen', ['agent:record:get', $table, (string) $id], null, 3, ['denied'], 'gesperrt', $why);
+            $refuse($table, 'liste', ['agent:record:list', $table], null, 3, ['denied'], 'gesperrt', $why);
+        }
+
+        foreach ([
+            'create' => [['agent:record:create', $table], ['email' => 'acli-nl@example.test']],
+            'update' => [['agent:record:update', $table, (string) $id], ['email' => 'acli-nl@example.test']],
+            'update-dry-run' => [['agent:record:update', $table, (string) $id, '--dry-run'], ['email' => 'acli-nl@example.test']],
+            'loeschen' => [['agent:record:delete', $table, (string) $id], null],
+            'sichtbarkeit' => [['agent:record:visibility', $table, (string) $id, '--hide'], null],
+            'verschieben' => [['agent:record:move', $table, (string) $id, '--into=1'], null],
+            'version-restore' => [['agent:version:restore', $table, (string) $id, '1'], null],
+        ] as $operation => [$args, $stdin]) {
+            $refuse($table, $operation, [...$args, $admin], $stdin, 3, ['denied'], 'gesperrt', $why);
+        }
+
+        $undo = (int) (sql(sprintf("INSERT INTO tl_undo (pid, tstamp, fromTable, data) VALUES ((SELECT id FROM tl_user WHERE username = 'agent'), UNIX_TIMESTAMP(), '%s', '%s'); SELECT LAST_INSERT_ID()", $table, addslashes(serialize([$table => [['id' => 999003, 'pid' => 1, 'tstamp' => 1]]]))))[0][0] ?? 0);
+        $before = $sum([$table, 'tl_version']);
+        [$exit, $json] = $run(['agent:undo', (string) $undo, $admin]);
+        $ok = 3 === $exit && $sum([$table, 'tl_version']) === $before && '1' === (sql("SELECT COUNT(*) FROM tl_undo WHERE id = $undo")[0][0] ?? '');
+        sql("DELETE FROM tl_undo WHERE id = $undo");
+        row($table, '-', 'undo', 'it-admin', $ok ? 'gesperrt' : 'fehler', $ok ? "Undo-Eintrag mit Zeilen der Tabelle: Exit 3, Eintrag bleibt, nichts hergestellt | $why" : $fail($exit, $json));
+    };
+
+    // ---- Verteiler und Newsletter ----------------------------------------------------------------------------------------------
+    if ($has('tl_newsletter_channel') && $has('tl_newsletter')) {
+        $demo = (int) $one('SELECT MIN(id) FROM tl_newsletter_channel');
+        [$exit, $json] = $run(['agent:record:create', 'tl_newsletter_channel', $admin], ['title' => "$marker verteiler", 'sender' => 'acli@example.test']);
+        $channel = (int) ($json['id'] ?? 0);
+        row('tl_newsletter_channel', '-', 'create', 'it-admin', 0 === $exit && $channel > 0 ? 'ok' : 'fehler', 0 === $exit ? 'Verteiler angelegt (Pflichtfeld sender), keine Mail' : $fail($exit, $json));
+
+        [$exit, $json] = $run(['agent:record:get', 'tl_newsletter_channel', (string) $channel]);
+        row('tl_newsletter_channel', '-', 'lesen', 'it-admin', 0 === $exit && "$marker verteiler" === ($json['record']['title'] ?? null) ? 'ok' : 'fehler', 0 === $exit ? 'title, sender, template, jumpTo lesbar' : $fail($exit, $json));
+
+        [$exit, $json] = $run(['agent:record:create', 'tl_newsletter', "--into=$channel", $admin], ['subject' => "$marker newsletter", 'content' => '<p>Text</p>']);
+        $newsletter = (int) ($json['id'] ?? 0);
+        row('tl_newsletter', '-', 'create', 'it-admin', 0 === $exit && $newsletter > 0 ? 'ok' : 'fehler', 0 === $exit ? 'Newsletter im Verteiler angelegt, nicht versendet (sent leer)' : $fail($exit, $json));
+
+        [$exit, $json] = $run(['agent:record:get', 'tl_newsletter', (string) $newsletter]);
+        $ok = 0 === $exit && !array_key_exists('sent', $json['record'] ?? []) && !array_key_exists('date', $json['record'] ?? []);
+        row('tl_newsletter', '-', 'lesen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'subject, content, Absender lesbar; sent und date verborgen (kein Eingabefeld)' : $fail($exit, $json));
+
+        foreach (['tl_newsletter_channel' => [$channel, 'title', $demo], 'tl_newsletter' => [$newsletter, 'subject', $channel]] as $table => [$id, $field, $into]) {
+            [$exit, $json] = $run(['agent:record:update', $table, (string) $id, '--dry-run', $admin], [$field => "$marker probe"]);
+            $ok = 0 === $exit && true === ($json['dry_run'] ?? null) && "$marker probe" !== $one("SELECT $field FROM $table WHERE id = $id");
+            row($table, '-', 'update-dry-run', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Probelauf: Spalte unverändert, keine Mail' : $fail($exit, $json));
+            [$exit, $json] = $run(['agent:record:update', $table, (string) $id, $admin], [$field => "$marker neu"]);
+            $ok = 0 === $exit && "$marker neu" === $one("SELECT $field FROM $table WHERE id = $id");
+            row($table, '-', 'update', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? "$field gespeichert, Version angelegt, keine Mail" : $fail($exit, $json));
+            $notApplicable($table, 'sichtbarkeit', ['agent:record:visibility', $table, (string) $id, '--hide', $admin]);
+            $notApplicable($table, 'verschieben', ['agent:record:move', $table, (string) $id, "--into=$into", $admin]);
+        }
+
+        // Versandstatus: nicht schreibbar (auch beim Anlegen), nicht lesbar, kein Filter.
+        $sent = $sum(['tl_newsletter']);
+        foreach (['sent' => true, 'date' => '1700000000'] as $field => $value) {
+            [$exit, $json] = $run(['agent:record:update', 'tl_newsletter', (string) $newsletter, $admin], ['subject' => "$marker neu", $field => $value]);
+            l1bRefusal('tl_newsletter', '-', "update-$field", 'it-admin', $exit, $json, 2, ['not_in_palette'], $sum(['tl_newsletter']) === $sent, 'Statusfeld ohne Eingabefeld, nicht schreibbar', 'gesperrt');
+            [$exit, $json] = $run(['agent:record:list', 'tl_newsletter', "--where=$field=1"]);
+            l1bRefusal('tl_newsletter', '-', "filter-$field", 'it-admin', $exit, $json, 3, ['denied'], $sum(['tl_newsletter']) === $sent, 'verborgene Spalte, auch als Filter', 'gesperrt');
+        }
+
+        // version:restore lässt sent und date stehen (skipped_fields), nur der Betreff kehrt zurück.
+        $first = (int) $one("SELECT MIN(version) FROM tl_version WHERE fromTable = 'tl_newsletter' AND pid = $newsletter");
+        sql("UPDATE tl_newsletter SET sent = 1, date = '1700000000' WHERE id = $newsletter");
+        [$exit, $json] = $run(['agent:version:restore', 'tl_newsletter', (string) $newsletter, (string) $first, $admin]);
+        $ok = 0 === $exit && ['sent', 'date'] === ($json['skipped_fields'] ?? null) && ["1\t1700000000"] === array_map(static fn (array $r): string => implode("\t", $r), sql("SELECT sent, date FROM tl_newsletter WHERE id = $newsletter"));
+        row('tl_newsletter', '-', 'version-restore', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Betreff zurück; sent und date (als gesendet markiert) bleiben: skipped_fields' : $fail($exit, $json));
+        $firstChannel = (int) $one("SELECT MIN(version) FROM tl_version WHERE fromTable = 'tl_newsletter_channel' AND pid = $channel");
+        [$exit, $json] = $run(['agent:version:restore', 'tl_newsletter_channel', (string) $channel, (string) $firstChannel, $admin]);
+        $ok = 0 === $exit && "$marker verteiler" === $one("SELECT title FROM tl_newsletter_channel WHERE id = $channel");
+        row('tl_newsletter_channel', '-', 'version-restore', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Titel auf den Stand der ersten Version zurück' : $fail($exit, $json));
+
+        // Redakteur ohne Modul newsletter: Contao verweigert.
+        $refuse('tl_newsletter', 'update', ['agent:record:update', 'tl_newsletter', (string) $newsletter, '--operator=it-editor'], ['subject' => 'x'], 3, ['denied'], 'verweigert', 'Redakteur ohne Modul newsletter', 'it-editor');
+        $refuse('tl_newsletter_channel', 'update', ['agent:record:update', 'tl_newsletter_channel', (string) $channel, '--operator=it-editor'], ['title' => 'x'], 3, ['denied'], 'verweigert', 'Redakteur ohne Modul newsletter', 'it-editor');
+
+        // Löschen: Verteiler mit Abonnenten gesperrt (Kaskade), Verteiler mit Newslettern ok, Undo stellt beides her.
+        foreach ([['--dry-run'], []] as $options) {
+            $refuse('tl_newsletter_channel', [] === $options ? 'loeschen-abonnenten' : 'loeschen-abonnenten-probelauf', ['agent:record:delete', 'tl_newsletter_channel', (string) $demo, $admin, ...$options], null, 3, ['denied'], 'gesperrt', 'Kaskade in tl_newsletter_recipients (READ_ONLY_TABLES)', 'it-admin', ['tl_newsletter_recipients', 'tl_newsletter']);
+        }
+
+        $snapshot = l1bSnapshot([['tl_newsletter_channel', $channel], ['tl_newsletter', $newsletter]]);
+        sql("INSERT INTO tl_newsletter_deny_list (pid, hash) VALUES ($channel, '".md5('acli-nl@example.test')."')");
+        $deny = probeAdd("DELETE FROM tl_newsletter_deny_list WHERE pid = $channel");
+        [$exit, $json] = $run(['agent:record:delete', 'tl_newsletter_channel', (string) $channel, '--dry-run', $admin]);
+        $ok = 0 === $exit && ['tl_newsletter'] === array_keys((array) ($json['cascade'] ?? [])) && $snapshot === l1bSnapshot([['tl_newsletter_channel', $channel], ['tl_newsletter', $newsletter]]);
+        row('tl_newsletter_channel', '-', 'loeschen-probelauf', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Kaskade nur tl_newsletter (Abonnenten gäbe es hier keine); Zeilen unverändert' : $fail($exit, $json));
+        [$exit, $json] = $run(['agent:record:delete', 'tl_newsletter_channel', (string) $channel, $admin]);
+        $ok = 0 === $exit && '0' === $one("SELECT COUNT(*) FROM tl_newsletter WHERE pid = $channel") && '1' === $one("SELECT COUNT(*) FROM tl_newsletter_deny_list WHERE pid = $channel");
+        row('tl_newsletter_channel', '-', 'loeschen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Verteiler samt Newsletter gelöscht; die Sperrliste bleibt verwaist stehen (keine ctable, Contao gleich)' : $fail($exit, $json));
+        [$exit, $json] = $run(['agent:undo', (string) ($json['undo_id'] ?? 0), $admin]);
+        $ok = 0 === $exit && $snapshot === l1bSnapshot([['tl_newsletter_channel', $channel], ['tl_newsletter', $newsletter]]);
+        row('tl_newsletter_channel', '-', 'undo', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Verteiler und Newsletter mit denselben IDs und Spaltenwerten zurück (sent, date eingeschlossen)' : $fail($exit, $json));
+        probeDone($deny);
+
+        $moved = [mails(), $queue()];
+        row('tl_newsletter', '-', 'kein-versand', 'it-admin', $moved === $mailsAtStart && 0 === $triggered ? 'ok' : 'fehler', $moved === $mailsAtStart && 0 === $triggered ? 'Anlegen, Bearbeiten (Probelauf und echt), Statusfelder, version-restore, Löschen, Undo: mails_triggered 0, Mailpit und tl_message_queue unverändert; kein agent:*-Befehl und kein MCP-Werkzeug ruft den Newsletter-Versand' : 'Mails: Mailpit/Queue '.json_encode([$mailsAtStart, $moved]).", mails_triggered $triggered");
+    }
+
+    // ---- Abonnenten, Sperrliste ------------------------------------------------------------------------------------------------
+    if ($has('tl_newsletter_recipients')) {
+        $recipient = (int) $one('SELECT MIN(id) FROM tl_newsletter_recipients');
+        $locked('tl_newsletter_recipients', $recipient, 'id, pid, email, active lesbar (wie tl_member.email); addedOn verborgen; Tabelle ohne token- und IP-Spalte', true, 'Abonnenten sind Personendaten, ein angelegter Abonnent umginge das Double-Opt-in (READ_ONLY_TABLES)');
+    }
+
+    if ($has('tl_newsletter_deny_list')) {
+        sql("INSERT INTO tl_newsletter_deny_list (pid, hash) VALUES (".(int) $one('SELECT MIN(id) FROM tl_newsletter_channel').", '".md5('acli-nl-sperre@example.test')."')");
+        $deny = probeAdd("DELETE FROM tl_newsletter_deny_list WHERE hash = '".md5('acli-nl-sperre@example.test')."'");
+        $locked('tl_newsletter_deny_list', (int) $one("SELECT MAX(id) FROM tl_newsletter_deny_list"), '', false, 'Hashes von Adressen (UNREADABLE_TABLES)');
+        probeDone($deny);
+    }
+
+    // ---- Kommentare ------------------------------------------------------------------------------------------------------------
+    if ($has('tl_comments')) {
+        $rows = sql('SELECT id, published, notified, notifiedReply, addReply, tstamp, TO_BASE64(comment), TO_BASE64(IFNULL(reply, \'\')) FROM tl_comments ORDER BY id');
+        $restore = [];
+        foreach ($rows as [$id, $published, $notified, $notifiedReply, $addReply, $tstamp, $comment, $reply]) {
+            $restore[] = probeAdd("UPDATE tl_comments SET published = $published, notified = $notified, notifiedReply = $notifiedReply, addReply = $addReply, tstamp = $tstamp, comment = FROM_BASE64('$comment'), reply = FROM_BASE64('$reply') WHERE id = $id");
+        }
+        $plain = (int) $one("SELECT MIN(id) FROM tl_comments WHERE source = 'tl_content'");
+        $withReply = (int) $one("SELECT MIN(id) FROM tl_comments WHERE source = 'tl_news' AND addReply = 1 AND notified = 0 AND notifiedReply = 0");
+
+        [$exit, $json] = $run(['agent:record:get', 'tl_comments', (string) $plain]);
+        $ok = 0 === $exit && [] === array_intersect(['ip', 'notified', 'notifiedReply', 'date', 'source', 'parent'], array_keys($json['record'] ?? []));
+        row('tl_comments', '-', 'lesen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'name, email, website, comment, reply, published lesbar; ip, date, source, parent, notified, notifiedReply verborgen' : $fail($exit, $json));
+        $notApplicable('tl_comments', 'create', ['agent:record:create', 'tl_comments', $admin], ['name' => 'x', 'email' => 'acli@example.test', 'comment' => 'x']);
+        $notApplicable('tl_comments', 'verschieben', ['agent:record:move', 'tl_comments', (string) $plain, '--into=1', $admin]);
+
+        // Ohne Abonnenten: normal bearbeiten, ein-/ausblenden, Version zurück; keine Mail, kein --force.
+        [$exit, $json] = $run(['agent:record:update', 'tl_comments', (string) $plain, '--dry-run', $admin], ['comment' => '<p>acli-nl probe</p>']);
+        row('tl_comments', '-', 'update-dry-run', 'it-admin', 0 === $exit && 0 === ($json['mails_triggered'] ?? -1) ? 'ok' : 'fehler', 0 === $exit ? 'Probelauf ohne Abonnenten: mails_triggered 0' : $fail($exit, $json));
+        [$exit, $json] = $run(['agent:record:update', 'tl_comments', (string) $plain, $admin], ['comment' => '<p>acli-nl neu</p>']);
+        row('tl_comments', '-', 'update', 'it-admin', 0 === $exit && 0 === ($json['mails_triggered'] ?? -1) ? 'ok' : 'fehler', 0 === $exit ? 'Kommentar ohne Abonnenten bearbeitet: mails_triggered 0, kein --force nötig' : $fail($exit, $json));
+        $firstVersion = (int) $one("SELECT MIN(version) FROM tl_version WHERE fromTable = 'tl_comments' AND pid = $plain");
+        $flags = $one("SELECT CONCAT(notified, notifiedReply) FROM tl_comments WHERE id = $plain");
+        [$exit, $json] = $run(['agent:version:restore', 'tl_comments', (string) $plain, (string) $firstVersion, $admin]);
+        $ok = 0 === $exit && in_array('notifiedReply', $json['skipped_fields'] ?? [], true) && $flags === $one("SELECT CONCAT(notified, notifiedReply) FROM tl_comments WHERE id = $plain");
+        row('tl_comments', '-', 'version-restore', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Text zurück; notified und notifiedReply bleiben (skipped_fields), sonst gingen Mails ein zweites Mal hinaus' : $fail($exit, $json));
+        [$exit, $json] = $run(['agent:record:visibility', 'tl_comments', (string) $plain, '--hide', $admin]);
+        $hidden = 0 === $exit && '0' === $one("SELECT published FROM tl_comments WHERE id = $plain");
+        [$exit2, $json2] = $run(['agent:record:visibility', 'tl_comments', (string) $plain, '--show', $admin]);
+        $ok = $hidden && 0 === $exit2 && '1' === $one("SELECT published FROM tl_comments WHERE id = $plain") && 0 === ($json2['mails_triggered'] ?? -1);
+        row('tl_comments', '-', 'sichtbarkeit', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'sperren und freigeben ohne Abonnenten: keine Mail, kein --force' : $fail($exit2, $json2));
+        $refuse('tl_comments', 'update', ['agent:record:update', 'tl_comments', (string) $plain, '--operator=it-editor'], ['comment' => '<p>x</p>'], 3, ['denied'], 'verweigert', 'Redakteur ohne Modul comments', 'it-editor');
+
+        // Mit Abonnent: Freigabe und Antwort lösen Mails aus.
+        if ($withReply > 0) {
+            sql("INSERT INTO tl_comments_notify (tstamp, source, parent, name, email, url, addedOn, active, tokenRemove) SELECT 1, source, parent, 'acli', 'acli-nl-abo@example.test', '/acli', '1', 1, 'acli-nl-schluessel' FROM tl_comments WHERE id = $withReply");
+            $notify = probeAdd("DELETE FROM tl_comments_notify WHERE email = 'acli-nl-abo@example.test'");
+            sql("UPDATE tl_comments SET published = 0, notified = 0, notifiedReply = 0 WHERE id = $withReply");
+            $state = static fn (): string => md5(serialize(sql("SELECT published, notified, notifiedReply, tstamp FROM tl_comments WHERE id = $withReply")));
+            $watch = [mails(), $queue(), $state()];
+            $unchanged = static function () use (&$watch, $queue, $state): bool {
+                return [mails(), $queue(), $state()] === $watch;
+            };
+
+            foreach ([['sichtbarkeit-ohne-force-probelauf', ['--dry-run']], ['sichtbarkeit-ohne-force', []]] as [$operation, $options]) {
+                [$exit, $json] = $run(['agent:record:visibility', 'tl_comments', (string) $withReply, '--show', $admin, ...$options]);
+                l1bRefusal('tl_comments', '-', $operation, 'it-admin', $exit, $json, 4, ['conflict'], $unchanged() && ['mails' => '2'] === ($json['fields'] ?? null), 'Freigabe und Antwort würden 2 Mails an Abonnenten senden; ohne --force Konflikt', 'gesperrt');
+            }
+
+            [$exit, $json] = $run(['agent:record:visibility', 'tl_comments', (string) $withReply, '--show', $admin, '--dry-run', '--force']);
+            $ok = 0 === $exit && true === ($json['dry_run'] ?? null) && 2 === ($json['mails_triggered'] ?? 0) && $unchanged();
+            row('tl_comments', '-', 'sichtbarkeit-force-probelauf', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Probelauf mit --force: mails_triggered 2 gezählt und verworfen, Zeile, Queue und Mailpit unverändert' : $fail($exit, $json));
+
+            $countBefore = [mails(), $queue()];
+            [$exit, $json] = $run(['agent:record:visibility', 'tl_comments', (string) $withReply, '--show', $admin, '--force']);
+            $ok = 0 === $exit && [2, 2] === [$json['mails_triggered'] ?? 0, $json['mails_queued'] ?? 0] && $queue() === $countBefore[1] + 2 && '111' === $one("SELECT CONCAT(published, notified, notifiedReply) FROM tl_comments WHERE id = $withReply");
+            $consume = run(['ddev', 'exec', 'contao-console', 'messenger:consume', 'contao_prio_high', '--limit=5', '--time-limit=10']);
+            $delivered = mails() - $countBefore[0];
+            // Die zwei Mails des Tests wieder aus Mailpit nehmen (Empfänger acli-nl-abo@example.test), sonst meldet die Prüfung am Ende eine Mail.
+            [, $found] = run(['ddev', 'exec', 'curl -s "http://127.0.0.1:8025/api/v1/search?query=to%3Aacli-nl-abo%40example.test"']);
+            $ids = array_column((array) (json_decode($found, true)['messages'] ?? []), 'ID');
+            [] === $ids || run(['ddev', 'exec', "curl -s -X DELETE -H 'Content-Type: application/json' -d ".escapeshellarg(json_encode(['IDs' => $ids])).' http://127.0.0.1:8025/api/v1/messages']);
+            row('tl_comments', '-', 'sichtbarkeit-force', 'it-admin', $ok && $delivered >= 2 && 0 === $consume[0] ? 'ok' : 'fehler', $ok ? "mit --force 2 Mails eingereiht (Freigabe, Antwort), nach messenger:consume $delivered in Mailpit, Marken gesetzt" : $fail($exit, $json));
+
+            sql("UPDATE tl_comments SET notifiedReply = 0 WHERE id = $withReply");
+            $watch = [mails(), $queue(), $state()];
+            [$exit, $json] = $run(['agent:record:update', 'tl_comments', (string) $withReply, $admin], ['reply' => '<p>acli-nl antwort</p>']);
+            l1bRefusal('tl_comments', '-', 'update-antwort-ohne-force', 'it-admin', $exit, $json, 4, ['conflict'], $unchanged() && ['mails' => '1'] === ($json['fields'] ?? null), 'eine Antwort würde 1 Mail an Abonnenten senden; ohne --force Konflikt', 'gesperrt');
+            probeDone($notify);
+        }
+
+        // Löschen: Probelauf, echtes Löschen und Undo stellen die Zeile unverändert her.
+        $victim = (int) $one("SELECT MAX(id) FROM tl_comments");
+        $snapshot = l1bSnapshot([['tl_comments', $victim]]);
+        [$exit, $json] = $run(['agent:record:delete', 'tl_comments', (string) $victim, '--dry-run', $admin]);
+        $ok = 0 === $exit && $snapshot === l1bSnapshot([['tl_comments', $victim]]);
+        row('tl_comments', '-', 'loeschen-probelauf', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'Probelauf: Zeile unverändert' : $fail($exit, $json));
+        [$exit, $json] = $run(['agent:record:delete', 'tl_comments', (string) $victim, $admin]);
+        $gone = '0' === $one("SELECT COUNT(*) FROM tl_comments WHERE id = $victim");
+        [$exit2, $json2] = $run(['agent:undo', (string) ($json['undo_id'] ?? 0), $admin]);
+        $ok = 0 === $exit && $gone && 0 === $exit2 && $snapshot === l1bSnapshot([['tl_comments', $victim]]);
+        row('tl_comments', '-', 'loeschen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'gelöscht, Undo stellt die Zeile mit allen Spalten (ip, notified, Datum) wieder her' : $fail($exit2, $json2));
+
+        foreach ($restore as $statement) {
+            probeDone($statement);
+        }
+    }
+
+    if ($has('tl_comments_notify')) {
+        sql("INSERT INTO tl_comments_notify (tstamp, source, parent, name, email, url, addedOn, active, tokenRemove) VALUES (1, 'tl_news', 1, 'acli', 'acli-nl-abo@example.test', '/acli', '1', 1, 'acli-nl-schluessel')");
+        $notify = probeAdd("DELETE FROM tl_comments_notify WHERE email = 'acli-nl-abo@example.test'");
+        $locked('tl_comments_notify', (int) $one('SELECT MAX(id) FROM tl_comments_notify'), '', false, 'Adressen und Abmelde-Schlüssel der Abonnenten (UNREADABLE_TABLES)');
+        probeDone($notify);
+    }
+
+    // ---- Hintergrundaufträge (nur Contao 5.7) ----------------------------------------------------------------------------------
+    if ($has('tl_job')) {
+        sql("INSERT INTO tl_job (uuid, pid, tstamp, type, owner, status, public, jobData, createdAt) VALUES ('acli-nl-job-0000-0000-000000000001', 0, UNIX_TIMESTAMP(), 'contao.acli', 1, 'completed', 0, '{\"errors\":[\"acli-nl-geheim\"]}', UNIX_TIMESTAMP())");
+        $job = probeAdd("DELETE FROM tl_job WHERE uuid = 'acli-nl-job-0000-0000-000000000001'");
+        $id = (int) $one("SELECT id FROM tl_job WHERE uuid = 'acli-nl-job-0000-0000-000000000001'");
+        [$exit, $json] = $run(['agent:record:get', 'tl_job', (string) $id]);
+        $ok = 0 === $exit && 'completed' === ($json['record']['status'] ?? null) && !str_contains(json_encode($json) ?: '', 'acli-nl-geheim') && [] === array_intersect(['jobData', 'uuid', 'owner'], array_keys($json['record'] ?? []));
+        row('tl_job', '-', 'lesen', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'type, status, createdAt lesbar; jobData (Fehlertexte, Pfade), uuid und owner verborgen' : $fail($exit, $json));
+        [$exit, $json] = $run(['agent:record:list', 'tl_job', '--where=jobData=x']);
+        l1bRefusal('tl_job', '-', 'filter-jobdata', 'it-admin', $exit, $json, 3, ['denied'], true, 'verborgene Spalte, auch als Filter', 'gesperrt');
+        $locked('tl_job', $id, '', null, 'Hintergrundaufträge schreibt Contao selbst (READ_ONLY_TABLES)');
+        probeDone($job);
+    } else {
+        foreach (['lesen' => [['agent:record:list', 'tl_job'], null], 'create' => [['agent:record:create', 'tl_job', $admin], ['status' => 'x']], 'update' => [['agent:record:update', 'tl_job', '1', $admin], ['status' => 'x']], 'loeschen' => [['agent:record:delete', 'tl_job', '1', $admin], null]] as $operation => [$args, $stdin]) {
+            [$exit, $json] = $run($args, $stdin);
+            $ok = 2 === $exit && 'not_found' === ($json['code'] ?? null);
+            row('tl_job', '-', $operation, 'it-admin', $ok ? '-' : 'fehler', $ok ? "Contao $version kennt die Tabelle nicht: Exit 2 not_found, kein interner Fehler" : $fail($exit, $json));
+        }
+    }
+
+    // ---- Suchindex, Favoriten --------------------------------------------------------------------------------------------------
+    foreach (['tl_search', 'tl_search_index'] as $table) {
+        if (!$has($table)) {
+            continue;
+        }
+
+        foreach (['lesen' => [['agent:record:list', $table], null], 'update' => [['agent:record:update', $table, '1', $admin], ['url' => 'x']], 'loeschen' => [['agent:record:delete', $table, '1', $admin], null]] as $operation => [$args, $stdin]) {
+            $refuse($table, $operation, $args, $stdin, 2, ['invalid_input', 'not_found'], 'grenze', 'kein DC_Table (RecordReader::load()); den Index pflegen die Contao-Befehle contao:crawl und contao:automator');
+        }
+    }
+
+    if ($has('tl_favorites')) {
+        $foreign = (int) $one("SELECT MIN(id) FROM tl_favorites WHERE user != (SELECT id FROM tl_user WHERE username = 'agent')");
+        [$exit, $json] = $run(['agent:record:get', 'tl_favorites', (string) $foreign]);
+        row('tl_favorites', '-', 'lesen', 'it-admin', 0 === $exit ? 'ok' : 'fehler', 0 === $exit ? 'title, url auch fremder Benutzer lesbar (Backend-Hilfstabelle, keine Zugangsdaten)' : $fail($exit, $json));
+        $refuse('tl_favorites', 'update', ['agent:record:update', 'tl_favorites', (string) $foreign, $admin], ['title' => 'x'], 3, ['denied'], 'verweigert', 'Favorit eines anderen Backend-Benutzers (FavoritesVoter)');
+        $refuse('tl_favorites', 'loeschen', ['agent:record:delete', 'tl_favorites', (string) $foreign, $admin], null, 3, ['denied'], 'verweigert', 'Favorit eines anderen Backend-Benutzers (FavoritesVoter)');
+        // Contao 5.3: Tabelle notCreatable (Exit 3); 5.7 legt einen eigenen Favoriten des Operators an.
+        $favorites = $sum(['tl_favorites']);
+        [$exit, $json] = $run(['agent:record:create', 'tl_favorites', $admin], ['title' => 'acli-nl-fav', 'url' => '/contao?do=page']);
+
+        if (0 === $exit) {
+            $made = probeAdd("DELETE FROM tl_favorites WHERE title = 'acli-nl-fav'");
+            $ok = (string) $one("SELECT user FROM tl_favorites WHERE id = ".(int) ($json['id'] ?? 0)) === $one("SELECT id FROM tl_user WHERE username = 'agent'");
+            row('tl_favorites', '-', 'create', 'it-admin', $ok ? 'ok' : 'fehler', $ok ? 'legt einen Favoriten des Operators an (Spalte user)' : 'Favorit gehört nicht dem Operator');
+            probeDone($made);
+            sql("DELETE FROM tl_version WHERE fromTable = 'tl_favorites' AND pid = ".(int) ($json['id'] ?? 0));
+            sql("DELETE FROM tl_undo WHERE fromTable = 'tl_favorites'");
+        } else {
+            l1bRefusal('tl_favorites', '-', 'create', 'it-admin', $exit, $json, 3, ['denied'], $sum(['tl_favorites']) === $favorites, 'Tabelle notCreatable (Contao 5.3)', 'verweigert', true);
+        }
+
+        $delete = probeAdd("DELETE FROM tl_version WHERE fromTable = 'tl_favorites' AND pid = $foreign AND version = 987");
+        sql($delete);
+        sql("INSERT INTO tl_version SET fromTable = 'tl_favorites', pid = $foreign, version = 987, tstamp = UNIX_TIMESTAMP(), userid = 0, username = 'agent', description = 'acli', active = 0, data = 'a:0:{}'");
+        $refuse('tl_favorites', 'version-restore', ['agent:version:restore', 'tl_favorites', (string) $foreign, '987', $admin], null, 3, ['denied'], 'verweigert', 'Favorit eines anderen Backend-Benutzers');
+        probeDone($delete);
+
+        sql("INSERT INTO tl_favorites (pid, sorting, tstamp, user, title, url) VALUES (0, 999, 1, (SELECT id FROM tl_user WHERE username = 'agent'), 'acli-nl-fav', '/contao?do=page')");
+        $own = probeAdd("DELETE FROM tl_favorites WHERE title IN ('acli-nl-fav', 'acli-nl-fav2')");
+        $id = (int) $one("SELECT MAX(id) FROM tl_favorites WHERE title = 'acli-nl-fav'");
+        [$exit, $json] = $run(['agent:record:update', 'tl_favorites', (string) $id, $admin], ['title' => 'acli-nl-fav2']);
+        row('tl_favorites', '-', 'update-eigene', 'it-admin', 0 === $exit && 'acli-nl-fav2' === $one("SELECT title FROM tl_favorites WHERE id = $id") ? 'ok' : 'fehler', 0 === $exit ? 'eigener Favorit (Benutzer des Operators) wird über den normalen Weg gespeichert' : $fail($exit, $json));
+        probeDone($own);
+        sql("DELETE FROM tl_version WHERE fromTable = 'tl_favorites' AND pid = $id");
+        sql("DELETE FROM tl_undo WHERE fromTable = 'tl_favorites'");
+    }
+}
+
+if (wantedMatrix('newsletter') && [] !== sql("SHOW TABLES LIKE 'tl_newsletter_channel'")) {
+    fwrite(STDERR, "$version Newsletter, Kommentare, Jobs, Suchindex, Favoriten\n");
+    nlMatrix();
 }
 
 // Typen, die die Instanz registriert, ohne dass die Matrix ein Beispiel hat: sichtbar als fehlt (nach allen anderen Zeilen).

@@ -24,12 +24,13 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 class DcAgent extends DC_Table
 {
     /**
-     * Tabellen, deren onsubmit_callback Folgen hat, die der Probelauf zeigen muss (Warteliste: Nachrücken mit Mail).
+     * Tabellen, deren onsubmit_callback Folgen hat, die der Probelauf zeigen muss (Warteliste: Nachrücken mit Mail;
+     * Kommentar: eine Antwort benachrichtigt die Abonnenten).
      * Hier läuft submit() im Probelauf vollständig; die Transaktion wird danach zurückgerollt, Mails verwirft der
      * MailCounter. ponytail: nur diese Tabelle; weitere Tabellen mit folgenreichem onsubmit bei Bedarf hier ergänzen.
      * Nebenwirkung: Cache-Tags dieser Datensätze werden auch im Probelauf invalidiert (nur ein Cache-Fehltreffer).
      */
-    public const FULL_DRY_RUN_TABLES = ['tl_event_registration'];
+    public const FULL_DRY_RUN_TABLES = ['tl_event_registration', 'tl_comments'];
 
     /** @var list<string> Felder, die der Aufrufer schreiben will */
     public array $requestedFields = [];

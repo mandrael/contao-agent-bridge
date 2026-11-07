@@ -23,6 +23,13 @@ Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026
   müssen neu ausgestellt werden. `agent:mcp:token list` zeigt den Benutzer.
 - OAuth: ein zweites Einlösen desselben Autorisierungscodes widerruft die ganze Freigabe (wie schon bei Refresh-Tokens), auch wenn
   der Code inzwischen abgelaufen ist; eingelöste Codes bleiben dafür gespeichert, solange ihre Freigabe gilt.
+- Newsletter, Kommentare, Hintergrundaufträge gemessen und abgedeckt: `tl_newsletter_recipients` und `tl_job` sind nur lesbar
+  (Exit 3), `tl_newsletter_deny_list` und `tl_comments_notify` weder lesbar noch schreibbar; ein Verteiler mit Abonnenten lässt sich
+  nicht löschen. Der Versandstatus eines Newsletters (`sent`, `date`) und die Benachrichtigungsmarken eines Kommentars (`notified`,
+  `notifiedReply`) bleiben bei `version:restore` stehen (`skipped_fields`). Kein Befehl und kein MCP-Werkzeug versendet einen Newsletter.
+- Kommentare freigeben oder beantworten benachrichtigt die Abonnenten: `record:update` und `record:visibility` an `tl_comments` enden
+  ohne `--force` mit Exit 4 `conflict` (`fields.mails` nennt die Anzahl), auch mit `--dry-run`, der dafür vollständig bis zum
+  `onsubmit_callback` läuft und die Mails zählt und verwirft. `tl_job` (Contao 5.7) zeigt Art, Status und Zeitpunkt, nicht `jobData`.
 
 ### Behoben
 - `log:list --search` sucht im geschwärzten Text: geschwärzte Werte lassen sich weder finden noch über Trefferzahl oder `more` erraten.

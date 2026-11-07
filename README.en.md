@@ -118,12 +118,13 @@ read; every write response returns the fingerprint. Each write command runs in o
 Contao 5.7: saving to tables with virtual fields discards stored JSON keys without a field definition (e.g. after removing an
 extension); the bridge refuses with exit 4, `--force` (update, visibility, create) accepts it and names `dropped_fields`. On
 `tl_member`, `--force` also accepts newsletter changes, pending e-mail changes and a changed login name, on `tl_autolink`
-regular expressions (see "Own bundles").
+regular expressions (see "Own bundles"), on `tl_comments` notifying the subscribers (see "Newsletters and comments").
 
 Read commands and write responses never output passwords, fields the backend hides (e.g. the 2FA secret), fields whose name
 ends in `token` (also in form data and RSCE as `[redacted]`) or internal columns without an input field (tokens, log URLs);
 agents never write token fields or MultiColumnWizard fields (exit 3); errors about duplicate values never name the value; `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` and
-`tl_preview_link` (preview links) are not available to agents. Coverage and limits: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md) (German).
+`tl_preview_link` (preview links), the newsletter deny list `tl_newsletter_deny_list` and the comment subscribers `tl_comments_notify`
+are not available to agents. Coverage and limits: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md) (German).
 
 Files: paths are relative to the project and lie exactly below `files/` (no `..`, no symlink, no `filesX/`); without
 `--operator` the command reads without a user context, with an operator the backend user's `files` module and filemounts
@@ -204,6 +205,15 @@ reads and writes `og_properties` as a list of `{property, value}`; `describe` li
 `tl_lead_export`) are read only (writing: exit 3); values of password fields and of fields ending in `token` appear as
 `[redacted]`. Files uploaded with a submission count as usages; changing `leadEnabled`, `leadMain`, `leadPeriod` or
 `leadPurgeUploads` on `tl_form` needs `--force` (exit 4 otherwise), because the extension deletes submissions afterwards.
+
+**Newsletters and comments** (`contao/newsletter-bundle`, `contao/comments-bundle`, optional): channels (`tl_newsletter_channel`) and
+newsletters (`tl_newsletter`) use the normal write path with the permissions of the mapped user; **the bridge can never send**
+(no command and no MCP tool triggers a send), the send status `sent`/`date` is neither writable nor readable and stays put on
+`version:restore`. Subscribers (`tl_newsletter_recipients`) are read only (writing: exit 3), a channel that has subscribers cannot
+be deleted (exit 3). The deny list and the comment subscribers are blocked (reading and writing: exit 3). Agents read, edit,
+approve and delete comments (`tl_comments`) as in the backend; if saving would notify subscribers (approval, reply) it ends with
+exit 4 `conflict` and the number of mails unless `--force` is given (also with `--dry-run`, which sends no mail). Background jobs
+(`tl_job`, Contao 5.7 only) are read only, without `jobData`.
 
 Write commands need a mapping operator → backend user in the Contao installation (`config/config.yaml`):
 

@@ -118,12 +118,14 @@ Lesen geändert wurde; den Fingerabdruck liefert jede Schreibantwort. Schreibbef
 Contao 5.7: Speichern in Tabellen mit virtuellen Feldern verwirft gespeicherte JSON-Schlüssel ohne Felddefinition (z. B. nach
 Entfernen einer Erweiterung); die Bridge lehnt das mit Exit 4 ab, `--force` (update, visibility, create) nimmt es an und nennt
 `dropped_fields`. An `tl_member` nimmt `--force` zugleich Newsletter-Änderungen, offene E-Mail-Wechsel und einen geänderten
-Anmeldenamen an, an `tl_autolink` Regex-Begriffe (siehe „Eigene Bundles“).
+Anmeldenamen an, an `tl_autolink` Regex-Begriffe (siehe „Eigene Bundles“), an `tl_comments` das Benachrichtigen der Abonnenten
+(siehe „Newsletter und Kommentare“).
 
 Lesebefehle und Schreibantworten geben nie Passwörter, vom Backend verborgene Felder (z. B. 2FA-Geheimnis), Felder mit Namen auf
 `token` (auch in Formulardaten und RSCE als `[redacted]`) oder interne Spalten ohne Eingabefeld (Tokens, Protokoll-URLs) aus;
 Token-Felder und Felder mit MultiColumnWizard schreiben Agenten nie (Exit 3); Fehler über doppelte Werte nennen nie den Wert; `tl_user`, `tl_user_group`, `tl_undo`, `tl_version`, `tl_opt_in` und
-`tl_preview_link` (Vorschau-Links) sind für Agenten gesperrt. Abdeckung und Grenzen: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md).
+`tl_preview_link` (Vorschau-Links), die Newsletter-Sperrliste `tl_newsletter_deny_list` und die Kommentar-Abonnenten `tl_comments_notify`
+sind für Agenten gesperrt. Abdeckung und Grenzen: [docs/abdeckung.tsv](docs/abdeckung.tsv), [docs/grenzen.md](docs/grenzen.md).
 
 Dateien: Pfade sind relativ zum Projekt und liegen genau unter `files/` (kein `..`, kein Symlink, kein `filesX/`); ohne
 `--operator` liest der Befehl ohne Benutzerkontext, mit Operator gelten Modul `files` und Filemounts des Backend-Benutzers.
@@ -204,6 +206,15 @@ Properties je `og_type`, alles andere ist Exit 2, ein `og_type`-Wechsel ohne pas
 `tl_lead_data`, `tl_lead_export`) sind nur lesbar (Schreiben Exit 3); Werte von Passwortfeldern und Feldern auf `token` erscheinen
 als `[redacted]`. Hochgeladene Dateien einer Einsendung zählen als Verwendung; `leadEnabled`, `leadMain`, `leadPeriod` und
 `leadPurgeUploads` an `tl_form` ändern verlangt `--force` (sonst Exit 4), weil die Erweiterung danach Einsendungen löscht.
+
+**Newsletter und Kommentare** (`contao/newsletter-bundle`, `contao/comments-bundle`, optional): Verteiler (`tl_newsletter_channel`) und
+Newsletter (`tl_newsletter`) laufen über den normalen Schreibweg mit den Rechten des Benutzers; **versenden kann die Bridge nie**
+(kein Befehl und kein MCP-Werkzeug löst den Versand aus), der Versandstatus `sent`/`date` ist weder schreibbar noch lesbar und bleibt
+bei `version:restore` stehen. Abonnenten (`tl_newsletter_recipients`) sind nur lesbar (Schreiben Exit 3), ein Verteiler mit
+Abonnenten lässt sich nicht löschen (Exit 3). Sperrliste und Kommentar-Abonnenten sind gesperrt (Lesen und Schreiben Exit 3). Kommentare
+(`tl_comments`) lesen, bearbeiten, freigeben und löschen Agenten wie im Backend; benachrichtigt das Speichern Abonnenten
+(Freigabe, Antwort), endet es ohne `--force` mit Exit 4 `conflict` und der Anzahl der Mails (auch mit `--dry-run`, der keine Mail
+sendet). Hintergrundaufträge (`tl_job`, nur Contao 5.7) sind nur lesbar, ohne `jobData`.
 
 Schreibbefehle brauchen in der Contao-Installation eine Zuordnung Operator → Backend-Benutzer (`config/config.yaml`):
 

@@ -58,7 +58,17 @@ class RecordWriter
         'tl_lead' => 'form submissions are personal data',
         'tl_lead_data' => 'form submissions are personal data',
         'tl_lead_export' => 'exports of form submissions run in the backend',
+        'tl_newsletter_recipients' => 'subscribers are personal data and a subscription created by an agent would bypass the double opt-in',
+        'tl_job' => 'background jobs are written by Contao itself',
     ];
+
+    // Speichern löst Mails an Dritte aus (Kommentar freigeben oder beantworten benachrichtigt die Abonnenten): ohne --force
+    // Konflikt vor dem Versand, im Probelauf mit Anzahl.
+    private const MAIL_TABLES = ['tl_comments'];
+
+    // Ohne Eingabefeld (Widgets schreiben sie nie) und auch durch version:restore nicht zu ändern: Versandstatus eines
+    // Newsletters (sent, date) und die Benachrichtigungsmarken eines Kommentars (notified, notifiedReply).
+    private const STATE_FIELDS = ['tl_newsletter' => ['sent', 'date'], 'tl_comments' => ['notified', 'notifiedReply']];
 
     // terminal42/contao-leads: PurgeCron löscht täglich Einsendungen (und mit leadPurgeUploads deren Dateien) aller Formulare
     // mit leadEnabled, leadMain=0 und leadPeriod; jede Änderung daran nur mit --force.
@@ -83,6 +93,7 @@ class RecordWriter
         private readonly AutolinkGuard $autolink,
         private readonly MemberEmailGuard $memberEmail,
         private readonly MaplibreCache $maps,
+        private readonly MailCounter $mails,
     ) {
     }
 
@@ -419,13 +430,13 @@ class RecordWriter
 
     /**
      * --force beim Speichern gilt für Mitglieder (Newsletter-Nebenwirkungen, offener E-Mail-Wechsel, Anmeldename), für
-     * Regex-Begriffe von contao-autolink und für verworfene JSON-Schlüssel in Tabellen mit virtuellen Feldern (5.7).
-     * Braucht die geladene DCA.
+     * Regex-Begriffe von contao-autolink, für verworfene JSON-Schlüssel in Tabellen mit virtuellen Feldern (5.7) und für
+     * Kommentare (Mails an Abonnenten). Braucht die geladene DCA.
      */
     private function assertForceApplies(string $table, bool $force): void
     {
-        if ($force && MemberGuard::MEMBER !== $table && !$this->autolink->active($table) && [] === $this->virtualTargets($table) && [] === $this->leadPurgeFields($table)) {
-            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions, pending e-mail change, login name), to %s (regular expressions), to tables with virtual fields (stored JSON keys without a field definition are dropped) and to the lead settings of tl_form.', MemberGuard::MEMBER, AutolinkGuard::TABLE));
+        if ($force && MemberGuard::MEMBER !== $table && !\in_array($table, self::MAIL_TABLES, true) && !$this->autolink->active($table) && [] === $this->virtualTargets($table) && [] === $this->leadPurgeFields($table)) {
+            throw new AgentException('invalid_input', \sprintf('Option --force only applies to %s (newsletter subscriptions, pending e-mail change, login name), to %s (regular expressions), to tables with virtual fields (stored JSON keys without a field definition are dropped), to the lead settings of tl_form and to %s (mails to subscribers).', MemberGuard::MEMBER, AutolinkGuard::TABLE, implode(', ', self::MAIL_TABLES)));
         }
     }
 
@@ -718,6 +729,11 @@ class RecordWriter
 
             // Der Konstruktor führt die onload_callbacks aus; der Plan rechnet mit derselben DCA wie Versions::restore().
             $dc = new DcAgent($table);
+
+            // Zustandsfelder bleiben, wie sie sind (wie versionize=false: Contao überspringt sie, der Plan meldet skipped_fields).
+            foreach (self::STATE_FIELDS[$table] ?? [] as $field) {
+                $GLOBALS['TL_DCA'][$table]['fields'][$field]['eval']['versionize'] = false;
+            }
 
             // Auch im Probelauf: darf der Benutzer diesen Datensatz bearbeiten (wie edit())? Mit dem Versionsstand als neuen
             // Werten, sonst prüft z. B. die Typfreigabe nur den heutigen Elementtyp und nicht den wiederhergestellten.
@@ -1053,6 +1069,9 @@ class RecordWriter
 
         $dc->dryRun = $dryRun;
         $dc->forceSave = $forceSave;
+        // Mails an Abonnenten: ohne --force sperren und zählen; wären welche ausgegangen, rollt der Konflikt alles zurück.
+        $mailGuard = !$force && \in_array($table, self::MAIL_TABLES, true);
+        $mailGuard && $this->mails->block();
         $siblings = $this->fallbackSiblings($table, $before);
 
         try {
@@ -1071,6 +1090,7 @@ class RecordWriter
             // Virtuelle Felder (5.7) zuerst aus der alten JSON-Spalte auflösen, dann die neuen Werte darüberlegen.
             $dropped = null === $plan ? [] : ['dropped' => $this->customElements->dropped((string) $type, $plan['merged'], $dc->pendingValues['rsce_data'] ?? $stored)];
             $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
+            $this->assertNoMails($table, $mailGuard);
 
             $preview = $this->memberEmail->usernameMayChange($table, $before, $dc->pendingValues) ? ['side_effects' => ['username_may_change' => true]] : [];
             $pending = $dc->pendingValues + $this->reader->expandVirtual($table, $before);
@@ -1084,6 +1104,7 @@ class RecordWriter
             }
 
             $letters = $this->newsletterResult($this->members->newsletterChanges($letters, $force));
+            $this->assertNoMails($table, $mailGuard);
             $after = $this->fetchRow($table, $id);
             // Vor dem Protokoll: ohne --force rollt der Konflikt alles zurück.
             $username = $this->memberEmail->usernameEffect($table, $id, $before, $submit, $after, $forceSave, $force);
@@ -1109,6 +1130,15 @@ class RecordWriter
     }
 
 
+
+    private function assertNoMails(string $table, bool $guarded): void
+    {
+        $mails = $this->mails->counts()['mails_triggered'];
+
+        if ($guarded && 0 < $mails) {
+            throw new AgentException('conflict', \sprintf('Saving this %s record would send %d mail(s) to subscribers (publishing a comment or adding a reply notifies them); nothing was saved or sent. Pass --force to save and send.', $table, $mails), ['mails' => (string) $mails]);
+        }
+    }
 
     /**
      * og_properties (numero2/contao-opengraph3): gelesene Liste {property, value} in die POST-Form des Widgets, geprüft gegen
@@ -1620,6 +1650,11 @@ class RecordWriter
         $this->backend->assertOperator($operator);
         $this->reader->assertTable($table);
         $this->assertWritable($table);
+
+        // Ohne Spalte id (Suchindex) kein DC_Table; die DCA darf hier noch nicht geladen werden (erst im Backend-Request, inBackend()).
+        if (!isset($this->connection->createSchemaManager()->listTableColumns($table)['id'])) {
+            throw new AgentException('invalid_input', \sprintf('Table "%s" is not edited with DC_Table.', $table));
+        }
 
         return $this->fetchRow($table, $id);
     }

@@ -27,8 +27,10 @@ class RecordReader
     // tl_preview_link.url ist eine signierte URL, die ohne Anmeldung unveröffentlichte Inhalte zeigt; tl_agent_bridge_token
     // hält die Hashes der MCP-Zugangsschlüssel (Verwaltung nur über agent:mcp:token); tl_agent_bridge_oauth und
     // tl_agent_bridge_oauth_token die OAuth-Freigaben und Token-Hashes (Verwaltung nur über agent:mcp:oauth).
+    // tl_newsletter_deny_list hält MD5-Hashes von Adressen (mit Wörterbuch erratbar), tl_comments_notify Adressen und
+    // Abmelde-Schlüssel der Kommentar-Abonnenten.
     // Auch schreibend gesperrt (RecordWriter::assertWritable(), assertUndoAllowed()).
-    public const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link', 'tl_agent_bridge_token', 'tl_agent_bridge_oauth', 'tl_agent_bridge_oauth_token'];
+    public const UNREADABLE_TABLES = ['tl_undo', 'tl_version', 'tl_opt_in', 'tl_opt_in_related', 'tl_preview_link', 'tl_agent_bridge_token', 'tl_agent_bridge_oauth', 'tl_agent_bridge_oauth_token', 'tl_newsletter_deny_list', 'tl_comments_notify'];
 
     // Widgets, die ihren Wert als serialisiertes Array speichern.
     // rowWizard-Spalten, die Agenten schreiben: einfache Werte ohne eigene Pfad-, Rechte- oder Zeilenlogik.
@@ -42,7 +44,8 @@ class RecordReader
     // contao-member-directory (unconfirmed, pending), damit Agenten Antragsteller nicht für Mitglieder halten; terminal42/
     // contao-leads: Bezug einer Einsendung auf Hauptformular, Formular, Mitglied und Formularfeld, Zeitpunkt, Sprache und
     // Feldname (Struktur, kein Geheimnis; Entscheidung 06.10.2026). post_data (Rohdaten) bleibt verborgen.
-    private const READABLE_WITHOUT_INPUT = ['tl_member' => ['dirApplication'], 'tl_lead' => ['main_id', 'form_id', 'member_id', 'created', 'language'], 'tl_lead_data' => ['main_id', 'field_id', 'name']];
+    // tl_job (Contao 5.7): Art, Status und Zeitpunkt eines Hintergrundauftrags; jobData (Fehlertexte, Pfade), uuid und Besitzer bleiben verborgen.
+    private const READABLE_WITHOUT_INPUT = ['tl_member' => ['dirApplication'], 'tl_lead' => ['main_id', 'form_id', 'member_id', 'created', 'language'], 'tl_lead_data' => ['main_id', 'field_id', 'name'], 'tl_job' => ['type', 'status', 'createdAt']];
 
     // Einsendungen von terminal42/contao-leads: je Formularfeld eine Zeile (name, value, label).
     private const LEAD_DATA = 'tl_lead_data';
