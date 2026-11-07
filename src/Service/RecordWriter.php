@@ -809,43 +809,23 @@ class RecordWriter
             }
         }
 
-        // Jede JSON-Spalte, die Contao ganz zurückschreibt (rsce_data, jsonData mit Schlüsseln ohne Felddefinition): Schlüssel auf
-        // „token“ in beliebiger Tiefe müssen in Version und heutigem Stand gleich sein.
+        // JSON-Spalten, in denen die Bridge Schlüssel auf „token“ schwärzt (rsce_data, form_data, Zielspalten virtueller Felder),
+        // schreibt Contao nur ganz zurück. Ändert die Version eine solche Spalte und steht „token“ in alter oder heutiger Fassung,
+        // ablehnen: fail-closed, auch wenn das Wort nur im Text vorkommt, und ohne Dekodieren, das Werte gleichsetzen könnte.
         foreach ($data as $column => $value) {
-            if (!\is_string($value) || false === ($fields[$column]['eval']['versionize'] ?? null) || !\is_array($versioned = json_decode($value, true))) {
+            $container = \in_array($column, ['rsce_data', 'form_data'], true) || ($fields[$column]['virtualTarget'] ?? false);
+
+            if (!$container || !\array_key_exists($column, $before) || false === ($fields[$column]['eval']['versionize'] ?? null)) {
                 continue;
             }
 
-            $current = json_decode((string) ($before[$column] ?? ''), true);
+            $old = \is_scalar($value) ? (string) $value : serialize($value);
+            $now = (string) $before[$column];
 
-            if (self::secretValues($versioned) !== self::secretValues(\is_array($current) ? $current : [])) {
-                throw new AgentException('denied', \sprintf('Version %d of %s.id=%d holds other values under secret keys in %s; restoring it would bring back or drop an access value. Restore it in the backend.', $version, $table, $id, $column), [(string) $column => 'secret']);
+            if ($old !== $now && (false !== stripos($old, 'token') || false !== stripos($now, 'token'))) {
+                throw new AgentException('denied', \sprintf('Version %d of %s.id=%d changes %s, which holds access values under keys ending in "token" (or mentions them); restoring it could bring back or drop such a value. Restore it in the backend.', $version, $table, $id, $column), [(string) $column => 'secret']);
             }
         }
-    }
-
-    /**
-     * Werte unter Schlüsseln auf „token“ in beliebiger Tiefe, nach Pfad sortiert.
-     *
-     * @param array<mixed> $data
-     *
-     * @return array<string, mixed>
-     */
-    private static function secretValues(array $data, string $path = ''): array
-    {
-        $found = [];
-
-        foreach ($data as $key => $value) {
-            if (\is_string($key) && RecordReader::isSecretName($key)) {
-                $found[$path.'/'.$key] = $value;
-            } elseif (\is_array($value)) {
-                $found += self::secretValues($value, $path.'/'.$key);
-            }
-        }
-
-        ksort($found);
-
-        return $found;
     }
 
     /**
