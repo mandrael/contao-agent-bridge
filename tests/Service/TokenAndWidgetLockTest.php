@@ -83,9 +83,24 @@ class TokenAndWidgetLockTest extends TestCase
     public function testFormDataRedactsTokenKeys(): void
     {
         $reader = (new \ReflectionClass(RecordReader::class))->newInstanceWithoutConstructor();
+        (new \ReflectionProperty(RecordReader::class, 'passwordFormFields'))->setValue($reader, []);
 
         // Ohne UUID im Text fragt redactFormData() die Datenbank nicht.
         $this->assertSame('{"firstname":"Ada","bookingToken":"[redacted]","extra":{"cancelToken":"[redacted]"}}', $reader->redactFormData('{"firstname":"Ada","bookingToken":"geheim-1","extra":{"cancelToken":"geheim-2"}}'));
+    }
+
+    public function testFormDataRedactsPasswordFieldsAndSecretNames(): void
+    {
+        $reader = (new \ReflectionClass(RecordReader::class))->newInstanceWithoutConstructor();
+        // Namen der Formularfelder vom Typ password, wie redactFormSecrets() sie aus tl_form_field liest.
+        (new \ReflectionProperty(RecordReader::class, 'passwordFormFields'))->setValue($reader, ['kennung']);
+
+        $this->assertSame(
+            '{"firstname":"Ada","Kennung":"[redacted]","apiKey":"[redacted]","user_pin":"[redacted]","pin":"[redacted]","clientSecret":"[redacted]","Passwort":"[redacted]","spin":"x","pinboard":"y","empty":null}',
+            $reader->redactFormData('{"firstname":"Ada","Kennung":"k-1","apiKey":"a-1","user_pin":"1234","pin":"5678","clientSecret":"s-1","Passwort":"p-1","spin":"x","pinboard":"y","empty":null}'),
+        );
+        // Auch verschachtelt (z. B. Gruppen oder Listen im Formular).
+        $this->assertSame('{"nested":{"apiKey":"[redacted]","kennung":"[redacted]","ort":"Wien"},"liste":[{"pin":"[redacted]"}]}', $reader->redactFormData('{"nested":{"apiKey":"g","kennung":"p","ort":"Wien"},"liste":[{"pin":"1"}]}'));
     }
 
     public function testWidgetDetection(): void

@@ -15,6 +15,10 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  * Inhalt aufruft (Cache leeren, `about`) und nach schreibendem SQL über die Konsole. stdout und Exit-Code bleiben unberührt;
  * nur bei Exit 0, nie unter `-q`, nie innerhalb von Composer-Skripten (dort reicht `contao:setup` stderr auf stdout durch).
  * Der Schalter kommt per Konstruktor: nach `cache:clear` läuft der Listener aus dem alten Container.
+ *
+ * Standard `auto`: Der Hinweis soll die Bridge gleich nach der Installation bekannt machen, ohne dass jemand etwas einträgt, und
+ * danach nicht dauerhaft in Ausgaben stehen. Der erste Konsolenaufruf legt eine leere Marke unter `var/agent-bridge/` an (auch in
+ * Composer-Skripten, damit die Installation selbst zählt); der Hinweis erscheint, solange die Marke jünger als AUTO_DAYS Tage ist.
  */
 #[AsEventListener(ConsoleEvents::TERMINATE)]
 class ConsoleHintListener
@@ -23,8 +27,12 @@ class ConsoleHintListener
 
     private const COMMANDS = ['cache:clear', 'cache:warmup', 'fos:httpcache:clear', 'contao:automator', 'about'];
     private const SQL_COMMANDS = ['dbal:run-sql', 'doctrine:query:sql'];
+    public const AUTO_DAYS = 7;
 
-    public function __construct(private readonly bool $enabled)
+    /**
+     * @param bool|string $enabled true, false oder 'auto'
+     */
+    public function __construct(private readonly bool|string $enabled, private readonly string $projectDir = '')
     {
     }
 
@@ -32,7 +40,7 @@ class ConsoleHintListener
     {
         $output = $event->getOutput();
 
-        if (!$this->enabled || 0 !== $event->getExitCode() || !$output instanceof ConsoleOutputInterface || '' !== (string) getenv('COMPOSER_BINARY') || '' !== (string) getenv('COMPOSER_DEV_MODE')) {
+        if (!$this->active() || 0 !== $event->getExitCode() || !$output instanceof ConsoleOutputInterface || '' !== (string) getenv('COMPOSER_BINARY') || '' !== (string) getenv('COMPOSER_DEV_MODE')) {
             return;
         }
 
@@ -55,6 +63,31 @@ class ConsoleHintListener
         }
 
         $output->getErrorOutput()->writeln(\sprintf('[contao-agent-bridge] AI agents: %s Guide: %s', $text, self::GUIDE), OutputInterface::VERBOSITY_NORMAL);
+    }
+
+    /**
+     * Fehlt die Marke und lässt sie sich nicht anlegen (schreibgeschütztes var/), bleibt der Hinweis aus: sonst stünde er für immer da.
+     */
+    private function active(): bool
+    {
+        if (true === $this->enabled) {
+            return true;
+        }
+
+        if ('auto' !== $this->enabled || '' === $this->projectDir) {
+            return false;
+        }
+
+        $marker = $this->projectDir.'/var/agent-bridge/console-hint-since';
+        $since = @filemtime($marker);
+
+        if (false === $since) {
+            $dir = \dirname($marker);
+
+            return (is_dir($dir) || @mkdir($dir, 0700, true) || is_dir($dir)) && @touch($marker);
+        }
+
+        return time() - $since < self::AUTO_DAYS * 86400;
     }
 
     /**

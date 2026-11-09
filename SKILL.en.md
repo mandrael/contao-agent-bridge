@@ -5,7 +5,7 @@ description: Read and write Contao 5.3/5.7 through the agent:* console commands 
 
 # Operating Contao through agent:*
 
-German version (source): [SKILL.md](SKILL.md). Command overview: [README.en.md](README.en.md). This guide of the installed version is
+German version (source): [SKILL.md](SKILL.md). Command overview: [reference](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/reference.en.md). This guide of the installed version is
 printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line with bundle and Contao version). `agent:skill --snippet` prints a paragraph with project path, PHP binary and operator labels for the human to add to the agent's `CLAUDE.md`/`AGENTS.md`.
 
 ## Ground rules
@@ -15,11 +15,14 @@ printed by `vendor/bin/contao-console agent:skill [--lang=de|en]` (header line w
   files (`cp`, `mv`, `rm`, writing into `files/`). That bypasses permissions, versions, log and cache. Report what is missing and
   let the human decide.
 - Call: `vendor/bin/contao-console agent:<command> …` in the Contao directory (locally often `ddev exec contao-console …`).
-  All options: README, section commands, or `agent:<command> --help`.
+  All options: [reference](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/reference.en.md) or `agent:<command> --help`.
 - The response is always **one JSON line**: `{"status":"ok",…}` or `{"status":"error","code":"…","error":"…","fields":{…}}`.
 - Values only as a **JSON object on stdin**, never as an argument: `echo '{"text":"<p>New</p>"}' | … record:update tl_content 42 --operator=claude`.
 - Write commands need `--operator=<label>`; the installation maps the label to a backend user whose permissions apply.
   Never write SQL: no version, no log entry, no cache invalidation, no callbacks.
+- Set up only when the user asks: if `agent:skill --snippet` names no operator, add `agent_bridge.operators: { <label>: <username> }`
+  under `parameters` in `config/config.yaml` (label only lowercase letters, digits, hyphens; username exactly as in the backend, as
+  given by the user), leave existing entries and parameters unchanged, then run `cache:clear`.
 - Read first, then write: `record:get` returns a `fingerprint`; pass `--if-match=<fingerprint>` when writing.
 - Unsure? `--dry-run` validates through the real save path and saves nothing. Before every `record:delete` on tables with child tables (event → registrations, article → elements) run `--dry-run` first: `cascade` shows what would be deleted with it.
 - Never write to the same installation in parallel (deadlocks, exit 4). Work serially, retry once on exit 4.
@@ -330,7 +333,7 @@ Workflow for elements and modules of type `rsce_*` (content, modules, form field
 
 ## MCP tools
 
-If the bridge is connected as an MCP server (HTTPS, setup in the README, section "MCP over HTTPS"), every tool corresponds to an
+If the bridge is connected as an MCP server (HTTPS, setup in the [reference](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/reference.en.md#mcp-over-https-experimental)), every tool corresponds to an
 `agent:*` command (`record_get` = `record:get`, payload in the field `values`, the server sets `--operator` from the key). Response,
 exit codes and error codes are those of the CLI (table above); exit 1 shows up only as a generic internal error, details are in the
 backend log. Not available as a tool: `file:upload`, `template:put`, `template:create` (CLI only). `--force` and `--publish` exist

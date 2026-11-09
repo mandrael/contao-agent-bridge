@@ -120,10 +120,56 @@ class ConsoleHintListenerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function testAutoModeShowsHintForSevenDaysAfterFirstRun(): void
+    {
+        $dir = sys_get_temp_dir().'/acli-hint-'.bin2hex(random_bytes(4));
+        $marker = $dir.'/var/agent-bridge/console-hint-since';
+
+        try {
+            // Erster Lauf, auch unter Composer: Marke entsteht, der Hinweis bleibt dort still.
+            putenv('COMPOSER_BINARY=1');
+            $this->assertSame('', $this->terminate('about', [], 0, OutputInterface::VERBOSITY_NORMAL, 'auto', $dir));
+            putenv('COMPOSER_BINARY');
+            $this->assertFileExists($marker);
+
+            $this->assertSame(1, substr_count($this->terminate('cache:clear', [], 0, OutputInterface::VERBOSITY_NORMAL, 'auto', $dir), '[contao-agent-bridge]'));
+
+            touch($marker, time() - ConsoleHintListener::AUTO_DAYS * 86400 + 3600);
+            $this->assertSame(1, substr_count($this->terminate('cache:clear', [], 0, OutputInterface::VERBOSITY_NORMAL, 'auto', $dir), '[contao-agent-bridge]'));
+
+            touch($marker, time() - ConsoleHintListener::AUTO_DAYS * 86400 - 1);
+            $this->assertSame('', $this->terminate('cache:clear', [], 0, OutputInterface::VERBOSITY_NORMAL, 'auto', $dir));
+
+            // true zeigt unabhängig von der Marke, false nie.
+            $this->assertSame(1, substr_count($this->terminate('cache:clear', [], 0, OutputInterface::VERBOSITY_NORMAL, true, $dir), '[contao-agent-bridge]'));
+            $this->assertSame('', $this->terminate('cache:clear', [], 0, OutputInterface::VERBOSITY_NORMAL, false, $dir));
+        } finally {
+            putenv('COMPOSER_BINARY');
+            @unlink($marker);
+            @rmdir(\dirname($marker));
+            @rmdir($dir.'/var');
+            @rmdir($dir);
+        }
+    }
+
+    public function testAutoModeStaysSilentWithoutWritableMarker(): void
+    {
+        $dir = sys_get_temp_dir().'/acli-hint-'.bin2hex(random_bytes(4));
+        file_put_contents($dir, 'kein Ordner');
+
+        try {
+            $this->assertSame('', $this->terminate('cache:clear', [], 0, OutputInterface::VERBOSITY_NORMAL, 'auto', $dir));
+            $this->assertSame('', $this->terminate('cache:clear', [], 0, OutputInterface::VERBOSITY_NORMAL, 'auto', ''));
+            $this->assertSame('', $this->terminate('cache:clear', [], 0, OutputInterface::VERBOSITY_NORMAL, 'yes', $dir));
+        } finally {
+            @unlink($dir);
+        }
+    }
+
     /**
      * @param array<string, mixed> $input
      */
-    private function terminate(string $name, array $input, int $exitCode, int $verbosity = OutputInterface::VERBOSITY_NORMAL, bool $enabled = true): string
+    private function terminate(string $name, array $input, int $exitCode, int $verbosity = OutputInterface::VERBOSITY_NORMAL, bool|string $enabled = true, string $projectDir = ''): string
     {
         $command = new Command($name);
 
@@ -155,7 +201,7 @@ class ConsoleHintListenerTest extends TestCase
         };
 
         $arguments = new ArrayInput($input, $command->getDefinition());
-        (new ConsoleHintListener($enabled))(new ConsoleTerminateEvent($command, $arguments, $output, $exitCode));
+        (new ConsoleHintListener($enabled, $projectDir))(new ConsoleTerminateEvent($command, $arguments, $output, $exitCode));
 
         $this->assertSame('', $output->fetch(), 'stdout must stay untouched');
 

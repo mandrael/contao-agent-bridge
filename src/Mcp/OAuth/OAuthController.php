@@ -79,9 +79,13 @@ final class OAuthController
         return $this->issuer.self::MCP_PATH;
     }
 
-    public function protectedResource(): Response
+    public function protectedResource(Request $request): Response
     {
         $this->assertEnabled();
+
+        if ($this->requireHttps && !$request->isSecure()) {
+            return $this->json(400, 'invalid_request');
+        }
 
         return new JsonResponse([
             'resource' => $this->resource(),
@@ -91,9 +95,13 @@ final class OAuthController
         ], 200, ['Cache-Control' => 'no-store']);
     }
 
-    public function authorizationServer(): Response
+    public function authorizationServer(Request $request): Response
     {
         $this->assertEnabled();
+
+        if ($this->requireHttps && !$request->isSecure()) {
+            return $this->json(400, 'invalid_request');
+        }
 
         return new JsonResponse([
             'issuer' => $this->issuer,
@@ -120,6 +128,11 @@ final class OAuthController
                 return $this->page(400, 'https');
             }
 
+            // Vor dem Abruf des Client-Dokuments: Fremde lösen keinen Abruf aus.
+            if (!$user instanceof BackendUser || $this->security->isGranted('IS_IMPERSONATOR') || !$user->isAdmin) {
+                return $this->page(403, 'forbidden');
+            }
+
             $q = $request->query->all();
             $clientId = \is_string($q['client_id'] ?? null) ? $q['client_id'] : '';
             $uri = \is_string($q['redirect_uri'] ?? null) ? $q['redirect_uri'] : '';
@@ -139,10 +152,6 @@ final class OAuthController
 
             if (null !== $problem) {
                 return $this->page(400, $problem);
-            }
-
-            if (!$user instanceof BackendUser || $this->security->isGranted('IS_IMPERSONATOR') || !$user->isAdmin) {
-                return $this->page(403, 'forbidden');
             }
 
             // Etiketten über 64 Zeichen passen nicht in tl_agent_bridge_oauth.operator: nicht anbieten statt 500

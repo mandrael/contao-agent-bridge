@@ -453,7 +453,8 @@ class MemberDirectoryTest extends IntegrationTestCase
         $this->assertEquals((object) [], (object) $this->ok(['agent:record:update', 'tl_member', $erika, '--operator=it-admin'], ['street' => 'Musterweg 10', 'dirLatitude' => '47.7', 'dirLongitude' => '13.1'])['http_requests']);
         $this->assertSame($log + 1, $this->nominatimCalls());
         // Die echte Adresse ist in der Instanz auf die Attrappe umgebogen (fail-closed).
-        $this->assertStringStartsWith('127.0.0.1', trim($this->exec(['ddev', 'exec', 'getent', 'hosts', 'nominatim.openstreetmap.org'], null, $exit)));
+        // ahosts wie PHP (getaddrinfo); getent hosts fragt zuerst IPv6 und fände dann die echte Adresse per DNS.
+        $this->assertStringStartsWith('127.0.0.1', trim($this->exec(['ddev', 'exec', 'getent', 'ahosts', 'nominatim.openstreetmap.org'], null, $exit)));
     }
 
     public function testSecretColumnsStayHidden(): void

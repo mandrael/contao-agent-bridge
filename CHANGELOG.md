@@ -9,10 +9,18 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026. Getestet mit Contao 5.3.53 und 5.7.16.
 
 ### Geändert
-- Der Konsolenhinweis auf stderr ist standardmäßig aus (`agent_bridge.console_hint: false`, einschalten mit `true`).
+- Der Konsolenhinweis auf stderr erscheint standardmäßig nur in den ersten sieben Tagen nach der Installation
+  (`agent_bridge.console_hint: auto`, Marke unter `var/agent-bridge/`); `true` zeigt ihn immer, `false` nie.
 - `version:restore` prüft die Bearbeitungsrechte am wiederhergestellten Stand (z. B. Elementtyp), nicht nur am heutigen Datensatz.
 - `undo` prüft jede wiederhergestellte Zeile, nicht nur die Hauptzeile. Bei Verweigerung wird alles zurückgerollt (Exit 3), der
   Undo-Eintrag bleibt.
+- Dateifelder (`record:create`/`update`, `version:restore`): jede neu gewählte Datei muss im Filemount des Benutzers liegen.
+- `version:restore` verlangt das Feldrecht für jedes Feld, das die Version ändert oder leert, und prüft Dateien auch in
+  `rsce_data` und virtuellen Feldern gegen die Filemounts; `undo` stellt nur eigene Undo-Einträge her (Administratoren alle).
+- `form_data` von Anmeldungen schwärzt Werte von Formularfeldern vom Typ `password` und unter Namen wie `apiKey`, `pin`, `secret`.
+- MCP: `template_restore` ist kein Werkzeug mehr (Templates nur über die CLI); die OAuth-Metadaten unter `/.well-known/`
+  verlangen HTTPS wie die übrigen Endpunkte; die Freigabeseite prüft den Administrator, bevor sie die Client-Beschreibung abruft.
+- `var/agent-bridge/` entsteht mit Rechten 0700; Template-Sicherungen nur in echten Ordnern des PHP-Benutzers (kein Symlink).
 - Hilfetext von `agent:mcp:token` und `agent:mcp:oauth`: `list` und `revoke` brauchen keinen Administrator-Operator; in `docs/grenzen.md`
   zusätzlich die Cache-Tags im Probelauf von `record:delete`.
 - Abdeckungsmatrix um `vimeo`, `quicklink`, `quicknav` und `rssReader` erweitert (`rssReader` ohne Netzabruf).
@@ -136,7 +144,7 @@ Entwicklungsstand davor stand unter MIT.
   `warnings.emptied_fields` (gesendete, nicht leere Felder, die danach leer sind). `DcAgent::$beforeSubmit` erhält die zu
   speichernden Werte. Integrationstest `EigeneBundlesTest` (c53, c57, Gegenproben); Matrix `eigeneMatrix()` nachgezogen (Regex
   `gesperrt`, Seitencache maplibre `ok`, neue Zeile `rundlauf-leere-liste`). SKILL DE/EN, README DE/EN, `docs/grenzen.md`
-  (auch Filemounts bei Dateifeldern mit Backend-Parität, autolink-Cache, Waisen, Wurzel, Inline-Marker, form-csrf-fix).
+  (auch Dateifelder, autolink-Cache, Waisen, Wurzel, Inline-Marker, form-csrf-fix).
 - Lücken bei verbreiteten Erweiterungen (gemessen im dritten Instanzpaar mit opengraph3 4.3.10/Leads 3.2.1 unter 5.3 und opengraph3 5.0.0/Leads 3.3.0 unter 5.7).
   `og_properties` (`numero2/contao-opengraph3`): Lesen als Liste `{property, value}`, Schreiben in die POST-Form des Widgets
   (`src/Service/OpenGraphProperties.php`), strenge Vorprüfung gegen den Katalog des `og_type` (Exit 2), `og_type`-Wechsel, der

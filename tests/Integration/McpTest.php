@@ -201,7 +201,7 @@ class McpTest extends IntegrationTestCase
         $this->assertContains('record_update', $names);
         $this->assertContains('describe', $names);
 
-        foreach (['agent_mcp_token', 'mcp_token', 'file_upload', 'template_put', 'template_create'] as $forbidden) {
+        foreach (['agent_mcp_token', 'mcp_token', 'file_upload', 'template_put', 'template_create', 'template_restore'] as $forbidden) {
             $this->assertNotContains($forbidden, $names);
         }
 

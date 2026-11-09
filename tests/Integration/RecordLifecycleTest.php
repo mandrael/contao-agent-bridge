@@ -277,6 +277,64 @@ class RecordLifecycleTest extends IntegrationTestCase
         $this->assertSame('<p>'.$this->marker.'</p>', $this->sqlValue("SELECT text FROM tl_content WHERE id = $id"));
     }
 
+    /**
+     * Feldrechte und Filemounts am wiederhergestellten Stand einer Version: der Redakteur (h.lewis, Mount nur files/acli-test)
+     * hat kein Feldrecht für tl_content.start, aber für singleSRC.
+     */
+    public function testRestoreAndUndoCheckFieldRightsAndFilemounts(): void
+    {
+        $news = (int) $this->sqlValue('SELECT id FROM tl_news ORDER BY id LIMIT 1');
+        $outside = 'files/contaodemo/media/content-images/DSC_5276.jpg';
+        $inside = 'files/acli-test/g/test.png';
+        $id = $this->created[] = $this->ok(['agent:record:create', 'tl_content', '--into='.$news, '--ptable=tl_news', '--operator=it-admin'], ['type' => 'text', 'text' => '<p>'.$this->marker.'</p>'])['id'];
+
+        // Neue Datei außerhalb des Mounts: Exit 3, auch im Probelauf; innerhalb: gespeichert.
+        foreach ([[], ['--dry-run']] as $flags) {
+            [$exit, $json] = $this->console(['agent:record:update', 'tl_content', (string) $id, '--operator=it-editor', ...$flags], ['addImage' => true, 'singleSRC' => $outside]);
+            $this->assertSame([3, 'denied'], [$exit, $json['code']], json_encode($json));
+            $this->assertStringContainsString('filemount', $json['error']);
+        }
+
+        $this->ok(['agent:record:update', 'tl_content', (string) $id, '--operator=it-editor'], ['addImage' => true, 'singleSRC' => $inside]);
+
+        // Version mit Datei außerhalb des Mounts (Admin), danach wieder innerhalb.
+        $outsideVersion = $this->ok(['agent:record:update', 'tl_content', (string) $id, '--operator=it-admin'], ['singleSRC' => $outside])['version'];
+        // Schon gespeicherte Datei außerhalb des Mounts hindert ein Speichern anderer Felder nicht.
+        $this->ok(['agent:record:update', 'tl_content', (string) $id, '--operator=it-editor'], ['text' => '<p>'.$this->marker.' 2</p>']);
+        $this->ok(['agent:record:update', 'tl_content', (string) $id, '--operator=it-admin'], ['singleSRC' => $inside]);
+        $startVersion = $this->ok(['agent:record:update', 'tl_content', (string) $id, '--operator=it-admin'], ['start' => 1767258000])['version'];
+        $this->ok(['agent:record:update', 'tl_content', (string) $id, '--operator=it-admin'], ['start' => '']);
+        $row = $this->sql("SELECT * FROM tl_content WHERE id = $id");
+
+        foreach ([[$outsideVersion, 'filemount'], [$startVersion, 'start']] as [$version, $reason]) {
+            foreach ([[], ['--dry-run']] as $flags) {
+                [$exit, $json] = $this->console(['agent:version:restore', 'tl_content', (string) $id, (string) $version, '--operator=it-editor', ...$flags]);
+                $this->assertSame([3, 'denied'], [$exit, $json['code']], json_encode($json));
+                $this->assertStringContainsString($reason, $json['error']);
+            }
+        }
+
+        $this->assertSame($row, $this->sql("SELECT * FROM tl_content WHERE id = $id"), 'A denied restore must not change the record');
+
+        // Gegenprobe: der Admin darf beides.
+        $this->ok(['agent:version:restore', 'tl_content', (string) $id, (string) $startVersion, '--operator=it-admin']);
+
+        // Undo stellt den eigenen Löscheintrag unverändert her, auch mit Werten in Feldern ohne Recht (Stand vor dem Löschen).
+        $editor = $this->sqlValue("SELECT id FROM tl_user WHERE username = 'h.lewis'");
+        $main = (int) $this->sqlValue('SELECT MAX(id) FROM tl_content') + 100;
+        $data = addslashes(serialize(['tl_content' => [['id' => $main, 'pid' => $news, 'ptable' => 'tl_news', 'type' => 'text', 'tstamp' => 1, 'start' => '1767258000']]]));
+        $this->sql("INSERT INTO tl_undo (pid, tstamp, fromTable, query, affectedRows, data) VALUES ($editor, UNIX_TIMESTAMP(), 'tl_content', '', 1, '$data')");
+        $undoId = (string) $this->sqlValue('SELECT MAX(id) FROM tl_undo');
+
+        try {
+            $this->ok(['agent:undo', $undoId, '--operator=it-editor']);
+            $this->created[] = $main;
+            $this->assertSame('1767258000', $this->sqlValue("SELECT start FROM tl_content WHERE id = $main"));
+        } finally {
+            $this->sql("DELETE FROM tl_undo WHERE id = $undoId");
+        }
+    }
+
     public function testEditorUndoesAllowedParentWithChildren(): void
     {
         $archive = (int) $this->sqlValue('SELECT id FROM tl_news_archive ORDER BY id LIMIT 1');

@@ -570,6 +570,11 @@ function deniedProven(string $table, string $message): bool
         return [] === array_filter(array_map('trim', explode(',', $m[1])), static fn (string $field): bool => !excludable($dca[$field] ?? []) || in_array("$table::$field", editorFields(), true));
     }
 
+    // Neu gewählte Datei außerhalb des Filemounts (FileAccess::assertMounted(), seit 0.2.0 für alle Dateifelder).
+    if (preg_match('/has no filemount for "([^"]+)"/', $message, $m)) {
+        return !inMount('h.lewis', $m[1]);
+    }
+
     if (preg_match('/may not edit tl_content\.id=(\d+)/', $message, $m)) {
         $type = sql('SELECT type FROM tl_content WHERE id = '.(int) $m[1])[0][0] ?? '';
 

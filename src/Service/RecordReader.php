@@ -58,6 +58,12 @@ class RecordReader
     // sie unter diesen Schlüsseln in form_data (EventRegistrationFormListener.php:79,88; MultipleEventRegistrationFormListener.php:93,102).
     private const REGISTRATION_UUID_KEYS = ['event_registration_uuid', 'event_registration_uuids'];
 
+    // Formulardaten einer Anmeldung: Feldnamen, die nach Zugangsdaten klingen (zusätzlich zu Namen auf „token“).
+    private const SECRET_FORM_KEY = '/(passwor[dt]|kennwort|secret|geheim|api_?key|^pin|[_-]pin)$/i';
+
+    /** @var list<string>|null Namen der Formularfelder vom Typ password (alle Formulare, kleingeschrieben) */
+    private array|null $passwordFormFields = null;
+
     // ponytail: feste Übersicht statt DCA-Labelkonfiguration; --fields wählt beliebige Spalten.
     private const LIST_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'type', 'title', 'name', 'headline', 'alias', 'invisible', 'published', 'tstamp'];
 
@@ -558,7 +564,30 @@ class RecordReader
             return $this->redactValues([$formData])[0];
         }
 
-        return (string) json_encode($this->redactValues(self::redactHashes(self::redactSecretKeys(array_diff_key($data, array_flip(self::REGISTRATION_UUID_KEYS))))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return (string) json_encode($this->redactValues(self::redactHashes(self::redactSecretKeys($this->redactFormSecrets(array_diff_key($data, array_flip(self::REGISTRATION_UUID_KEYS)))))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Werte von Formularfeldern vom Typ password und unter Namen wie apiKey, pin, secret als [redacted], beliebig tief. Die Anmeldung
+     * nennt ihr Formular nicht verlässlich, darum zählen password-Felder aller Formulare (fail-closed).
+     *
+     * @param array<mixed> $data
+     *
+     * @return array<mixed>
+     */
+    private function redactFormSecrets(array $data): array
+    {
+        $this->passwordFormFields ??= array_map(static fn ($name): string => strtolower((string) $name), $this->connection->fetchFirstColumn("SELECT DISTINCT name FROM tl_form_field WHERE type = 'password'"));
+
+        foreach ($data as $key => $value) {
+            if (null !== $value && (\in_array(strtolower((string) $key), $this->passwordFormFields, true) || preg_match(self::SECRET_FORM_KEY, (string) $key))) {
+                $data[$key] = '[redacted]';
+            } elseif (\is_array($value)) {
+                $data[$key] = $this->redactFormSecrets($value);
+            }
+        }
+
+        return $data;
     }
 
     /**

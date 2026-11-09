@@ -151,12 +151,12 @@ class ConsoleHintTest extends TestCase
         $this->assertMatchesRegularExpression('/agent:skill\s+START HERE: /', $list);
     }
 
-    public function testNoHintByDefault(): void
+    public function testNoHintWhenOff(): void
     {
         $stdoutOn = $this->console(['cache:clear'])[1];
 
         try {
-            self::applyConfig(self::$original);
+            self::applyConfig(str_replace("parameters:\n", "parameters:\n    agent_bridge.console_hint: false\n", self::$original));
             [$code, $stdoutOff, $stderr] = $this->console(['cache:clear']);
 
             $this->assertSame([0, ''], [$code, $stderr]);
@@ -168,6 +168,29 @@ class ConsoleHintTest extends TestCase
         }
 
         $this->assertSame(1, substr_count($this->console(['cache:clear'])[2], self::HINT));
+    }
+
+    /**
+     * Ohne Einstellung gilt `auto`: Hinweis, solange die Marke unter var/agent-bridge/ jünger als sieben Tage ist.
+     */
+    public function testAutoByDefaultFollowsMarker(): void
+    {
+        $marker = self::$dir.'/var/agent-bridge/console-hint-since';
+        $before = @filemtime($marker);
+
+        try {
+            self::applyConfig(self::$original);
+            $this->assertFileExists($marker, 'the first console run creates the marker');
+
+            $this->assertTrue(touch($marker, time() - 3600));
+            $this->assertSame(1, substr_count($this->console(['about'])[2], self::HINT));
+
+            $this->assertTrue(touch($marker, time() - 8 * 86400));
+            $this->assertSame('', $this->console(['about'])[2]);
+        } finally {
+            false === $before ? @unlink($marker) : touch($marker, $before);
+            self::applyConfig(self::withHint(self::$original));
+        }
     }
 
     private static function configFile(): string

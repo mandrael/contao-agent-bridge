@@ -143,7 +143,6 @@ final class ToolCatalog
             ], operator: false),
             'template_list' => self::def(Command\TemplateListCommand::class),
             'template_get' => self::def(Command\TemplateGetCommand::class, ['path' => ['type' => 'string', 'pattern' => '^templates/[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$', 'description' => 'Path below templates/, e.g. templates/ce_text.html5']], ['with_core' => ['type' => 'boolean', 'description' => 'Include the content of the core template']]),
-            'template_restore' => self::def(Command\TemplateRestoreCommand::class, ['backup' => ['type' => 'string', 'pattern' => '^[0-9]{8}T[0-9]{6}-[0-9a-f]{8}$', 'description' => 'Backup ID from a template write']], write: true),
         ];
     }
 

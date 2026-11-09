@@ -22,7 +22,7 @@ class FachbefehleTest extends IntegrationTestCase
     }
 
     /**
-     * Plan M7: beide READMEs nennen genau die Befehle, die die Instanz unter agent registriert hat.
+     * Plan M7: beide Referenzdateien nennen genau die Befehle, die die Instanz unter agent registriert hat.
      */
     public function testReadmesMatchRegisteredCommands(): void
     {
@@ -32,7 +32,7 @@ class FachbefehleTest extends IntegrationTestCase
         sort($registered);
         $this->assertContains('agent:log:list', $registered);
 
-        foreach (['README.md', 'README.en.md'] as $readme) {
+        foreach (['docs/referenz.md', 'docs/reference.en.md'] as $readme) {
             preg_match_all('/(?<![\w-])agent:[a-z:-]*[a-z]/', (string) file_get_contents(__DIR__.'/../../'.$readme), $matches);
             $named = array_values(array_unique($matches[0]));
             sort($named);

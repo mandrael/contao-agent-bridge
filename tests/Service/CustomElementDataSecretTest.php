@@ -90,6 +90,8 @@ class CustomElementDataSecretTest extends TestCase
     public function testRedactFormDataHidesPasswordHashesRecursively(): void
     {
         $reader = (new \ReflectionClass(RecordReader::class))->newInstanceWithoutConstructor();
+        // Keine Formularfelder vom Typ password (sonst fragte redactFormData() tl_form_field ab).
+        (new \ReflectionProperty(RecordReader::class, 'passwordFormFields'))->setValue($reader, []);
         $bcrypt = password_hash('geheim', PASSWORD_BCRYPT);
         $argon = password_hash('geheim', PASSWORD_ARGON2ID);
         $out = $reader->redactFormData((string) json_encode(['firstname' => 'Ada', 'pw' => $bcrypt, 'tief' => ['liste' => [['x' => $argon, 'y' => 'Text mit $2y$ drin']]], 'note' => 'normaler Text']));

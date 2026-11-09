@@ -1,11 +1,11 @@
 ---
 name: contao-agent-bridge
-description: Contao 5.3/5.7 über die Konsolenbefehle agent:* lesen und schreiben (Inhalte, Seiten, News, Termine, Formulare, Module, Mitglieder, Dateien) – wie im Backend, mit Versionen, Rücknahme und Cache-Invalidierung. Verwenden, wenn ein Agent Inhalte einer Contao-Installation erkunden oder ändern soll.
+description: Contao 5.3/5.7 über die Konsolenbefehle agent:* lesen und schreiben (Inhalte, Seiten, News, Termine, Formulare, Module, Mitglieder, Dateien) – wie im Backend, mit Versionen, Wiederherstellung und Cache-Invalidierung. Verwenden, wenn ein Agent Inhalte einer Contao-Installation erkunden oder ändern soll.
 ---
 
 # Contao über agent:* bedienen
 
-Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](README.md). Diese Anleitung der installierten Version gibt
+Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [Referenz](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/referenz.md). Diese Anleitung der installierten Version gibt
 `vendor/bin/contao-console agent:skill [--lang=de|en]` aus (Kopfzeile mit Bundle- und Contao-Version). `agent:skill --snippet` gibt einen Absatz mit Projektpfad, PHP-Binary und Operator-Etiketten aus, den der Mensch in `CLAUDE.md`/`AGENTS.md` des Agenten einträgt.
 
 ## Grundregeln
@@ -15,11 +15,14 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
   (`cp`, `mv`, `rm`, Schreiben in `files/`) umgehen. Das umgeht Rechte, Versionen, Protokoll und Cache. Melden, was fehlt, und den
   Menschen entscheiden lassen.
 - Aufruf: `vendor/bin/contao-console agent:<befehl> …` im Contao-Verzeichnis (lokal oft `ddev exec contao-console …`).
-  Alle Optionen: README, Abschnitt Befehle, oder `agent:<befehl> --help`.
+  Alle Optionen: [Referenz](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/referenz.md) oder `agent:<befehl> --help`.
 - Antwort immer **eine JSON-Zeile**: `{"status":"ok",…}` oder `{"status":"error","code":"…","error":"…","fields":{…}}`.
 - Werte nur als **JSON-Objekt über stdin**, nie als Argument: `echo '{"text":"<p>Neu</p>"}' | … record:update tl_content 42 --operator=claude`.
 - Schreibbefehle brauchen `--operator=<etikett>`; das Etikett ordnet die Installation einem Backend-Benutzer zu, dessen
   Rechte gelten. Nie SQL schreiben: kein Versionseintrag, kein Protokoll, keine Cache-Invalidierung, keine Callbacks.
+- Einrichten nur im Auftrag des Benutzers: Nennt `agent:skill --snippet` keinen Operator, in `config/config.yaml` unter `parameters`
+  `agent_bridge.operators: { <etikett>: <benutzername> }` eintragen (Etikett nur Kleinbuchstaben, Ziffern, Bindestriche; Benutzername
+  genau wie im Backend, vom Benutzer genannt), vorhandene Einträge und Parameter unverändert lassen, danach `cache:clear`.
 - Erst lesen, dann schreiben: `record:get` liefert einen `fingerprint`; beim Schreiben `--if-match=<fingerprint>` mitgeben.
 - Unsicher? `--dry-run` validiert über den echten Speicherweg und speichert nichts. Vor jedem `record:delete` auf Tabellen mit Kindtabellen (Termin → Anmeldungen, Artikel → Elemente) erst `--dry-run`: `cascade` zeigt, was mitgelöscht würde.
 - Nie parallel auf dieselbe Installation schreiben (Deadlocks, Exit 4). Seriell arbeiten, bei Exit 4 einmal wiederholen.
@@ -40,7 +43,7 @@ Englische Fassung: [SKILL.en.md](SKILL.en.md). Befehlsübersicht: [README.md](RE
 | 2 | `validation` | Contao hat den Wert abgelehnt; `fields` nennt Feld und Meldung | Wert korrigieren |
 | 2 | `not_found` | Datensatz, Seite oder Tabelle fehlt | ID prüfen |
 | 3 | `denied` | Rechte des Backend-Benutzers, gesperrte Tabelle oder verborgenes Feld | nicht umgehen; Mensch fragen |
-| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt, Deadlock; bei Dateien: Ziel vorhanden, Datei in Verwendung; Benachrichtigung in Verwendung; `undo`, `version:restore` oder Speichern würde gespeicherte Werte endgültig verwerfen | neu lesen, dann erneut schreiben; bei Dateien, Benachrichtigungen und Rücknahme siehe dort |
+| 4 | `conflict` | Fingerabdruck veraltet, Eindeutigkeit verletzt, Deadlock; bei Dateien: Ziel vorhanden, Datei in Verwendung; Benachrichtigung in Verwendung; `undo`, `version:restore` oder Speichern würde gespeicherte Werte endgültig verwerfen | neu lesen, dann erneut schreiben; bei Dateien, Benachrichtigungen und Wiederherstellen siehe dort |
 | 1 | `internal`, `callback_response`, `restore_failed` | Fehler in Contao oder einem Callback | Meldung weitergeben, nicht blind wiederholen |
 | 2 | `dry_run_network` | Probelauf hätte eine Anfrage ins Netz gesendet (z. B. Geocoding) | ohne `--dry-run` ausführen, wenn der Auftrag es deckt |
 | 1 | `inconsistent` | Dateioperation: Platte und `tl_files` weichen nach dem Schreiben ab; Mitglied löschen: Dateien des Mitgliederordners verloren, Datenbank zurückgerollt; `fields` nennt den vorgefundenen Zustand | nicht wiederholen; mit `file:get` und `file:list` nachprüfen, Zustand melden |
@@ -238,7 +241,7 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
   Version mit anderem Antragsstatus → Exit 3.
 - *Modulrechte:* `tl_member` braucht das Backend-Modul „Mitglieder“ (`member`), Standorte das Modul `member_directory`; `agent:undo`
   eines Mitglieds braucht ebenfalls `member`.
-- *Newsletter:* Contao ändert Abos beim Speichern eines Mitglieds per SQL, ohne Version und ohne Rücknahme (E-Mail-Wechsel schreibt
+- *Newsletter:* Contao ändert Abos beim Speichern eines Mitglieds per SQL, ohne Version und ohne Wiederherstellung (E-Mail-Wechsel schreibt
   Abos um oder löscht sie, Kontostatus schaltet sie, Feld `newsletter` legt neue an). Würde ein Speichern Abos ändern → Exit 4
   `conflict` mit Anzahlen, nichts gespeichert. Den Menschen fragen; `--force` (an `update`, `visibility`, `create`) nur auf seinen
   Auftrag, die Antwort nennt dann `newsletter_changes`. Beim Anlegen legt Contao kein Abo an, auch wenn `newsletter` gesetzt ist.
@@ -325,14 +328,14 @@ Ablauf für Elemente und Module vom Typ `rsce_*` (Inhalte, Module, Formularfelde
   `purgeInternalCache`, `generateSitemap`), `cache:clear` und `cache:warmup`, `contao:cron`, `contao:filesync`, `contao:symlinks`,
   `contao:resize-images`, `contao:maintenance-mode`. Vorhanden in Contao 5.3 und 5.7 (`contao-console list`). Sie ändern die laufende
   Installation außerhalb von Rechten, Versionen und Undo: nur auf ausdrücklichen Auftrag; `purgeUndoTable`, `purgeVersionTable` und
-  `purgeSystemLog` löschen Rücknahme- und Protokolldaten dauerhaft. Nach `purgeSearchTables` füllt sich der Suchindex erst
+  `purgeSystemLog` löschen Wiederherstellungs- und Protokolldaten dauerhaft. Nach `purgeSearchTables` füllt sich der Suchindex erst
   wieder mit `contao:crawl`.
 - Nicht über die Bridge erreichbar: Suchindex (`tl_search`, `tl_search_index`, kein DC_Table, Exit 2 `invalid_input`). Favoriten
   (`tl_favorites`): lesbar; schreiben nur eigene Favoriten des Operators, fremde Exit 3, anlegen nur unter 5.7 (Favorit des Operators).
 
 ## MCP-Werkzeuge
 
-Ist die Bridge als MCP-Server angebunden (HTTPS, Einrichtung im README, Abschnitt „MCP über HTTPS“), entspricht jedes Werkzeug einem
+Ist die Bridge als MCP-Server angebunden (HTTPS, Einrichtung in der [Referenz](https://github.com/mandrael/contao-agent-bridge/blob/main/docs/referenz.md#mcp-über-https-experimentell)), entspricht jedes Werkzeug einem
 `agent:*`-Befehl (`record_get` = `record:get`, Nutzdaten im Feld `values`, `--operator` setzt der Server aus dem Schlüssel). Antwort,
 Exit-Codes und Fehlercodes sind die der CLI (Tabelle oben); Exit 1 erscheint nur als allgemeiner interner Fehler, Einzelheiten stehen
 im Backend-Protokoll. Nicht als Werkzeug: `file:upload`, `template:put`, `template:create` (nur CLI). `--force` und `--publish`

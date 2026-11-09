@@ -85,16 +85,17 @@ final class ToolDispatcher implements ReferenceHandlerInterface
             return $this->busy($name, 'Another write is running on this installation; retry in a moment.');
         }
 
-        if (\in_array($result['exit'], ConsoleRunner::TIMEOUT_EXITS, true)) {
-            return $this->unknown($name);
-        }
-
         $log = \sprintf('operator=%s%s tool=%s exit=%s duration=%dms', $this->operator, $this->via, $name, $result['exit'] ?? 'none', $result['ms']);
 
+        // Vor dem Zeitlimit: nach dem Abbruch wegen der Ausgabegrenze meldet GNU timeout Exit 124 (Linux).
         if ($result['truncated']) {
             $this->audit->log($this->operator, $log.' output_limit');
 
             return CallToolResult::error([new TextContent('The output exceeded the limit of '.(ConsoleRunner::MAX_OUTPUT / 1048576).' MB and was discarded. Narrow the request. If this was a write, the status is unknown: check the current state with a read tool.')]);
+        }
+
+        if (\in_array($result['exit'], ConsoleRunner::TIMEOUT_EXITS, true)) {
+            return $this->unknown($name);
         }
 
         $json = json_decode($result['stdout'], true);

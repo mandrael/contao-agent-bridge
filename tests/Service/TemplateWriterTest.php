@@ -53,6 +53,39 @@ class TemplateWriterTest extends TestCase
         $this->assertSame('failed: proxy down', $caches['http']);
     }
 
+    public function testBackupFoldersMustBeOwnRealFolders(): void
+    {
+        $project = sys_get_temp_dir().'/agent-own-'.bin2hex(random_bytes(4));
+        mkdir($project.'/elsewhere', 0700, true);
+        mkdir($project.'/var/agent-bridge', 0700, true);
+        $writer = (new \ReflectionClass(TemplateWriter::class))->newInstanceWithoutConstructor();
+        \Closure::bind(function () use ($project): void {
+            $this->projectDir = $project;
+        }, $writer, TemplateWriter::class)();
+        $check = \Closure::bind(fn (array $folders) => $this->assertOwnFolders($folders), $writer, TemplateWriter::class);
+
+        try {
+            // Echte eigene Ordner und fehlende gehen durch.
+            $check(['var/agent-bridge', 'var/agent-bridge/template-backups']);
+
+            symlink($project.'/elsewhere', $project.'/var/agent-bridge/template-backups');
+
+            try {
+                $check(['var/agent-bridge', 'var/agent-bridge/template-backups']);
+                $this->fail('Expected the symlink to be refused');
+            } catch (AgentException $e) {
+                $this->assertSame([3, 'denied'], [$e->exitCode(), $e->errorCode]);
+                $this->assertStringContainsString('template-backups', $e->getMessage());
+            }
+        } finally {
+            @unlink($project.'/var/agent-bridge/template-backups');
+            @rmdir($project.'/var/agent-bridge');
+            @rmdir($project.'/var');
+            @rmdir($project.'/elsewhere');
+            @rmdir($project);
+        }
+    }
+
     /**
      * Gegenprobe: Zwischen Prüfung und Entfernen ersetzt jemand die Datei. Die fremde Fassung geht
      * nie verloren: zurück an ihren Platz (Exit 4) bzw., wenn dort schon wieder etwas liegt, in der Sicherung.

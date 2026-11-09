@@ -14,11 +14,11 @@ class ToolCatalogTest extends TestCase
     {
         $names = array_keys((new ToolCatalog())->tools());
 
-        foreach (['mcp_token', 'file_upload', 'template_put', 'template_create'] as $forbidden) {
+        foreach (['mcp_token', 'file_upload', 'template_put', 'template_create', 'template_restore'] as $forbidden) {
             $this->assertNotContains($forbidden, $names);
         }
 
-        foreach (['skill', 'describe', 'inventory', 'record_get', 'record_list', 'record_create', 'record_update', 'record_visibility', 'record_move', 'record_delete', 'undo', 'version_list', 'version_restore', 'file_list', 'file_get', 'file_meta', 'file_usages', 'file_mkdir', 'file_move', 'file_delete', 'event_search', 'page_anchors', 'log_list', 'template_list', 'template_get', 'template_restore'] as $expected) {
+        foreach (['skill', 'describe', 'inventory', 'record_get', 'record_list', 'record_create', 'record_update', 'record_visibility', 'record_move', 'record_delete', 'undo', 'version_list', 'version_restore', 'file_list', 'file_get', 'file_meta', 'file_usages', 'file_mkdir', 'file_move', 'file_delete', 'event_search', 'page_anchors', 'log_list', 'template_list', 'template_get'] as $expected) {
             $this->assertContains($expected, $names);
         }
     }

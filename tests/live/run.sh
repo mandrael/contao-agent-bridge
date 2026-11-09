@@ -3,6 +3,7 @@
 # Aufruf: tests/live/run.sh              beide Versionen nacheinander, dann zusammenführen
 #         tests/live/run.sh 5.3          nur diese Version (Zwischenstand in $ACLI_WORK, Standard /tmp/acli-matrix-work)
 #         tests/live/run.sh merge        vorhandene Zwischenstände zu docs/abdeckung.tsv zusammenführen
+# Instanzen: $ACLI_INSTANCES/acli-c53 und acli-c57 (Standard $HOME/ddev/agent-cli).
 # Lang (je Version 45 bis 90 Minuten, seit L1b ca. 45 bis 50): nie zwei Läufe gleichzeitig, nie parallel zu Schreibtests auf derselben Instanz.
 # ACLI_SEGMENTS="tl_content,tl_module tl_page,tl_form"  Segmente (Leerzeichen getrennt, je Segment eine ACLI_ONLY-Liste, disjunkt);
 #         eine Version darf in mehreren Aufrufen gemessen werden (je Aufruf andere Segmente, gleiches ACLI_WORK; jeder Aufruf setzt die DB
@@ -51,7 +52,7 @@ files_check() {
 }
 
 run_version() {
-    local v="$1" n="${1/./}" inst="$HOME/ddev/agent-cli/acli-c${1/./}" failed=0 seg l t0
+    local v="$1" n="${1/./}" inst="${ACLI_INSTANCES:-$HOME/ddev/agent-cli}/acli-c${1/./}" failed=0 seg l t0
     [ -d "$inst/.ddev" ] || { echo "Instanz $inst fehlt" >&2; return 1; }
     echo "== $v: Ausgangszustand"
     tests/live/md-reset.sh "$inst"

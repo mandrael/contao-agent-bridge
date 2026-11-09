@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mandrael\ContaoAgentBridgeBundle\Service;
 
+use Contao\BackendUser;
 use Contao\Config;
 use Contao\Controller;
 use Contao\CoreBundle\Exception\RedirectResponseException;
@@ -186,6 +187,16 @@ class RecordWriter
             $dc = new DcAgent($table);
             // Der Konstruktor hat die onload_callbacks ausgeführt; sie können ein Feld zu einem nicht unterstützten Widget machen.
             $this->assertWritableFields($table, $values);
+
+            // Dateien schon vor INSERT und oncreate_callback gegen die Filemounts (edit() prüft dieselben Werte danach erneut).
+            foreach ($values as $field => $value) {
+                $config = $GLOBALS['TL_DCA'][$table]['fields'][$field] ?? [];
+
+                if ('fileTree' === ($config['inputType'] ?? null)) {
+                    $this->files->fileTreeValue((string) $field, $value, (bool) ($config['eval']['multiple'] ?? false), true);
+                }
+            }
+
             $this->assertParentTable($dc, $ptable);
             $this->assertRootAllowed($dc, $table, $position, $mode, $parentId);
 
@@ -648,13 +659,20 @@ class RecordWriter
     {
         $this->backend->assertOperator($operator);
 
-        $undo = $this->connection->fetchAssociative('SELECT fromTable, data FROM tl_undo WHERE id = ?', [$undoId]);
+        $undo = $this->connection->fetchAssociative('SELECT pid, fromTable, data FROM tl_undo WHERE id = ?', [$undoId]);
 
         if (false === $undo) {
             throw new AgentException('not_found', \sprintf('Undo entry %d does not exist.', $undoId));
         }
 
         return $this->inBackend($operator, 'tl_undo', null, 0, ['act' => 'undo', 'id' => $undoId], function () use ($undoId, $undo, $operator, $publish, $force): array {
+            $user = System::getContainer()->get('security.helper')->getUser();
+
+            // Nur eigene Einträge, wie die Undo-Liste im Backend.
+            if (!$user instanceof BackendUser || (!$user->isAdmin && (int) $undo['pid'] !== (int) $user->id)) {
+                throw new AgentException('denied', \sprintf('Undo entry %d belongs to another backend user.', $undoId));
+            }
+
             $data = StringUtil::deserialize($undo['data'], true);
             $this->assertUndoAllowed($undo['fromTable'], $data);
             $this->assertUndoModules($data);
@@ -740,13 +758,13 @@ class RecordWriter
                 }
             }
 
-            // Auch im Probelauf: darf der Benutzer diesen Datensatz bearbeiten (wie edit())? Mit dem Versionsstand als neuen
-            // Werten, sonst prüft z. B. die Typfreigabe nur den heutigen Elementtyp und nicht den wiederhergestellten.
+            // Auch im Probelauf: darf der Benutzer diesen Datensatz mit dem Versionsstand als neuen Werten speichern (wie edit())?
             if (null === $dc->getCurrentRecord() || !System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new UpdateAction($table, $before, $data))) {
                 throw new AgentException('denied', \sprintf('The backend user may not edit %s.id=%d.', $table, $id));
             }
 
             $plan = $this->restorePlan($table, $id, $version, $before);
+            $this->assertVersionFieldsAllowed($table, $before, $data, $plan['reset_fields']);
             $this->assertNoSecretVirtualChange($table, $id, $version, $before);
             $this->assertLeadSettings($table, $id, $this->versionChanges($table, $id, $version, $before), $force);
 
@@ -784,6 +802,81 @@ class RecordWriter
 
             return self::withoutValues($this->result($table, $id, $changed, $after, $before, false), [] === $username ? [] : ['username']) + $username + $plan;
         });
+    }
+
+    /**
+     * Wie beim Speichern: jedes Feld, das die Version ändert oder leert, muss der Benutzer bearbeiten dürfen, und neu verwiesene
+     * Dateien müssen in seinem Filemount liegen. Dateien, die es nicht mehr gibt, bleiben ungeprüft (der Verweis führt ins Leere).
+     *
+     * @param array<string, mixed> $before
+     * @param array<mixed>         $data
+     * @param list<string>         $reset
+     */
+    private function assertVersionFieldsAllowed(string $table, array $before, array $data, array $reset): void
+    {
+        $security = System::getContainer()->get('security.helper');
+        $fields = $GLOBALS['TL_DCA'][$table]['fields'] ?? [];
+        $old = $this->reader->expandVirtual($table, $data);
+        $now = $this->reader->expandVirtual($table, $before);
+        $denied = [];
+
+        foreach ($fields as $field => $config) {
+            $field = (string) $field;
+
+            if (isset($config['targetColumn'])) {
+                $changed = false !== ($fields[$config['targetColumn']]['eval']['versionize'] ?? null) && ($old[$field] ?? null) !== ($now[$field] ?? null);
+            } elseif (!\array_key_exists($field, $before) || false === ($config['eval']['versionize'] ?? null) || \in_array($field, ['id', 'pid', 'ptable', 'sorting', 'tstamp'], true)) {
+                continue;
+            } else {
+                $changed = \in_array($field, $reset, true) || (\array_key_exists($field, $data)
+                    && (!\is_scalar($data[$field] ?? '') || !\is_scalar($before[$field] ?? '') || (string) $data[$field] !== (string) $before[$field]));
+            }
+
+            if (!$changed) {
+                continue;
+            }
+
+            if (DataContainer::isFieldExcluded($table, $field) && !$security->isGranted(ContaoCorePermissions::USER_CAN_EDIT_FIELD_OF_TABLE, $table.'::'.$field)) {
+                $denied[] = $field;
+
+                continue;
+            }
+
+            // Dateiverweise: fileTree-Spalten (binär), virtuelle fileTree-Felder und RSCE-Dateifelder in rsce_data (UUID-Text).
+            $files = match (true) {
+                isset($config['targetColumn']) && 'fileTree' === ($config['inputType'] ?? null) => [$old[$field] ?? null, $now[$field] ?? null],
+                'fileTree' === ($config['inputType'] ?? null) && \array_key_exists($field, $data) => [$data[$field], $before[$field] ?? null],
+                'rsce_data' === $field && \array_key_exists($field, $data) => [$data[$field], $before[$field] ?? null],
+                default => null,
+            };
+
+            if (null !== $files) {
+                $new = array_values(array_diff(self::fileUuids($files[0]), self::fileUuids($files[1])));
+                $known = array_values(array_filter($new, fn (string $uuid): bool => false !== $this->connection->fetchOne('SELECT id FROM tl_files WHERE uuid = ?', [StringUtil::uuidToBin($uuid)])));
+
+                if ([] !== $known) {
+                    $this->files->fileTreeValue($field, $known, true, true);
+                }
+            }
+        }
+
+        if ([] !== $denied) {
+            throw new AgentException('denied', 'The backend user may not edit these fields, which the version would change: '.implode(', ', $denied), array_fill_keys($denied, 'excluded'));
+        }
+    }
+
+    /**
+     * UUIDs in einem gespeicherten Dateiwert: binär (einzeln oder serialisiert, wie storedUuids()) oder als Text (JSON von RSCE,
+     * virtuelle Felder), kleingeschrieben.
+     *
+     * @return list<string>
+     */
+    private static function fileUuids(mixed $value): array
+    {
+        $text = \is_scalar($value) ? (string) $value : (string) json_encode($value, JSON_PARTIAL_OUTPUT_ON_ERROR);
+        preg_match_all('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $text, $matches);
+
+        return array_values(array_unique([...self::storedUuids($value), ...array_map('strtolower', $matches[0])]));
     }
 
     /**
@@ -1121,7 +1214,7 @@ class RecordWriter
         }
 
         $extra = $this->memberPost($table, $before, $values, $forceSave);
-        $post = ['FORM_SUBMIT' => $table] + $this->toPost($table, $plain) + $extra;
+        $post = ['FORM_SUBMIT' => $table] + $this->toPost($table, $plain, true, $before) + $extra;
         $plan = null;
         $stored = null;
 
@@ -1905,13 +1998,27 @@ class RecordWriter
     }
 
     /**
+     * UUID-Texte einer gespeicherten fileTree-Spalte (binär einzeln oder serialisierte Liste); diese Dateien prüft
+     * toPost() nicht gegen die Filemounts, damit ein unverändert mitgesendeter Wert nicht scheitert.
+     *
+     * @return list<string>
+     */
+    private static function storedUuids(mixed $raw): array
+    {
+        $items = \is_string($raw) && str_starts_with($raw, 'a:') ? StringUtil::deserialize($raw, true) : [$raw];
+
+        return array_values(array_map(StringUtil::binToUuid(...), array_filter($items, static fn ($bin): bool => \is_string($bin) && 16 === \strlen($bin))));
+    }
+
+    /**
      * JSON-Werte in das Format, das die Backend-Widgets per POST erwarten.
      *
      * @param array<string, mixed> $values
+     * @param array<string, mixed> $stored gespeicherte Zeile (Dateien darin prüft die Filemount-Prüfung nicht erneut)
      *
      * @return array<string, mixed>
      */
-    private function toPost(string $table, array $values, bool $checkFileMounts = false): array
+    private function toPost(string $table, array $values, bool $checkFileMounts = false, array $stored = []): array
     {
         $post = [];
 
@@ -1944,7 +2051,7 @@ class RecordWriter
 
             // Dateiauswahl: UUID oder Pfad files/…; unbekannte Dateien lehnt die Bridge ab, bevor Contao speichert.
             if ('fileTree' === ($config['inputType'] ?? null)) {
-                $value = $this->files->fileTreeValue((string) $field, $value, (bool) ($config['eval']['multiple'] ?? false), $checkFileMounts);
+                $value = $this->files->fileTreeValue((string) $field, $value, (bool) ($config['eval']['multiple'] ?? false), $checkFileMounts, self::storedUuids($stored[$field] ?? null));
             }
 
             if (\is_array($value) && (\in_array($config['inputType'] ?? null, self::LIST_AS_STRING_WIDGETS, true) || isset($config['eval']['fieldType']))) {

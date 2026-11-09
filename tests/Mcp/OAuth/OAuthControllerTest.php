@@ -348,8 +348,8 @@ class OAuthControllerTest extends TestCase
     {
         foreach ([$this->controller(oauth: false), $this->controller(mcp: false)] as $controller) {
             foreach ([
-                fn () => $controller->protectedResource(),
-                fn () => $controller->authorizationServer(),
+                fn () => $controller->protectedResource(Request::create('https://cms.example/.well-known/oauth-protected-resource')),
+                fn () => $controller->authorizationServer(Request::create('https://cms.example/.well-known/oauth-authorization-server')),
                 fn () => $controller->token($this->tokenRequest(['grant_type' => 'password'])),
                 fn () => $controller->authorize(Request::create('https://cms.example/contao/agent-bridge/oauth/authorize')),
             ] as $call) {
@@ -366,15 +366,20 @@ class OAuthControllerTest extends TestCase
     public function testMetadataIsExact(): void
     {
         $controller = $this->controller();
+        $https = Request::create('https://cms.example/.well-known/oauth-authorization-server');
+
+        // Wie Token-Endpunkt und MCP: ohne HTTPS keine Metadaten.
+        $this->assertSame(400, $controller->protectedResource(Request::create('http://cms.example/.well-known/oauth-protected-resource'))->getStatusCode());
+        $this->assertSame(400, $controller->authorizationServer(Request::create('http://cms.example/.well-known/oauth-authorization-server'))->getStatusCode());
 
         $this->assertSame([
             'resource' => 'https://cms.example/_agent-bridge/mcp',
             'authorization_servers' => ['https://cms.example'],
             'scopes_supported' => ['mcp'],
             'bearer_methods_supported' => ['header'],
-        ], json_decode((string) $controller->protectedResource()->getContent(), true));
+        ], json_decode((string) $controller->protectedResource($https)->getContent(), true));
 
-        $server = json_decode((string) $controller->authorizationServer()->getContent(), true);
+        $server = json_decode((string) $controller->authorizationServer($https)->getContent(), true);
         $this->assertSame([
             'issuer' => 'https://cms.example',
             'authorization_endpoint' => 'https://cms.example/contao/agent-bridge/oauth/authorize',
@@ -387,7 +392,7 @@ class OAuthControllerTest extends TestCase
             'scopes_supported' => ['mcp', 'offline_access'],
             'authorization_response_iss_parameter_supported' => true,
         ], $server);
-        $this->assertStringContainsString('no-store', (string) $controller->authorizationServer()->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $controller->authorizationServer($https)->headers->get('Cache-Control'));
     }
 
     // ---- Regel 10 (Issuer) und grant_days: Routing im Plugin ----

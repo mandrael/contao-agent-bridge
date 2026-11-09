@@ -120,6 +120,7 @@ class TemplateWriter
         }
 
         $folder = $this->projectDir.'/'.self::BACKUPS.'/'.$id;
+        $this->assertOwnFolders([self::DIR, self::BACKUPS, self::BACKUPS.'/'.$id]);
         $manifest = is_file($folder.'/manifest.json') ? json_decode((string) file_get_contents($folder.'/manifest.json'), true) : null;
         $sha = static fn (mixed $value): bool => null === $value || (\is_string($value) && preg_match('/^[0-9a-f]{64}$/', $value));
 
@@ -447,11 +448,14 @@ class TemplateWriter
     private function lock()
     {
         $dir = $this->projectDir.'/'.self::DIR;
+        // Vor dem ersten Dateizugriff: ein Symlink an dieser Stelle lenkte Sperre und Sicherungen um.
+        $this->assertOwnFolders([self::DIR, self::BACKUPS]);
 
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
             throw new \RuntimeException(\sprintf('Could not create "%s".', self::DIR));
         }
 
+        $this->assertOwnFolders([self::DIR]);
         $lock = fopen($dir.'/templates.lock', 'c');
 
         if (false === $lock) {
@@ -538,13 +542,33 @@ class TemplateWriter
         return null;
     }
 
+    /**
+     * Sicherungen stehen nur in echten Ordnern dieses Prozessbenutzers: ein Symlink oder fremder Ordner könnte sie umleiten
+     * oder einem anderen Unix-Benutzer unterschieben. Fehlende Ordner zählen nicht.
+     *
+     * @param list<string> $folders relativ zum Projektordner
+     */
+    private function assertOwnFolders(array $folders): void
+    {
+        foreach ($folders as $folder) {
+            $absolute = $this->projectDir.'/'.$folder;
+
+            if (is_link($absolute) || (file_exists($absolute) && (!is_dir($absolute) || (\function_exists('posix_geteuid') && fileowner($absolute) !== posix_geteuid())))) {
+                throw new AgentException('denied', \sprintf('"%s" is a symlink or not owned by the PHP user; nothing was changed.', $folder));
+            }
+        }
+    }
+
     private function backup(string $path, string|null $before, string|null $sha, string|null $after, string $operator, string|null $restoredFrom): string
     {
         $base = $this->projectDir.'/'.self::BACKUPS;
+        $this->assertOwnFolders([self::DIR, self::BACKUPS]);
 
         if (!is_dir($base) && !@mkdir($base, 0700, true) && !is_dir($base)) {
             throw new \RuntimeException(\sprintf('Could not create "%s"; nothing was changed.', self::BACKUPS));
         }
+
+        $this->assertOwnFolders([self::DIR, self::BACKUPS]);
 
         $id = date('Ymd\THis').'-'.bin2hex(random_bytes(4));
 

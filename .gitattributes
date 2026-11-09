@@ -5,3 +5,4 @@
 /phpstan.neon.dist export-ignore
 /docs/             export-ignore
 /tools/            export-ignore
+/logo.svg          export-ignore
