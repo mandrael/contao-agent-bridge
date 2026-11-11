@@ -17,6 +17,8 @@ Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026
 - Dateifelder (`record:create`/`update`, `version:restore`): jede neu gewählte Datei muss im Filemount des Benutzers liegen.
 - `version:restore` verlangt das Feldrecht für jedes Feld, das die Version ändert oder leert, und prüft Dateien auch in
   `rsce_data` und virtuellen Feldern gegen die Filemounts; `undo` stellt nur eigene Undo-Einträge her (Administratoren alle).
+- Abhängigkeit `mcp/sdk` jetzt `~0.9.0`: Composer installiert 0.8.x wegen einer Sicherheitsmeldung zur OAuth-Middleware des SDK
+  nicht mehr (GHSA-f4rf-6ghj-mhr6); die Bridge nutzt diese Middleware nicht.
 - `form_data` von Anmeldungen schwärzt Werte von Formularfeldern vom Typ `password` und unter Namen wie `apiKey`, `pin`, `secret`.
 - MCP: `template_restore` ist kein Werkzeug mehr (Templates nur über die CLI); die OAuth-Metadaten unter `/.well-known/`
   verlangen HTTPS wie die übrigen Endpunkte; die Freigabeseite prüft den Administrator, bevor sie die Client-Beschreibung abruft.
