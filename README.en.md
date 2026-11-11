@@ -99,7 +99,7 @@ If one of these extensions is installed, the bridge supports it as follows:
 
 | Extension | What the bridge does with it |
 |---|---|
-| Event Registration (`inspiredminds/contao-event-registration`) | Set up registration for events; count, confirm and cancel registrations, but not create them; as of Contao 5.7, `agent:undo` cannot restore individually deleted registrations; `--dry-run` reports in advance whether emails would be triggered, for example when someone moves up from the waiting list |
+| Event Registration (`inspiredminds/contao-event-registration`) | Set up registration for events; count, confirm and cancel registrations; registrations cannot be created, because the extension does not allow this in the back end either (they are only created through the registration form on the website); as of Contao 5.7, `agent:undo` cannot restore individually deleted registrations; `--dry-run` reports in advance whether emails would be triggered, for example when someone moves up from the waiting list |
 | Notification Center 2 (`terminal42/notification_center`) | Edit notifications, messages and languages, read gateways only; `agent:nc:check` finds unknown tokens and missing settings; sends nothing |
 | RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements`) | Read and write the fields of custom elements as JSON, checked against the element's configuration |
 | Leads (`terminal42/contao-leads`) | Read form submissions only; changing Leads settings that may cause submissions to be deleted requires `--force` |

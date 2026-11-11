@@ -10,7 +10,7 @@ use Mandrael\ContaoAgentBridgeBundle\Service\NotificationUsages;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Verwender-Erkennung mit künstlicher DCA: in den Testinstanzen fehlen markocupic und Mehrfachfelder.
+ * Verwender-Erkennung mit künstlicher DCA: in den Testinstanzen fehlen Mehrfachfelder.
  */
 class NotificationUsagesTest extends TestCase
 {
@@ -21,10 +21,9 @@ class NotificationUsagesTest extends TestCase
         $blob = new Column('x', Type::getType('blob'));
         $select = ['inputType' => 'select', 'sql' => ['type' => 'integer']];
 
-        // Feste Liste: Formular, NC-Module, markocupic (nur options_callback, keine Relation).
+        // Feste Liste: Formular, NC-Module.
         $this->assertTrue(NotificationUsages::isUsageField('tl_form', 'nc_notification', $select, $int));
-        $this->assertTrue(NotificationUsages::isUsageField('tl_calendar', 'subscribeNotification', $select, $int));
-        $this->assertTrue(NotificationUsages::isUsageField('tl_calendar', 'optInSuccessNotification', $select, $int));
+        $this->assertTrue(NotificationUsages::isUsageField('tl_module', 'nc_activation_notification', $select, $int));
         // Relation oder foreignKey, auch als Mehrfachfeld in einer Blob-Spalte.
         $this->assertTrue(NotificationUsages::isUsageField('tl_foo', 'reg_x', ['inputType' => 'select', 'relation' => ['table' => 'tl_nc_notification']], $int));
         $this->assertTrue(NotificationUsages::isUsageField('tl_foo', 'notes', ['inputType' => 'checkbox', 'foreignKey' => 'tl_nc_notification.title', 'eval' => ['multiple' => true]], $blob));

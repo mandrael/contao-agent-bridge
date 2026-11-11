@@ -28,12 +28,6 @@ class NotificationUsages
     public const FIELDS = [
         'tl_form' => ['nc_notification'],
         'tl_module' => ['nc_notification', 'nc_activation_notification'],
-        // markocupic/calendar-event-booking-bundle: Optionen nur per options_callback
-        // (contao/dca/tl_calendar.php:90-163, src/DataContainer/Calendar.php:49-127).
-        'tl_calendar' => [
-            'subscribeNotification', 'unsubscribeNotification', 'waitingListAdvancementNotification', 'paymentSuccessNotification',
-            'paymentPendingNotification', 'paymentFailedNotification', 'optInInvitationNotification', 'optInSuccessNotification',
-        ],
     ];
 
     /** @var list<array{table: string, field: string, multiple: bool}>|null */

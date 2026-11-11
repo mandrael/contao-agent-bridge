@@ -102,7 +102,7 @@ Ist eine dieser Erweiterungen installiert, unterstützt die Bridge sie wie folgt
 
 | Erweiterung | Was die Bridge damit macht |
 |---|---|
-| Event Registration (`inspiredminds/contao-event-registration`) | Anmeldung an Events einrichten; Anmeldungen zählen, bestätigen und stornieren, aber nicht anlegen; einzeln gelöschte Anmeldungen bringt `agent:undo` ab Contao 5.7 nicht zurück; `--dry-run` meldet vorab, ob E-Mails ausgelöst würden, etwa beim Nachrücken von der Warteliste |
+| Event Registration (`inspiredminds/contao-event-registration`) | Anmeldung an Events einrichten; Anmeldungen zählen, bestätigen und stornieren; anlegen lassen sich Anmeldungen nicht, weil die Erweiterung das auch im Backend nicht vorsieht (sie entstehen nur über das Anmeldeformular auf der Website); einzeln gelöschte Anmeldungen bringt `agent:undo` ab Contao 5.7 nicht zurück; `--dry-run` meldet vorab, ob E-Mails ausgelöst würden, etwa beim Nachrücken von der Warteliste |
 | Notification Center 2 (`terminal42/notification_center`) | Benachrichtigungen, Nachrichten und Sprachen bearbeiten, Gateways nur lesen; `agent:nc:check` findet unbekannte Tokens und fehlende Angaben; versendet nichts |
 | RockSolid Custom Elements (`madeyourday/contao-rocksolid-custom-elements`) | Felder eigener Elemente als JSON lesen und schreiben, geprüft gegen die Konfiguration des Elements |
 | Leads (`terminal42/contao-leads`) | Formulareinsendungen nur lesen; Leads-Einstellungen am Formular, die zum Löschen von Einsendungen führen können, nur mit `--force` ändern |
