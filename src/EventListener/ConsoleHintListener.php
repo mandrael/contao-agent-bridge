@@ -79,6 +79,8 @@ class ConsoleHintListener
         }
 
         $marker = $this->projectDir.'/var/agent-bridge/console-hint-since';
+        // PHP 8.2 leert den Stat-Cache bei touch() nicht; ohne das läse ein langer Prozess ein veraltetes Datum.
+        clearstatcache(true, $marker);
         $since = @filemtime($marker);
 
         if (false === $since) {
