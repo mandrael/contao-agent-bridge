@@ -5,6 +5,10 @@ parameters:
     # Hinweis auf stderr nach cache:clear, about und schreibendem SQL. auto = in den ersten 7 Tagen nach der Installation (Marke in
     # var/agent-bridge/), true = immer, false = nie; wirkt nach dem nächsten Container-Neubau.
     agent_bridge.console_hint: auto
+    # Datei-Felder ohne Eingabefeld im Backend (kein inputType, nicht in der Palette, Spalte binary(16)), die agent:record:update
+    # trotzdem setzen darf, je Tabelle: { tl_member_location: [photo] }. Leer = keine. Geschrieben wird wie ein Dateiauswahl-Feld
+    # (Datei im DBAFS, Filemounts, Version, Probelauf); Anlegen, Verschieben und version:restore bleiben unberührt.
+    agent_bridge.hidden_file_fields: {}
     # MCP über HTTPS. Aus = Route nicht registriert (wirkt nach cache:clear). Die Zugangsschlüssel stehen in der Tabelle
     # tl_agent_bridge_token (agent:mcp:token), nicht hier.
     agent_bridge.mcp.enabled: false
@@ -93,6 +97,7 @@ services:
     Mandrael\ContaoAgentBridgeBundle\Service\RecordWriter:
         arguments:
             $logger: '@monolog.logger.contao.general'
+            $hiddenFileFields: '%agent_bridge.hidden_file_fields%'
 
     Mandrael\ContaoAgentBridgeBundle\Service\FileWriter:
         arguments:

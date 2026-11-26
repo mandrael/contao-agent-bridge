@@ -157,6 +157,22 @@ parameters:
         claude: username
 ```
 
+File fields without an input field in the backend (no `inputType`, not in the palette, column `binary(16)`), such as a photo that
+an extension only sets through its own form, can be set with `record:update` only after the operator of the site enables them
+per table (followed by `cache:clear`):
+
+```yaml
+parameters:
+    agent_bridge.hidden_file_fields:
+        tl_member_location: [photo]
+```
+
+For that call the field then behaves like a file picker with a single file: UUID or path `files/…`, the file must be listed in
+`tl_files` and lie within the file mounts of the backend user, `--dry-run`, versions and permissions as for any other field; an
+empty value clears it; sending the UUID the field already holds skips the file mount check. `record:create` and
+`record:get --palette` are unchanged (the field stays not writable or not included there); `version:restore` checks a returning
+file against the file mounts. Not enabled: exit 2 `not_in_palette`.
+
 ## MCP over HTTPS (experimental)
 
 **Experimental:** MCP access is verified with Claude Code and Codex; acceptance with the claude.ai connector is still pending. Interface and parameters may still change.

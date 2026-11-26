@@ -44,6 +44,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  */
 class RecordWriter
 {
+    // Dateiauswahl für agent_bridge.hidden_file_fields: genau eine Datei, als binäre UUID (5.7: binary false hieße UUID-Text).
+    private const HIDDEN_FILE_EVAL = ['fieldType' => 'radio', 'filesOnly' => true, 'multiple' => false, 'binary' => true];
+
     // Struktur ändert sich nur über create/move, nie über update.
     private const BLOCKED_FIELDS = ['id', 'pid', 'ptable', 'sorting', 'tstamp'];
 
@@ -96,6 +99,8 @@ class RecordWriter
         private readonly MemberEmailGuard $memberEmail,
         private readonly MaplibreCache $maps,
         private readonly MailCounter $mails,
+        /** @var array<string, list<string>> Tabelle => Felder (agent_bridge.hidden_file_fields) */
+        private readonly array $hiddenFileFields = [],
     ) {
     }
 
@@ -847,6 +852,8 @@ class RecordWriter
                 isset($config['targetColumn']) && 'fileTree' === ($config['inputType'] ?? null) => [$old[$field] ?? null, $now[$field] ?? null],
                 'fileTree' === ($config['inputType'] ?? null) && \array_key_exists($field, $data) => [$data[$field], $before[$field] ?? null],
                 'rsce_data' === $field && \array_key_exists($field, $data) => [$data[$field], $before[$field] ?? null],
+                // agent_bridge.hidden_file_fields: in diesem Prozess ohne inputType, aber eine Datei wie singleSRC.
+                \in_array($field, $this->hiddenFileFields[$table] ?? [], true) && self::isUuidColumn($config['sql'] ?? null) && \array_key_exists($field, $data) => [$data[$field], $before[$field] ?? null],
                 default => null,
             };
 
@@ -1185,6 +1192,11 @@ class RecordWriter
      */
     private function edit(Request $request, string $table, int $id, array $values, array $before, string $operator, bool $dryRun, bool $forceSave, bool $publish, bool $force): array
     {
+        // Nur beim Bearbeiten (create kommt mit forceSave): vor toPost(), damit Dateiprüfung und Filemounts greifen.
+        if (!$forceSave) {
+            $this->exposeHiddenFileFields($table, $values);
+        }
+
         // Früh (vor Sperren und Newsletter-Schnappschuss); nach den onload_callbacks noch einmal (unten, nach new DcAgent()).
         $this->assertWritableFields($table, $values);
 
@@ -1238,6 +1250,12 @@ class RecordWriter
 
         // Im Konstruktor laufen onload_callbacks; auch sie gehören in die Transaktion und unter die Rechteprüfung.
         $dc = new DcAgent($table);
+
+        // Ein onload_callback kann die Palette neu gesetzt haben; erneut einhängen (idempotent).
+        if (!$forceSave) {
+            $this->exposeHiddenFileFields($table, $values);
+        }
+
         // Ein onload_callback kann ein Feld zu einem nicht unterstützten Widget gemacht haben; vor jedem Speichern prüfen.
         $this->assertWritableFields($table, $values);
         $dc->requestedFields = array_keys($values);
@@ -1384,6 +1402,90 @@ class RecordWriter
      *
      * @param array<string, mixed> $values
      */
+    /**
+     * Felder aus agent_bridge.hidden_file_fields, die der Aufruf ausdrücklich setzt: für diesen Prozess als
+     * Dateiauswahl (eine Datei) in jede Palette, damit DC_Table sie wie ein Backend-Feld prüft und speichert.
+     * Nur Felder ohne inputType mit Spalte binary(16); alles andere ist ein Konfigurationsfehler.
+     *
+     * @param array<string, mixed> $values
+     */
+    private function exposeHiddenFileFields(string $table, array $values): void
+    {
+        $fields = array_intersect(array_map('strval', array_keys($values)), $this->hiddenFileFields[$table] ?? []);
+
+        foreach ($fields as $field) {
+            $config = &$GLOBALS['TL_DCA'][$table]['fields'][$field];
+
+            if (!\is_array($config)) {
+                throw new AgentException('invalid_input', \sprintf('agent_bridge.hidden_file_fields names %s.%s, which the DCA does not define.', $table, $field), [$field => 'unknown field']);
+            }
+
+            $selector = \in_array($field, (array) ($GLOBALS['TL_DCA'][$table]['palettes']['__selector__'] ?? []), true);
+
+            // Zweiter Aufruf nach den onload_callbacks: schon eingehängt, solange kein Callback Widget, Einstellungen oder
+            // Selektoren geändert hat (sonst schriebe das Widget Mehrfachwerte, Ordner oder UUID-Text in die Spalte).
+            if (($config['agentBridgeHidden'] ?? false) && ($selector || isset($config['input_field_callback']) || 'fileTree' !== ($config['inputType'] ?? null) || !self::hasHiddenFileEval((array) ($config['eval'] ?? [])))) {
+                throw new AgentException('invalid_input', \sprintf('A callback changed %s.%s after it was exposed (agent_bridge.hidden_file_fields).', $table, $field), [$field => 'not a hidden file field']);
+            }
+
+            // Entfernt ein Callback exclude, gälte das Feld wegen des gesetzten inputType als ausgeschlossen.
+            if ($config['agentBridgeHidden'] ?? false) {
+                $config['exclude'] ??= $config['agentBridgeExclude'];
+            }
+
+            if (!($config['agentBridgeHidden'] ?? false)) {
+                // Ein Selektor holte über seine Subpalette weitere Felder in die Palette; ein input_field_callback ersetzte das Widget.
+                if (isset($config['inputType']) || isset($config['input_field_callback']) || !self::isUuidColumn($config['sql'] ?? null) || $selector) {
+                    throw new AgentException('invalid_input', \sprintf('agent_bridge.hidden_file_fields names %s.%s, but only fields without inputType or input_field_callback, with a binary(16) column and not a palette selector are allowed.', $table, $field), [$field => 'not a hidden file field']);
+                }
+
+                // Wie vor dem Einhängen: ohne inputType gilt ein Feld ohne exclude als nicht ausgeschlossen, mit inputType als
+                // ausgeschlossen (DataContainer::isFieldExcluded()); in den Feldrechten der Gruppe steht es ohne inputType nie.
+                $config['exclude'] = $config['agentBridgeExclude'] = DataContainer::isFieldExcluded($table, $field);
+                $config['label'] ??= [$field, ''];
+                $config['inputType'] = 'fileTree';
+                $config['eval'] = self::HIDDEN_FILE_EVAL + ($config['eval'] ?? []);
+                $config['agentBridgeHidden'] = true;
+            }
+
+            unset($config);
+
+            foreach ($GLOBALS['TL_DCA'][$table]['palettes'] ?? [] as $name => $palette) {
+                if ('__selector__' !== $name && \is_string($palette) && !\in_array($field, preg_split('/[,;]/', $palette) ?: [], true)) {
+                    $GLOBALS['TL_DCA'][$table]['palettes'][$name] = $palette.','.$field;
+                }
+            }
+        }
+    }
+
+    /**
+     * Jede Einstellung aus HIDDEN_FILE_EVAL mit genau diesem Wert (Reihenfolge egal).
+     *
+     * @param array<string, mixed> $eval
+     */
+    private static function hasHiddenFileEval(array $eval): bool
+    {
+        foreach (self::HIDDEN_FILE_EVAL as $key => $value) {
+            if (($eval[$key] ?? null) !== $value) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Spalte für eine einzelne Datei-UUID: binary(16) als SQL-Text oder als Doctrine-Definition.
+     */
+    public static function isUuidColumn(mixed $sql): bool
+    {
+        if (\is_string($sql)) {
+            return 1 === preg_match('/^binary\(16\)(\s|$)/i', trim($sql));
+        }
+
+        return \is_array($sql) && 'binary' === ($sql['type'] ?? null) && 16 === (int) ($sql['length'] ?? 0) && ($sql['fixed'] ?? false);
+    }
+
     private function assertWritableFields(string $table, array $values): void
     {
         $denied = [];

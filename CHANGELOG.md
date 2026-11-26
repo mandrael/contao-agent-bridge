@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Hinzugefügt
+- `agent_bridge.hidden_file_fields`: Datei-Felder ohne Eingabefeld (kein `inputType`, Spalte `binary(16)`, z. B.
+  `tl_member_location.photo`), die `record:update` setzen darf, je Tabelle freigeschaltet. Geschrieben wird wie ein
+  Dateiauswahl-Feld (Datei in `tl_files`, Filemounts, Probelauf, Version); Standard leer.
+
 ## [0.2.0] - 2026-11-07
 
 Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026. Getestet mit Contao 5.3.53 und 5.7.16.

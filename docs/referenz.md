@@ -158,6 +158,22 @@ parameters:
         claude: benutzername
 ```
 
+Datei-Felder ohne Eingabefeld im Backend (kein `inputType`, nicht in der Palette, Spalte `binary(16)`), etwa ein Foto, das eine
+Erweiterung nur über ein eigenes Formular setzt, kann `record:update` nur setzen, wenn der Betreiber sie je Tabelle freischaltet
+(danach `cache:clear`):
+
+```yaml
+parameters:
+    agent_bridge.hidden_file_fields:
+        tl_member_location: [photo]
+```
+
+Das Feld gilt dann für diesen Aufruf als Dateiauswahl mit einer Datei: UUID oder Pfad `files/…`, die Datei muss in `tl_files`
+stehen und im Filemount des Backend-Benutzers liegen, `--dry-run`, Version und Rechte wie bei jedem anderen Feld; leer setzt
+es zurück; dieselbe UUID, die schon im Feld steht, gilt ohne erneute Filemount-Prüfung. `record:create` und `record:get --palette`
+bleiben unverändert (dort ist das Feld weiter nicht schreibbar bzw. nicht enthalten); `version:restore` prüft eine
+zurückkehrende Datei gegen die Filemounts. Nicht freigeschaltet: Exit 2 `not_in_palette`.
+
 ## MCP über HTTPS (experimentell)
 
 **Experimentell:** Der MCP-Zugang ist mit Claude Code und Codex belegt; die Abnahme mit dem Connector von claude.ai steht aus. Schnittstelle und Parameter können sich noch ändern.
