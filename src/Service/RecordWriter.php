@@ -1256,6 +1256,8 @@ class RecordWriter
 
         // Ein onload_callback kann die Palette neu gesetzt haben; erneut einhängen (idempotent).
         if (!$forceSave) {
+            // Ein onload_callback kann das letzte bearbeitbare Feld ausgeschlossen haben: Tor erneut prüfen.
+            $this->assertHiddenFileFieldGate($table, $values);
             $this->exposeHiddenFileFields($table, $values, $exposed);
         }
 
@@ -1479,8 +1481,9 @@ class RecordWriter
             return;
         }
 
+        // Selbst eingehängte Felder zählen nicht (ihr exclude: false stammt von der Bridge).
         foreach ($GLOBALS['TL_DCA'][$table]['fields'] ?? [] as $config) {
-            if (!($config['exclude'] ?? true)) {
+            if (!($config['agentBridgeHidden'] ?? false) && !($config['exclude'] ?? true)) {
                 return;
             }
         }

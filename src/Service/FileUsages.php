@@ -79,8 +79,12 @@ class FileUsages
         foreach ($found as $usage) {
             // Verborgene Felder (Token, doNotShow …) nie nennen, auch nicht als Anzahl: Datensatz, Feld und Datei verrieten
             // den Wert. references() (Löschschutz, Cache) zählt sie weiter. Freigeschaltete Dateifelder (hidden_file_fields)
-            // setzt record:update wie ein Dateiauswahl-Feld; ihr Verweis ist kein Geheimnis.
-            if (isset($GLOBALS['TL_DCA'][$usage['table']]['fields'][$usage['field']]) && $this->reader->isHidden($usage['table'], $usage['field']) && !\in_array($usage['field'], $this->hiddenFileFields[$usage['table']] ?? [], true)) {
+            // setzt record:update wie ein Dateiauswahl-Feld; ihr Verweis ist kein Geheimnis, solange sie nur das fehlende
+            // inputType verbirgt (nicht doNotShow, hideInput, Token-Name).
+            $config = $GLOBALS['TL_DCA'][$usage['table']]['fields'][$usage['field']] ?? null;
+            $shownFileField = \is_array($config) && \in_array($usage['field'], $this->hiddenFileFields[$usage['table']] ?? [], true) && !RecordReader::flaggedHidden($config) && !RecordReader::isSecretName($usage['field']);
+
+            if (null !== $config && $this->reader->isHidden($usage['table'], $usage['field']) && !$shownFileField) {
                 continue;
             }
 
@@ -151,7 +155,10 @@ class FileUsages
                 $virtual = $config['targetColumn'] ?? null;
                 $column = $columns[$virtual ?? $field] ?? null;
 
-                if (null === $column || ('fileTree' !== ($config['inputType'] ?? null) && !\in_array($field, $this->hiddenFileFields[$table] ?? [], true))) {
+                // Freigeschaltete Dateifelder schreibt record:update immer binär (HIDDEN_FILE_EVAL), auch bei eval.binary=false.
+                $hiddenFile = \in_array($field, $this->hiddenFileFields[$table] ?? [], true);
+
+                if (null === $column || ('fileTree' !== ($config['inputType'] ?? null) && !$hiddenFile)) {
                     continue;
                 }
 
@@ -161,7 +168,7 @@ class FileUsages
                     // Virtuelles Feld (5.7): UUID-Text im JSON der Zielspalte, dem Feld zugeordnet.
                     $verify = static fn (string $value, string $needle): bool => \in_array($needle, (array) ((json_decode($value, true) ?: [])[$field] ?? []), true);
                     array_push($found, ...$this->locate($table, $virtual, $uuids, false, $truncated, 50, (string) $field, $verify));
-                } elseif (false === ($config['eval']['binary'] ?? null)) {
+                } elseif (!$hiddenFile && false === ($config['eval']['binary'] ?? null)) {
                     // eval.binary=false (5.7): UUID als Text gespeichert.
                     $equal = !($config['eval']['multiple'] ?? false) && $type instanceof StringType;
                     array_push($found, ...$this->locate($table, (string) $field, $uuids, $equal, $truncated, $equal ? 500 : 50));
