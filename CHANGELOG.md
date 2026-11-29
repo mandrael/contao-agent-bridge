@@ -9,7 +9,8 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ### Hinzugefügt
 - `agent_bridge.hidden_file_fields`: Datei-Felder ohne Eingabefeld (kein `inputType`, Spalte `binary(16)`, z. B.
   `tl_member_location.photo`), die `record:update` setzen darf, je Tabelle freigeschaltet. Geschrieben wird wie ein
-  Dateiauswahl-Feld (Datei in `tl_files`, Filemounts, Probelauf, Version); Standard leer.
+  Dateiauswahl-Feld (Datei in `tl_files`, Filemounts, Probelauf, Version) und nur von Benutzern, die die Tabelle auch ohne
+  Freischaltung bearbeiten dürfen; `file:usages` und der Löschschutz zählen das Feld. Standard leer.
 
 ## [0.2.0] - 2026-11-07
 

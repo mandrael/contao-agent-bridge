@@ -169,10 +169,10 @@ parameters:
 ```
 
 Das Feld gilt dann für diesen Aufruf als Dateiauswahl mit einer Datei: UUID oder Pfad `files/…`, die Datei muss in `tl_files`
-stehen und im Filemount des Backend-Benutzers liegen, `--dry-run`, Version und Rechte wie bei jedem anderen Feld; leer setzt
+stehen und im Filemount des Backend-Benutzers liegen, `--dry-run`, Version und Rechte wie bei jedem anderen Feld (wer kein Feld der Tabelle bearbeiten darf, auch dieses nicht: Exit 3 `denied`); leer setzt
 es zurück; dieselbe UUID, die schon im Feld steht, gilt ohne erneute Filemount-Prüfung. `record:create` und `record:get --palette`
 bleiben unverändert (dort ist das Feld weiter nicht schreibbar bzw. nicht enthalten); `version:restore` prüft eine
-zurückkehrende Datei gegen die Filemounts. Nicht freigeschaltet: Exit 2 `not_in_palette`.
+zurückkehrende Datei gegen die Filemounts; `file:usages` und der Löschschutz von `file:delete` zählen das Feld. Nicht freigeschaltet: Exit 2 `not_in_palette`.
 
 ## MCP über HTTPS (experimentell)
 

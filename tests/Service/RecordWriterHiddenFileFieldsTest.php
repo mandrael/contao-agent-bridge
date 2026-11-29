@@ -108,6 +108,21 @@ class RecordWriterHiddenFileFieldsTest extends TestCase
         yield 'UUID-Text' => [static function (): void { $GLOBALS['TL_DCA']['tl_x']['fields']['photo']['eval']['binary'] = false; }];
         yield 'Selektor' => [static function (): void { $GLOBALS['TL_DCA']['tl_x']['palettes']['__selector__'][] = 'photo'; }];
         yield 'input_field_callback' => [static function (): void { $GLOBALS['TL_DCA']['tl_x']['fields']['photo']['input_field_callback'] = 'strtoupper'; }];
+        yield 'Spalte' => [static function (): void { $GLOBALS['TL_DCA']['tl_x']['fields']['photo']['sql'] = 'blob NULL'; }];
+    }
+
+    /**
+     * Ein onload_callback baut den Feldeintrag neu auf (Marker und festgehaltenes exclude weg): nicht als erstes Einhängen werten.
+     */
+    public function testRebuiltFieldAfterExposingIsRefused(): void
+    {
+        $expose = $this->expose(['tl_x' => ['locked']]);
+        $exposed = [];
+        $expose('tl_x', ['locked' => 'files/a.jpg'], $exposed);
+        $GLOBALS['TL_DCA']['tl_x']['fields']['locked'] = ['sql' => 'binary(16) NULL'];
+
+        $this->expectException(AgentException::class);
+        $expose('tl_x', ['locked' => 'files/a.jpg'], $exposed);
     }
 
     public function testUnconfiguredFieldStaysHidden(): void

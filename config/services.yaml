@@ -7,7 +7,8 @@ parameters:
     agent_bridge.console_hint: auto
     # Datei-Felder ohne Eingabefeld im Backend (kein inputType, nicht in der Palette, Spalte binary(16)), die agent:record:update
     # trotzdem setzen darf, je Tabelle: { tl_member_location: [photo] }. Leer = keine. Geschrieben wird wie ein Dateiauswahl-Feld
-    # (Datei im DBAFS, Filemounts, Version, Probelauf); Anlegen und Verschieben bleiben unberührt, version:restore prüft die Filemounts.
+    # (Datei im DBAFS, Filemounts, Version, Probelauf); Anlegen und Verschieben bleiben unberührt, version:restore prüft die Filemounts,
+    # file:usages und der Löschschutz zählen das Feld; wer kein Feld der Tabelle bearbeiten darf, auch dieses nicht.
     agent_bridge.hidden_file_fields: {}
     # MCP über HTTPS. Aus = Route nicht registriert (wirkt nach cache:clear). Die Zugangsschlüssel stehen in der Tabelle
     # tl_agent_bridge_token (agent:mcp:token), nicht hier.

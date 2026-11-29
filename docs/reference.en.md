@@ -168,10 +168,10 @@ parameters:
 ```
 
 For that call the field then behaves like a file picker with a single file: UUID or path `files/…`, the file must be listed in
-`tl_files` and lie within the file mounts of the backend user, `--dry-run`, versions and permissions as for any other field; an
+`tl_files` and lie within the file mounts of the backend user, `--dry-run`, versions and permissions as for any other field (a user who may not edit any field of the table may not edit this one either: exit 3 `denied`); an
 empty value clears it; sending the UUID the field already holds skips the file mount check. `record:create` and
 `record:get --palette` are unchanged (the field stays not writable or not included there); `version:restore` checks a returning
-file against the file mounts. Not enabled: exit 2 `not_in_palette`.
+file against the file mounts; `file:usages` and the deletion guard of `file:delete` count the field. Not enabled: exit 2 `not_in_palette`.
 
 ## MCP over HTTPS (experimental)
 

@@ -39,6 +39,9 @@ class FileUsages
         private readonly RecordReader $reader,
         #[Autowire(service: 'contao.resource_finder')]
         private readonly object $resourceFinder,
+        /** @var array<string, list<string>> Tabelle => Felder (agent_bridge.hidden_file_fields): Dateiverweise ohne inputType */
+        #[Autowire(param: 'agent_bridge.hidden_file_fields')]
+        private readonly array $hiddenFileFields = [],
     ) {
     }
 
@@ -75,8 +78,9 @@ class FileUsages
 
         foreach ($found as $usage) {
             // Verborgene Felder (Token, doNotShow …) nie nennen, auch nicht als Anzahl: Datensatz, Feld und Datei verrieten
-            // den Wert. references() (Löschschutz, Cache) zählt sie weiter.
-            if (isset($GLOBALS['TL_DCA'][$usage['table']]['fields'][$usage['field']]) && $this->reader->isHidden($usage['table'], $usage['field'])) {
+            // den Wert. references() (Löschschutz, Cache) zählt sie weiter. Freigeschaltete Dateifelder (hidden_file_fields)
+            // setzt record:update wie ein Dateiauswahl-Feld; ihr Verweis ist kein Geheimnis.
+            if (isset($GLOBALS['TL_DCA'][$usage['table']]['fields'][$usage['field']]) && $this->reader->isHidden($usage['table'], $usage['field']) && !\in_array($usage['field'], $this->hiddenFileFields[$usage['table']] ?? [], true)) {
                 continue;
             }
 
@@ -147,7 +151,7 @@ class FileUsages
                 $virtual = $config['targetColumn'] ?? null;
                 $column = $columns[$virtual ?? $field] ?? null;
 
-                if (null === $column || 'fileTree' !== ($config['inputType'] ?? null)) {
+                if (null === $column || ('fileTree' !== ($config['inputType'] ?? null) && !\in_array($field, $this->hiddenFileFields[$table] ?? [], true))) {
                     continue;
                 }
 

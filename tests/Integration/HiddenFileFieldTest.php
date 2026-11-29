@@ -24,6 +24,9 @@ class HiddenFileFieldTest extends IntegrationTestCase
 
     private bool $installed = false;
 
+    /** @var list<string> SQL, das tearDown zuerst ausführt (Rechte des Testbenutzers zurück) */
+    private array $restore = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -48,6 +51,10 @@ class HiddenFileFieldTest extends IntegrationTestCase
                 $errors[] = $e;
             }
         };
+
+        foreach ($this->restore as $query) {
+            $step(fn () => $this->sql($query));
+        }
 
         $step(function (): void {
             $ids = array_merge(...$this->sql("SELECT id FROM tl_news WHERE headline LIKE '{$this->marker}%'") ?: [[]]);
@@ -100,7 +107,8 @@ class HiddenFileFieldTest extends IntegrationTestCase
 
         // Probelauf: Exit 0, nichts gespeichert, keine Version.
         $before = $versions();
-        $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor', '--dry-run'], ['acliHiddenPhoto' => self::INSIDE]);
+        $json = $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor', '--dry-run'], ['acliHiddenPhoto' => self::INSIDE]);
+        $this->assertContains('acliHiddenPhoto', $json['changed'] ?? [], json_encode($json));
         $this->assertNull($this->photo($id));
         $this->assertSame($before, $versions());
 
@@ -126,11 +134,16 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $this->assertSame($this->marker.' 2', $this->sqlValue("SELECT headline FROM tl_news WHERE id = $id"));
         $this->assertSame($before + 1, $versions());
 
+        // Löschschutz und file:usages kennen den Verweis (sonst löschte file:delete die Datei ohne --force).
+        [, $json] = $this->console(['agent:file:usages', self::INSIDE]);
+        $this->assertContains(['table' => 'tl_news', 'id' => (int) $id, 'field' => 'acliHiddenPhoto', 'via' => 'direct', 'file' => self::INSIDE], $json['usages'] ?? [], json_encode($json));
+
         // Auch per UUID; leer setzt das Feld zurück.
         $uuid = (string) $this->sqlValue("SELECT LOWER(INSERT(INSERT(INSERT(INSERT(HEX(uuid), 9, 0, '-'), 14, 0, '-'), 19, 0, '-'), 24, 0, '-')) FROM tl_files WHERE path = '".self::INSIDE."'");
         $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor'], ['acliHiddenPhoto' => '']);
         $this->assertContains($this->photo($id), [null, ''], 'An empty value clears the field');
         $cleared = $versions();
+        $clearedVersion = (string) $this->sqlValue("SELECT MAX(version) FROM tl_version WHERE fromTable = 'tl_news' AND pid = $id");
         $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor'], ['acliHiddenPhoto' => $uuid]);
         $this->assertSame(strtoupper(str_replace('-', '', $uuid)), $this->photo($id));
         $this->assertSame($cleared + 1, $versions(), 'A change of the photo alone creates a version');
@@ -145,10 +158,46 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $this->assertStringContainsString('filemount', $json['error']);
         $this->assertSame($this->sqlValue("SELECT HEX(uuid) FROM tl_files WHERE path = '".self::INSIDE."'"), $this->photo($id));
 
+        // Eine Version ohne Datei außerhalb darf der Redakteur wiederherstellen (hier: Foto leer).
+        $this->ok(['agent:version:restore', 'tl_news', $id, $clearedVersion, '--operator=it-editor']);
+        $this->assertContains($this->photo($id), [null, ''], 'Restoring the version with the cleared photo');
+
         // Andere Befehle bleiben unberührt: Anlegen mit dem Feld bleibt gesperrt.
         [$exit, $json] = $this->console(['agent:record:create', 'tl_news', '--into='.$archive, '--operator=it-editor', '--dry-run'], ['headline' => $this->marker.' 3', 'acliHiddenPhoto' => self::INSIDE]);
         $this->assertSame('not_in_palette', $json['code'] ?? null, json_encode($json));
         $this->assertNotSame(0, $exit);
+    }
+
+    /**
+     * Contaos TableAccessVoter verweigert das Bearbeiten, wenn kein Feld der Tabelle exclude: false hat und der Benutzer kein
+     * Feldrecht der Tabelle besitzt. Die Freischaltung darf dieses Tor nicht öffnen (sonst setzte ein Benutzer ohne jedes
+     * Feldrecht das Foto). Testbenutzer: it-norights (agent-norights) mit Modul News, Archiv und Filemount, ohne Feldrechte.
+     */
+    public function testHiddenFileFieldDoesNotOpenTheTableGate(): void
+    {
+        $this->install();
+        $archive = (int) $this->sqlValue('SELECT id FROM tl_news_archive ORDER BY id LIMIT 1');
+        $id = (string) $this->ok(['agent:record:create', 'tl_news', '--into='.$archive, '--operator=it-admin'], ['headline' => $this->marker])['id'];
+        $this->configure();
+
+        // Feldrechte (alexf) gibt es nur in Gruppen: ohne Gruppe hat der Benutzer keines.
+        $columns = ['inherit', 'modules', 'news', 'filemounts', 'groups'];
+        $saved = $this->sql("SELECT ".implode(', ', array_map(static fn (string $c): string => "IFNULL(HEX($c), 'NULL')", $columns))." FROM tl_user WHERE username = 'agent-norights'")[0];
+        $this->restore[] = 'UPDATE tl_user SET '.implode(', ', array_map(static fn (string $c, string $v): string => "$c = ".('NULL' === $v ? 'NULL' : "UNHEX('$v')"), $columns, $saved))." WHERE username = 'agent-norights'";
+        $mount = hex2bin((string) $this->sqlValue("SELECT HEX(uuid) FROM tl_files WHERE path = 'files/acli-test'"));
+        $hex = static fn (mixed $value): string => "UNHEX('".bin2hex(serialize($value))."')";
+        $this->sql("UPDATE tl_user SET inherit = UNHEX('".bin2hex('custom')."'), groups = NULL, modules = ".$hex(['news']).', news = '.$hex([(string) $archive]).', filemounts = '.$hex([$mount])." WHERE username = 'agent-norights'");
+
+        // Gegenprobe: ein normales Feld verweigert Contao diesem Benutzer (das Tor ist zu).
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_news', $id, '--operator=it-norights'], ['headline' => $this->marker.' x']);
+        $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], json_encode($json));
+
+        [$exit, $json] = $this->console(['agent:record:update', 'tl_news', $id, '--operator=it-norights'], ['acliHiddenPhoto' => self::INSIDE]);
+        $this->assertSame([3, 'denied'], [$exit, $json['code'] ?? null], json_encode($json));
+        $this->assertNull($this->photo($id));
+
+        // Der Redakteur mit Feldrechten auf tl_news darf weiter.
+        $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor'], ['acliHiddenPhoto' => self::INSIDE]);
     }
 
     private function install(): void

@@ -1193,8 +1193,11 @@ class RecordWriter
     private function edit(Request $request, string $table, int $id, array $values, array $before, string $operator, bool $dryRun, bool $forceSave, bool $publish, bool $force): array
     {
         // Nur beim Bearbeiten (create kommt mit forceSave): vor toPost(), damit Dateiprüfung und Filemounts greifen.
+        $exposed = [];
+
         if (!$forceSave) {
-            $this->exposeHiddenFileFields($table, $values);
+            $this->assertHiddenFileFieldGate($table, $values);
+            $this->exposeHiddenFileFields($table, $values, $exposed);
         }
 
         // Früh (vor Sperren und Newsletter-Schnappschuss); nach den onload_callbacks noch einmal (unten, nach new DcAgent()).
@@ -1253,7 +1256,7 @@ class RecordWriter
 
         // Ein onload_callback kann die Palette neu gesetzt haben; erneut einhängen (idempotent).
         if (!$forceSave) {
-            $this->exposeHiddenFileFields($table, $values);
+            $this->exposeHiddenFileFields($table, $values, $exposed);
         }
 
         // Ein onload_callback kann ein Feld zu einem nicht unterstützten Widget gemacht haben; vor jedem Speichern prüfen.
@@ -1408,8 +1411,9 @@ class RecordWriter
      * Nur Felder ohne inputType mit Spalte binary(16); alles andere ist ein Konfigurationsfehler.
      *
      * @param array<string, mixed> $values
+     * @param array<string, true>  $exposed im ersten Aufruf eingehängte Felder (der zweite erkennt so einen neu aufgebauten Eintrag)
      */
-    private function exposeHiddenFileFields(string $table, array $values): void
+    private function exposeHiddenFileFields(string $table, array $values, array &$exposed = []): void
     {
         $fields = array_intersect(array_map('strval', array_keys($values)), $this->hiddenFileFields[$table] ?? []);
 
@@ -1424,7 +1428,8 @@ class RecordWriter
 
             // Zweiter Aufruf nach den onload_callbacks: schon eingehängt, solange kein Callback Widget, Einstellungen oder
             // Selektoren geändert hat (sonst schriebe das Widget Mehrfachwerte, Ordner oder UUID-Text in die Spalte).
-            if (($config['agentBridgeHidden'] ?? false) && ($selector || isset($config['input_field_callback']) || 'fileTree' !== ($config['inputType'] ?? null) || !self::hasHiddenFileEval((array) ($config['eval'] ?? [])))) {
+            // Ohne Marker, aber schon eingehängt: ein Callback hat den Feldeintrag neu aufgebaut (exclude wäre verloren).
+            if ((!($config['agentBridgeHidden'] ?? false) && isset($exposed[$field])) || (($config['agentBridgeHidden'] ?? false) && ($selector || isset($config['input_field_callback']) || 'fileTree' !== ($config['inputType'] ?? null) || !self::hasHiddenFileEval((array) ($config['eval'] ?? [])) || !self::isUuidColumn($config['sql'] ?? null)))) {
                 throw new AgentException('invalid_input', \sprintf('A callback changed %s.%s after it was exposed (agent_bridge.hidden_file_fields).', $table, $field), [$field => 'not a hidden file field']);
             }
 
@@ -1446,6 +1451,7 @@ class RecordWriter
                 $config['inputType'] = 'fileTree';
                 $config['eval'] = self::HIDDEN_FILE_EVAL + ($config['eval'] ?? []);
                 $config['agentBridgeHidden'] = true;
+                $exposed[$field] = true;
             }
 
             unset($config);
@@ -1455,6 +1461,32 @@ class RecordWriter
                     $GLOBALS['TL_DCA'][$table]['palettes'][$name] = $palette.','.$field;
                 }
             }
+        }
+    }
+
+    /**
+     * Contaos TableAccessVoter lässt Bearbeiten nur zu, wenn ein Feld der Tabelle exclude: false hat oder der Benutzer ein
+     * Feldrecht der Tabelle besitzt. Das exclude: false eines eingehängten Felds darf dieses Tor nicht erst öffnen; deshalb vor
+     * dem Einhängen wie der Voter prüfen.
+     *
+     * @param array<string, mixed> $values
+     */
+    private function assertHiddenFileFieldGate(string $table, array $values): void
+    {
+        $fields = array_intersect(array_map('strval', array_keys($values)), $this->hiddenFileFields[$table] ?? []);
+
+        if ([] === $fields) {
+            return;
+        }
+
+        foreach ($GLOBALS['TL_DCA'][$table]['fields'] ?? [] as $config) {
+            if (!($config['exclude'] ?? true)) {
+                return;
+            }
+        }
+
+        if (!System::getContainer()->get('security.helper')->isGranted(ContaoCorePermissions::USER_CAN_EDIT_FIELDS_OF_TABLE, $table)) {
+            throw new AgentException('denied', \sprintf('The backend user may not edit any field of %s; agent_bridge.hidden_file_fields does not grant that.', $table), array_fill_keys(array_values($fields), 'excluded'));
         }
     }
 
