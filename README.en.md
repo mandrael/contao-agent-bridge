@@ -15,7 +15,7 @@ the backend; Contao therefore writes the change to the system log, and installed
 The agent runs the bridge's commands (`agent:*`) on the command line (CLI, command line interface), usually over SSH on the server; the read and
 write commands respond with JSON.
 
-For Contao 5.3 (PHP 8.2 or later) and Contao 5.7 (PHP 8.3 or later).
+For Contao 5.3 (PHP 8.2 or later) and Contao 5.7 (PHP 8.3 or later), with InnoDB database tables (the Contao default).
 
 ---
 

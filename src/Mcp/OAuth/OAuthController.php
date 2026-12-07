@@ -242,6 +242,13 @@ final class OAuthController
                 return $this->json(400, 'invalid_target');
             }
 
+            // league löst zuerst den Client auf (Abruf der Client-Beschreibung nach außen); ohne je erteilte Freigabe kein Abruf.
+            $clientId = $request->request->all()['client_id'] ?? $request->getUser();
+
+            if (\is_string($clientId) && !$this->store->clientKnown($clientId)) {
+                return $this->json(401, 'invalid_client');
+            }
+
             // Der Scope ist immer genau mcp; ein mitgeschicktes offline_access würde league beim Refresh als neuen Scope ablehnen.
             if ('refresh_token' === $request->request->get('grant_type')) {
                 $request->request->remove('scope');

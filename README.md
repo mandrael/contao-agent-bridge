@@ -16,7 +16,7 @@ Erweiterungen reagieren darauf wie gewohnt.
 Der Agent ruft die Befehle der Bridge (`agent:*`) über die Kommandozeile (CLI, Command Line Interface) auf, meist per SSH auf dem Server;
 die Lese- und Schreibbefehle antworten als JSON.
 
-Für Contao 5.3 (ab PHP 8.2) und Contao 5.7 (ab PHP 8.3).
+Für Contao 5.3 (ab PHP 8.2) und Contao 5.7 (ab PHP 8.3), Datenbanktabellen in InnoDB (Contao-Standard).
 
 ---
 

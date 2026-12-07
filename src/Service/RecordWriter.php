@@ -343,9 +343,13 @@ class RecordWriter
         // Kaskade (ctable) in eine gesperrte Tabelle: vor jedem Schreiben und jedem ondelete_callback ablehnen, anhand
         // desselben Löschplans, den delete() bildet (DcAgent::deletePlan(), liest nur). Im Kern und in den
         // getesteten Erweiterungen gibt es keine solche ctable; die Sperre gilt für jede installierte Erweiterung.
-        if ([] !== ($locked = array_values(array_intersect(array_keys($dc->deletePlan($id)), [...RecordReader::BLOCKED_TABLES, ...RecordReader::UNREADABLE_TABLES, ...array_keys(self::READ_ONLY_TABLES)])))) {
+        $tables = array_keys($dc->deletePlan($id));
+
+        if ([] !== ($locked = array_values(array_intersect($tables, [...RecordReader::BLOCKED_TABLES, ...RecordReader::UNREADABLE_TABLES, ...array_keys(self::READ_ONLY_TABLES)])))) {
             throw new AgentException('denied', \sprintf('Deleting this record would also delete records of table "%s", which agents cannot write.', implode('", "', $locked)));
         }
+
+        TransactionalTables::assert($this->connection, $tables);
 
         // Im Probelauf keine ondelete_callbacks: sie können außerhalb der Datenbank wirken (Dateien, APIs), was kein
         // Rollback zurücknimmt. Die Kaskade steht vorher schon in tl_undo; was ein Callback selbst löscht, fehlt dort ohnehin.
@@ -680,6 +684,7 @@ class RecordWriter
 
             $data = StringUtil::deserialize($undo['data'], true);
             $this->assertUndoAllowed($undo['fromTable'], $data);
+            TransactionalTables::assert($this->connection, array_map('strval', array_keys($data)));
             $this->assertUndoModules($data);
             $this->members->assertUndo($data, $publish);
             $dropped = $this->assertNoUndoLoss($undoId, $data, $force);
@@ -1150,6 +1155,9 @@ class RecordWriter
         if (DC_Table::class !== ($GLOBALS['TL_DCA'][$table]['config']['dataContainer'] ?? null)) {
             throw new AgentException('invalid_input', \sprintf('Table "%s" is not edited with DC_Table.', $table));
         }
+
+        // Vor den onload_callbacks; die Tabellen der Löschkaskade und eines Undo prüfen delete() und undo() selbst.
+        TransactionalTables::assert($this->connection, [$table, 'tl_undo', 'tl_version']);
 
         $this->written = [];
 

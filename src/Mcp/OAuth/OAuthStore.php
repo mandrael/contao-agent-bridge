@@ -232,6 +232,14 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
         return false !== $this->connection->fetchOne('SELECT id FROM tl_agent_bridge_oauth WHERE grant_id = ?', [$grantId]);
     }
 
+    /**
+     * Auch widerrufene Freigaben: ein alter Refresh-Token soll weiter als invalid_grant enden.
+     */
+    public function clientKnown(string $clientId): bool
+    {
+        return false !== $this->connection->fetchOne('SELECT id FROM tl_agent_bridge_oauth WHERE client_id = ?', [$clientId]);
+    }
+
     public function revokeGrant(string $grantId, string $reason): void
     {
         $this->connection->update('tl_agent_bridge_oauth_token', ['revoked' => '1'], ['grant_id' => $grantId]);

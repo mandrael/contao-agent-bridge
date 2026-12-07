@@ -180,6 +180,7 @@ class OAuthControllerTest extends TestCase
     public function testAnExchangeThatDoesNotMatchTheCodeIsInvalidGrantAndBurnsTheCode(): void
     {
         [$store, $controller] = $this->flow();
+        $store->createGrant('https://claude.ai/oauth/b', 'Client', 'claude', 7, 'agent', 'https://cms.example/_agent-bridge/mcp');
         // Ein zweites Einlösen widerruft die Freigabe: jeder Fall braucht eine frische.
         $fresh = static fn (): string => $store->createGrant('https://claude.ai/oauth/a', 'Client', 'claude', 7, 'agent', 'https://cms.example/_agent-bridge/mcp');
         $cases = [
@@ -210,6 +211,26 @@ class OAuthControllerTest extends TestCase
         [$status, $json] = $this->exchange($controller, $code, $verifier, ['client_id' => 'https://evil.example/oauth/a']);
         $this->assertSame([401, 'invalid_client'], [$status, $json['error']], 'host not allowed');
         $this->assertSame(200, $this->exchange($controller, $code, $verifier)[0], 'the code is untouched by a refused client');
+    }
+
+    public function testAClientWithoutAnyGrantCausesNoOutgoingRequest(): void
+    {
+        $this->flow(); // Freigabe für oauth/a
+        $requests = 0;
+        $http = new MockHttpClient(static function () use (&$requests): MockResponse {
+            ++$requests;
+
+            return new MockResponse('{}', ['http_code' => 404]);
+        });
+        $operators = ['claude' => 'agent'];
+        $controller = $this->controller(store: new OAuthStore($this->db, new TokenStore($this->db, $operators), new McpAudit($this->db), $http, new ArrayAdapter(), $operators, ['claude.ai'], 90, ['claude.ai' => '160.79.104.10']));
+
+        [$status, $json] = $this->exchange($controller, 'x', $this->verifier(), ['client_id' => 'https://claude.ai/oauth/unknown']);
+        $this->assertSame([401, 'invalid_client', 0], [$status, $json['error'], $requests]);
+
+        // Gegenprobe: ein Client mit Freigabe wird aufgelöst.
+        $this->exchange($controller, 'x', $this->verifier(), ['client_id' => 'https://claude.ai/oauth/a']);
+        $this->assertSame(1, $requests);
     }
 
     public function testACodeIsSingleUseAndNeedsAGrantThatStillQualifies(): void

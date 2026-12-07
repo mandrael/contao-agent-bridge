@@ -219,6 +219,7 @@ class FileWriter
                 }
             }
 
+            TransactionalTables::assert($this->connection, ['tl_files', 'tl_version']);
             $this->connection->beginTransaction();
 
             try {

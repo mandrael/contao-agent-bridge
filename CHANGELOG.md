@@ -4,17 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.2.0] - 2026-11-07
+
+Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026. Getestet mit Contao 5.3.53 und 5.7.16.
 
 ### Hinzugefügt
 - `agent_bridge.hidden_file_fields`: Datei-Felder ohne Eingabefeld (kein `inputType`, Spalte `binary(16)`, z. B.
   `tl_member_location.photo`), die `record:update` setzen darf, je Tabelle freigeschaltet. Geschrieben wird wie ein
   Dateiauswahl-Feld (Datei in `tl_files`, Filemounts, Probelauf, Version) und nur von Benutzern, die die Tabelle auch ohne
   Freischaltung bearbeiten dürfen; `file:usages` und der Löschschutz zählen das Feld. Standard leer.
-
-## [0.2.0] - 2026-11-07
-
-Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026. Getestet mit Contao 5.3.53 und 5.7.16.
 
 ### Geändert
 - Der Konsolenhinweis auf stderr erscheint standardmäßig nur in den ersten sieben Tagen nach der Installation
@@ -51,6 +49,12 @@ Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026
   `onsubmit_callback` läuft und die Mails zählt und verwirft. `tl_job` (Contao 5.7) zeigt Art, Status und Zeitpunkt, nicht `jobData`.
 
 ### Behoben
+- Schreibbefehle und Probeläufe lehnen Tabellen ohne Transaktionen (MyISAM, Aria) vor dem ersten Schreiben ab (Exit 3 `denied`);
+  ein Probelauf von `record:delete` hätte dort wirklich gelöscht.
+- OAuth: der Token-Endpunkt ruft die Client-Beschreibung nur noch für Clients ab, denen ein Administrator schon eine Freigabe
+  erteilt hat; andere erhalten 401 `invalid_client` ohne Abruf nach außen.
+- `event:search` scheitert nicht mehr, wenn eine Installation `location`, `address` oder `teaser` der Termine entfernt hat; die
+  Werte sind dann leer, `--place` sucht im verbliebenen Feld.
 - `log:list --search` sucht im geschwärzten Text: geschwärzte Werte lassen sich weder finden noch über Trefferzahl oder `more` erraten; kein Vorfilter mehr auf dem Rohtext.
 - Ein abgelehnter `file:upload --overwrite` lässt `tl_files.lastModified` unverändert (vorher NULL).
 - `file:move` benannte Dateien und Ordner in Namen mit aktivem Segment um (`bild.php.jpg`), die `file:upload` sperrt. Jetzt Exit 2.

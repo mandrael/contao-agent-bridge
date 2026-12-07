@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mandrael\ContaoAgentBridgeBundle\Service;
 
+use Contao\Controller;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -22,6 +23,7 @@ class EventSearch
     public function __construct(
         private readonly Connection $connection,
         private readonly ContaoFramework $framework,
+        private readonly RecordReader $reader,
     ) {
     }
 
@@ -48,7 +50,13 @@ class EventSearch
         $end = $last->setTime(23, 59, 59)->getTimestamp();
         $period = ['from' => $first->format('Y-m-d'), 'to' => $last->format('Y-m-d'), 'timezone' => date_default_timezone_get()];
 
-        $sql = 'SELECT e.id, e.pid, c.title AS calendar, e.title, e.alias, e.location, e.address, e.teaser, e.addTime, e.startTime, e.endTime,
+        // Eine Installation kann diese Kernfelder per DCA entfernen (Spalte fehlt dann) oder verbergen: null statt Fehler.
+        Controller::loadDataContainer('tl_calendar_events');
+        $columns = $this->connection->fetchFirstColumn('SHOW COLUMNS FROM tl_calendar_events');
+        $shown = array_filter(['location', 'address', 'teaser'], fn (string $field): bool => \in_array($field, $columns, true) && !$this->reader->isHidden('tl_calendar_events', $field));
+        $optional = implode(', ', array_map(static fn (string $field): string => (\in_array($field, $shown, true) ? 'e.' : 'NULL AS ').$field, ['location', 'address', 'teaser']));
+
+        $sql = 'SELECT e.id, e.pid, c.title AS calendar, e.title, e.alias, '.$optional.', e.addTime, e.startTime, e.endTime,
                        e.recurring, e.repeatEach, e.recurrences, e.published, e.start, e.stop
                 FROM tl_calendar_events e JOIN tl_calendar c ON c.id = e.pid
                 WHERE ((e.startTime >= :s AND e.startTime <= :e) OR (e.endTime >= :s AND e.endTime <= :e) OR (e.startTime <= :s AND e.endTime >= :e)
@@ -63,7 +71,13 @@ class EventSearch
         }
 
         if (null !== $place) {
-            $sql .= ' AND (e.location LIKE :place OR e.address LIKE :place)';
+            $places = array_intersect(['location', 'address'], $shown);
+
+            if ([] === $places) {
+                throw new AgentException('invalid_input', 'Option --place needs the field location or address, which this installation has removed from tl_calendar_events.');
+            }
+
+            $sql .= ' AND ('.implode(' OR ', array_map(static fn (string $field): string => "e.$field LIKE :place", $places)).')';
             $params['place'] = '%'.addcslashes($place, '%_\\').'%';
         }
 
