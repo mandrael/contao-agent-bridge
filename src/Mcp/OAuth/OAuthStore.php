@@ -237,7 +237,8 @@ class OAuthStore implements ClientRepositoryInterface, AccessTokenRepositoryInte
      */
     public function clientKnown(string $clientId): bool
     {
-        return false !== $this->connection->fetchOne('SELECT id FROM tl_agent_bridge_oauth WHERE client_id = ?', [$clientId]);
+        // Genau vergleichen: die Spalte unterscheidet Groß- und Kleinschreibung nicht.
+        return \in_array($clientId, $this->connection->fetchFirstColumn('SELECT client_id FROM tl_agent_bridge_oauth WHERE client_id = ?', [$clientId]), true);
     }
 
     public function revokeGrant(string $grantId, string $reason): void

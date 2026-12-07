@@ -802,9 +802,12 @@ class OAuthTest extends IntegrationTestCase
     /**
      * Lädt das CIMD von claude.ai in den Cache der Instanz (1 h). Das Netz kann langsam sein, der Abruf hat 5 s Frist und ein
      * Fehlschlag wird nie gemerkt: darum wiederholen, bis der Token-Endpunkt den Client kennt (400 statt 401 invalid_client).
+     * Der Endpunkt ruft nur für Clients mit einer Freigabe ab: eine widerrufene genügt (tearDownAfterClass() löscht sie).
      */
     private function ensureClient(): void
     {
+        $this->sql("INSERT IGNORE INTO tl_agent_bridge_oauth (grant_id, client_id, operator, revoked) VALUES ('".md5('it-oauth-warm')."', '".self::CID."', 'it-oauth-warm', '1')");
+
         for ($i = 0; $i < 8; ++$i) {
             if (400 === $this->tokenPost(['grant_type' => 'authorization_code', 'code' => 'x', 'client_id' => self::CID])[0]) {
                 return;
@@ -908,7 +911,8 @@ class OAuthTest extends IntegrationTestCase
     {
         $url = str_starts_with($url, 'http') ? $url : $this->base().$url;
         $cookie = implode('; ', array_map(static fn (string $n, string $v): string => $n.'='.$v, array_keys($jar->getArrayCopy()), $jar->getArrayCopy()));
-        $options = ['headers' => $headers + ('' === $cookie ? [] : ['Cookie' => $cookie])];
+        // Wie ein Browser: Contao ab 5.3.54/5.7.17 verlangt beim Formular-POST eine Anfrage von derselben Seite.
+        $options = ['headers' => $headers + ('' === $cookie ? [] : ['Cookie' => $cookie]) + ('POST' === $method ? ['Origin' => $this->base()] : [])];
 
         if (null !== $form) {
             $options['body'] = $form;
