@@ -23,6 +23,8 @@ def req(path, data=None):
     url = path if path.startswith('http') else base + path
     body = urllib.parse.urlencode(data, doseq=True).encode() if data is not None else None
     r = urllib.request.Request(url, body)
+    if body is not None:
+        r.add_header('Origin', base)  # Contao ab 5.3.54/5.7.17 verlangt sie bei POST, ein Browser schickt sie immer
     try:
         resp = opener.open(r)
         return resp.status, resp.headers, resp.read().decode()
@@ -92,8 +94,8 @@ def login():
     target = re.search(r'name="_target_path" value="([^"]+)"', page).group(1)
     status, headers, _ = req('/contao/login', {'FORM_SUBMIT': 'tl_login', 'REQUEST_TOKEN': token, '_target_path': target,
                                                '_always_use_target_path': '1', 'username': creds['username'], 'password': creds['password']})
-    _, _, page = req('/contao')
-    if 'tl_login_form' in page:
+    path, _ = follow('/contao')
+    if '/contao/login' in path:
         sys.exit('login failed (status %s)' % status)
 
 
