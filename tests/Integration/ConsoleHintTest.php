@@ -177,15 +177,17 @@ class ConsoleHintTest extends TestCase
     {
         $marker = self::$dir.'/var/agent-bridge/console-hint-since';
         $before = @filemtime($marker);
+        // Im Container setzen: Ein am Host geändertes Datum sieht er über das eingebundene Verzeichnis erst verzögert.
+        $age = static fn (int $seconds) => (new Process([acli_ddev(self::$dir), 'exec', 'touch -d @'.(time() - $seconds).' var/agent-bridge/console-hint-since'], self::$dir))->mustRun();
 
         try {
             self::applyConfig(self::$original);
             $this->assertFileExists($marker, 'the first console run creates the marker');
 
-            $this->assertTrue(touch($marker, time() - 3600));
+            $age(3600);
             $this->assertSame(1, substr_count($this->console(['about'])[2], self::HINT));
 
-            $this->assertTrue(touch($marker, time() - 8 * 86400));
+            $age(8 * 86400);
             $this->assertSame('', $this->console(['about'])[2]);
         } finally {
             false === $before ? @unlink($marker) : touch($marker, $before);

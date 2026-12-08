@@ -2,7 +2,7 @@
 
 Was das Bundle bewusst nicht kann oder wo Contao selbst das Ergebnis bestimmt. Belegt durch die Abdeckungsmatrix
 [`abdeckung.tsv`](abdeckung.tsv) (Status `grenze`, `gesperrt`, `verweigert`; erzeugt mit `tests/live/run.sh`) und die
-Integrationstests auf Contao 5.3.53 und 5.7.16. Zeilenangaben zu Contao: 5.3.51 / 5.7.13, Pfade relativ zu `vendor/contao/core-bundle/`.
+Integrationstests auf Contao 5.3.54 und 5.7.17. Zeilenangaben zu Contao: 5.3.51 / 5.7.13, Pfade relativ zu `vendor/contao/core-bundle/`.
 
 | Feature | Symptom | Ursache | Entscheidung |
 |---|---|---|---|
