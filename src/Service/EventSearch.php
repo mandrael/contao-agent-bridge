@@ -74,7 +74,7 @@ class EventSearch
             $places = array_intersect(['location', 'address'], $shown);
 
             if ([] === $places) {
-                throw new AgentException('invalid_input', 'Option --place needs the field location or address, which this installation has removed from tl_calendar_events.');
+                throw new AgentException('invalid_input', 'Option --place needs the field location or address, which this installation has removed or hidden in tl_calendar_events.');
             }
 
             $sql .= ' AND ('.implode(' OR ', array_map(static fn (string $field): string => "e.$field LIKE :place", $places)).')';

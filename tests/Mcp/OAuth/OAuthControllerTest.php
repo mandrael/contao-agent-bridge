@@ -225,8 +225,11 @@ class OAuthControllerTest extends TestCase
         $operators = ['claude' => 'agent'];
         $controller = $this->controller(store: new OAuthStore($this->db, new TokenStore($this->db, $operators), new McpAudit($this->db), $http, new ArrayAdapter(), $operators, ['claude.ai'], 90, ['claude.ai' => '160.79.104.10']));
 
-        [$status, $json] = $this->exchange($controller, 'x', $this->verifier(), ['client_id' => 'https://claude.ai/oauth/unknown']);
-        $this->assertSame([401, 'invalid_client', 0], [$status, $json['error'], $requests]);
+        // oauth/A: nur die Kollation der Datenbank hält es für den bekannten Client oauth/a.
+        foreach (['unknown', 'A'] as $path) {
+            [$status, $json] = $this->exchange($controller, 'x', $this->verifier(), ['client_id' => 'https://claude.ai/oauth/'.$path]);
+            $this->assertSame([401, 'invalid_client', 0], [$status, $json['error'], $requests], $path);
+        }
 
         // Gegenprobe: ein Client mit Freigabe wird aufgelöst.
         $this->exchange($controller, 'x', $this->verifier(), ['client_id' => 'https://claude.ai/oauth/a']);
@@ -504,7 +507,7 @@ class OAuthControllerTest extends TestCase
     {
         $this->db->executeStatement("CREATE TABLE IF NOT EXISTS tl_user (id INTEGER PRIMARY KEY, username TEXT, admin TEXT DEFAULT '', disable TEXT DEFAULT '', start TEXT DEFAULT '', stop TEXT DEFAULT '')");
         $this->db->executeStatement("CREATE TABLE IF NOT EXISTS tl_agent_bridge_token (id INTEGER PRIMARY KEY AUTOINCREMENT, operator TEXT, token_hash TEXT UNIQUE, prefix TEXT, expires INT DEFAULT 0, revoked TEXT DEFAULT '', last_used INT DEFAULT 0, created INT DEFAULT 0)");
-        $this->db->executeStatement("CREATE TABLE IF NOT EXISTS tl_agent_bridge_oauth (id INTEGER PRIMARY KEY AUTOINCREMENT, grant_id TEXT UNIQUE, client_id TEXT, client_name TEXT, operator TEXT, user_id INT, username TEXT, scopes TEXT, resource TEXT, created INT, expires INT, last_used INT DEFAULT 0, revoked TEXT DEFAULT '')");
+        $this->db->executeStatement("CREATE TABLE IF NOT EXISTS tl_agent_bridge_oauth (id INTEGER PRIMARY KEY AUTOINCREMENT, grant_id TEXT UNIQUE, client_id TEXT COLLATE NOCASE, client_name TEXT, operator TEXT, user_id INT, username TEXT, scopes TEXT, resource TEXT, created INT, expires INT, last_used INT DEFAULT 0, revoked TEXT DEFAULT '')");
         $this->db->executeStatement("CREATE TABLE IF NOT EXISTS tl_agent_bridge_oauth_token (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, token_hash TEXT UNIQUE, grant_id TEXT, expires INT, revoked TEXT DEFAULT '')");
         $this->db->executeStatement('DELETE FROM tl_user');
         $this->db->insert('tl_user', ['id' => 7, 'username' => 'agent', 'admin' => '1']);

@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
-## [0.2.0] - 2026-12-08
+## [0.2.0] - 2026-12-09
 
 Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026. Getestet mit Contao 5.3.54 und 5.7.17.
 

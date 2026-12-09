@@ -71,7 +71,7 @@ class HiddenFileFieldTest extends IntegrationTestCase
         }
 
         if ($this->installed) {
-            $step(fn () => $this->sql('ALTER TABLE tl_news DROP COLUMN acliHiddenPhoto'));
+            $step(fn () => $this->sql('ALTER TABLE tl_news DROP COLUMN IF EXISTS acliHiddenPhoto, DROP COLUMN IF EXISTS acliTextPhoto'));
             $step(fn () => unlink($this->instanceDir().'/contao/dca/tl_news.php'));
             $step(fn () => rmdir($this->instanceDir().'/contao/dca'));
             $step(fn () => rmdir($this->instanceDir().'/contao'));
@@ -142,6 +142,12 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $uuid = (string) $this->sqlValue("SELECT LOWER(INSERT(INSERT(INSERT(INSERT(HEX(uuid), 9, 0, '-'), 14, 0, '-'), 19, 0, '-'), 24, 0, '-')) FROM tl_files WHERE path = '".self::INSIDE."'");
         $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor'], ['acliHiddenPhoto' => '']);
         $this->assertContains($this->photo($id), [null, ''], 'An empty value clears the field');
+
+        // Veralteter Eintrag: das Feld ist inzwischen ein normales Dateiauswahl-Feld mit UUID-Text; der Verweis zählt weiter.
+        $free = $this->references(self::INSIDE);
+        $this->sql("UPDATE tl_news SET acliTextPhoto = '$uuid' WHERE id = $id");
+        $this->assertSame($free + 1, $this->references(self::INSIDE), 'A stale entry must not switch off the delete protection');
+        $this->sql("UPDATE tl_news SET acliTextPhoto = NULL WHERE id = $id");
         $cleared = $versions();
         $clearedVersion = (string) $this->sqlValue("SELECT MAX(version) FROM tl_version WHERE fromTable = 'tl_news' AND pid = $id");
         $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor'], ['acliHiddenPhoto' => $uuid]);
@@ -205,7 +211,7 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $this->assertNull($this->sqlValue("SHOW COLUMNS FROM tl_news LIKE 'acliHiddenPhoto'"), 'tl_news.acliHiddenPhoto must not exist before the test');
         $this->assertDirectoryDoesNotExist($this->instanceDir().'/contao');
         $this->installed = true;
-        $this->sql('ALTER TABLE tl_news ADD acliHiddenPhoto binary(16) NULL');
+        $this->sql('ALTER TABLE tl_news ADD acliHiddenPhoto binary(16) NULL, ADD acliTextPhoto varchar(36) NULL');
         mkdir($this->instanceDir().'/contao/dca', 0755, true);
         copy(\dirname(__DIR__).'/live/hf-dca-tl_news.php', $this->instanceDir().'/contao/dca/tl_news.php');
         $this->clearCache();
@@ -216,7 +222,7 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $file = $this->instanceDir().'/config/config.yaml';
         $original = (string) file_get_contents($file);
         $this->assertStringNotContainsString('hidden_file_fields', $original, 'The instance configuration must start without hidden_file_fields.');
-        $text = (string) preg_replace('/^parameters:\n/m', "parameters:\n    agent_bridge.hidden_file_fields: { tl_news: [acliHiddenPhoto] }\n", $original, 1, $count);
+        $text = (string) preg_replace('/^parameters:\n/m', "parameters:\n    agent_bridge.hidden_file_fields: { tl_news: [acliHiddenPhoto, acliTextPhoto] }\n", $original, 1, $count);
         $this->assertSame(1, $count, 'config/config.yaml needs a parameters section');
         $this->config = $original;
         file_put_contents($file, $text);
@@ -227,6 +233,23 @@ class HiddenFileFieldTest extends IntegrationTestCase
     {
         $this->exec(['ddev', 'exec', 'contao-console', 'cache:clear'], null, $exit);
         $this->assertSame(0, $exit, 'cache:clear');
+    }
+
+    /**
+     * Zahl der Verweise, die file:delete im Probelauf meldet (0 = frei).
+     */
+    private function references(string $file): int
+    {
+        [$exit, $json] = $this->console(['agent:file:delete', $file, '--dry-run', '--operator=it-admin']);
+
+        if (0 === $exit) {
+            return 0;
+        }
+
+        $this->assertSame([4, 'conflict'], [$exit, $json['code'] ?? null], json_encode($json));
+        $this->assertSame(1, preg_match('/used by (\d+) reference/', $json['error'], $match), $json['error']);
+
+        return (int) $match[1];
     }
 
     private function photo(string $id): string|null

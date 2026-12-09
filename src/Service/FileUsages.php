@@ -156,7 +156,8 @@ class FileUsages
                 $column = $columns[$virtual ?? $field] ?? null;
 
                 // Freigeschaltete Dateifelder schreibt record:update immer binär (HIDDEN_FILE_EVAL), auch bei eval.binary=false.
-                $hiddenFile = \in_array($field, $this->hiddenFileFields[$table] ?? [], true);
+                // Mit inputType (veralteter oder falscher Eintrag) speichert das Widget selbst, evtl. als Text: wie ohne Eintrag.
+                $hiddenFile = !isset($config['inputType']) && \in_array($field, $this->hiddenFileFields[$table] ?? [], true);
 
                 if (null === $column || ('fileTree' !== ($config['inputType'] ?? null) && !$hiddenFile)) {
                     continue;
