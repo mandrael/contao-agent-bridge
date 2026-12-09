@@ -6,3 +6,6 @@
 $GLOBALS['TL_DCA']['tl_news']['fields']['acliHiddenPhoto'] = ['eval' => ['doNotCopy' => true], 'sql' => 'binary(16) NULL'];
 // Veralteter Eintrag in hidden_file_fields: inzwischen ein normales Dateiauswahl-Feld, das die UUID als Text speichert.
 $GLOBALS['TL_DCA']['tl_news']['fields']['acliTextPhoto'] = ['inputType' => 'fileTree', 'eval' => ['fieldType' => 'radio', 'binary' => false], 'sql' => 'varchar(36) NULL'];
+// Veralteter Eintrag nach einem Widgetwechsel: Spalte binary(16) mit Altwerten, inzwischen ein Textfeld. Ein weiterer
+// eingetragener Spaltenname (acliGonePhoto) steht in keiner DCA: Feld entfernt, Spalte geblieben.
+$GLOBALS['TL_DCA']['tl_news']['fields']['acliWidgetPhoto'] = ['inputType' => 'text', 'sql' => 'binary(16) NULL'];

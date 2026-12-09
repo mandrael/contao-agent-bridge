@@ -56,6 +56,15 @@ class SchemaVariantsTest extends IntegrationTestCase
             $this->assertSame([$location, null], [$event['location'] ?? null, $event['address'] ?? null], json_encode($json));
             $this->assertArrayHasKey('address', $event);
         }
+
+        // Ohne beide Ortsfelder lehnt --place ab, die Suche ohne Ort liefert location als null.
+        $this->sql('ALTER TABLE tl_calendar_events RENAME COLUMN location TO acliLocation');
+        $this->restore[] = fn () => $this->sql('ALTER TABLE tl_calendar_events RENAME COLUMN acliLocation TO location');
+        [$exit, $json] = $this->console(['agent:event:search', '--from='.$from, '--place='.$location]);
+        $this->assertSame([2, 'invalid_input'], [$exit, $json['code'] ?? null], json_encode($json));
+        $this->assertStringContainsString('removed or hidden', $json['error']);
+        $json = $this->console(['agent:event:search', '--from='.$from, '--limit=200'])[1];
+        $this->assertSame(['location' => null, 'address' => null], array_intersect_key($json['events'][0] ?? [], ['location' => 0, 'address' => 0]), json_encode($json));
     }
 
     public function testTablesWithoutTransactionsAreRefusedBeforeWriting(): void

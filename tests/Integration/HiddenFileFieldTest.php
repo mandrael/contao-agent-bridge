@@ -71,7 +71,7 @@ class HiddenFileFieldTest extends IntegrationTestCase
         }
 
         if ($this->installed) {
-            $step(fn () => $this->sql('ALTER TABLE tl_news DROP COLUMN IF EXISTS acliHiddenPhoto, DROP COLUMN IF EXISTS acliTextPhoto'));
+            $step(fn () => $this->sql('ALTER TABLE tl_news DROP COLUMN IF EXISTS acliHiddenPhoto, DROP COLUMN IF EXISTS acliTextPhoto, DROP COLUMN IF EXISTS acliWidgetPhoto, DROP COLUMN IF EXISTS acliGonePhoto'));
             $step(fn () => unlink($this->instanceDir().'/contao/dca/tl_news.php'));
             $step(fn () => rmdir($this->instanceDir().'/contao/dca'));
             $step(fn () => rmdir($this->instanceDir().'/contao'));
@@ -148,6 +148,13 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $this->sql("UPDATE tl_news SET acliTextPhoto = '$uuid' WHERE id = $id");
         $this->assertSame($free + 1, $this->references(self::INSIDE), 'A stale entry must not switch off the delete protection');
         $this->sql("UPDATE tl_news SET acliTextPhoto = NULL WHERE id = $id");
+
+        // Widgetwechsel (eingetragenes Binärfeld ist jetzt ein Textfeld) und aus der DCA entferntes Feld: binäre Altwerte zählen weiter.
+        foreach (['acliWidgetPhoto', 'acliGonePhoto'] as $column) {
+            $this->sql("UPDATE tl_news SET $column = UNHEX('".str_replace('-', '', $uuid)."') WHERE id = $id");
+            $this->assertSame($free + 1, $this->references(self::INSIDE), $column.': a stale entry must not switch off the delete protection');
+            $this->sql("UPDATE tl_news SET $column = NULL WHERE id = $id");
+        }
         $cleared = $versions();
         $clearedVersion = (string) $this->sqlValue("SELECT MAX(version) FROM tl_version WHERE fromTable = 'tl_news' AND pid = $id");
         $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor'], ['acliHiddenPhoto' => $uuid]);
@@ -208,10 +215,11 @@ class HiddenFileFieldTest extends IntegrationTestCase
 
     private function install(): void
     {
-        $this->assertNull($this->sqlValue("SHOW COLUMNS FROM tl_news LIKE 'acliHiddenPhoto'"), 'tl_news.acliHiddenPhoto must not exist before the test');
+        $this->assertNull($this->sqlValue("SHOW COLUMNS FROM tl_news WHERE Field IN ('acliHiddenPhoto', 'acliTextPhoto', 'acliWidgetPhoto', 'acliGonePhoto')"), 'The test columns must not exist in tl_news before the test');
         $this->assertDirectoryDoesNotExist($this->instanceDir().'/contao');
+        // Erst nach dem Anlegen: tearDown entfernt die Spalten, darf aber keine fremden treffen.
+        $this->sql('ALTER TABLE tl_news ADD acliHiddenPhoto binary(16) NULL, ADD acliTextPhoto varchar(36) NULL, ADD acliWidgetPhoto binary(16) NULL, ADD acliGonePhoto binary(16) NULL');
         $this->installed = true;
-        $this->sql('ALTER TABLE tl_news ADD acliHiddenPhoto binary(16) NULL, ADD acliTextPhoto varchar(36) NULL');
         mkdir($this->instanceDir().'/contao/dca', 0755, true);
         copy(\dirname(__DIR__).'/live/hf-dca-tl_news.php', $this->instanceDir().'/contao/dca/tl_news.php');
         $this->clearCache();
@@ -222,7 +230,7 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $file = $this->instanceDir().'/config/config.yaml';
         $original = (string) file_get_contents($file);
         $this->assertStringNotContainsString('hidden_file_fields', $original, 'The instance configuration must start without hidden_file_fields.');
-        $text = (string) preg_replace('/^parameters:\n/m', "parameters:\n    agent_bridge.hidden_file_fields: { tl_news: [acliHiddenPhoto, acliTextPhoto] }\n", $original, 1, $count);
+        $text = (string) preg_replace('/^parameters:\n/m', "parameters:\n    agent_bridge.hidden_file_fields: { tl_news: [acliHiddenPhoto, acliTextPhoto, acliWidgetPhoto, acliGonePhoto] }\n", $original, 1, $count);
         $this->assertSame(1, $count, 'config/config.yaml needs a parameters section');
         $this->config = $original;
         file_put_contents($file, $text);

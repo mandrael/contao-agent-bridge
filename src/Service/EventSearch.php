@@ -50,6 +50,10 @@ class EventSearch
         $end = $last->setTime(23, 59, 59)->getTimestamp();
         $period = ['from' => $first->format('Y-m-d'), 'to' => $last->format('Y-m-d'), 'timezone' => date_default_timezone_get()];
 
+        if (!$this->connection->createSchemaManager()->tablesExist(['tl_calendar', 'tl_calendar_events'])) {
+            throw new AgentException('not_found', 'This installation has no calendar tables (contao/calendar-bundle).');
+        }
+
         // Eine Installation kann diese Kernfelder per DCA entfernen (Spalte fehlt dann) oder verbergen: null statt Fehler.
         Controller::loadDataContainer('tl_calendar_events');
         $columns = $this->connection->fetchFirstColumn('SHOW COLUMNS FROM tl_calendar_events');

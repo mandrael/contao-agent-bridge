@@ -13,6 +13,8 @@ Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026
   `tl_member_location.photo`), die `record:update` setzen darf, je Tabelle freigeschaltet. Geschrieben wird wie ein
   Dateiauswahl-Feld (Datei in `tl_files`, Filemounts, Probelauf, Version) und nur von Benutzern, die die Tabelle auch ohne
   Freischaltung bearbeiten dürfen; `file:usages` und der Löschschutz zählen das Feld. Standard leer.
+  Der Löschschutz zählt eingetragene Felder auch nach einem Widgetwechsel (binäre Altwerte, bei `fileTree` mit
+  `eval.binary: false` zusätzlich UUID-Text) und nach dem Entfernen aus der DCA, solange die Spalte besteht.
 
 ### Geändert
 - Der Konsolenhinweis auf stderr erscheint standardmäßig nur in den ersten sieben Tagen nach der Installation

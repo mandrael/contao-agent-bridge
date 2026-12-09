@@ -151,29 +151,39 @@ class FileUsages
         foreach ($this->tables() as $table => $columns) {
             $found = [];
 
-            foreach ($GLOBALS['TL_DCA'][$table]['fields'] ?? [] as $field => $config) {
+            $listed = $this->hiddenFileFields[$table] ?? [];
+
+            // Eingetragene Felder auch ohne DCA-Eintrag: die Spalte kann nach dem Entfernen noch Verweise enthalten.
+            foreach (($GLOBALS['TL_DCA'][$table]['fields'] ?? []) + array_fill_keys($listed, []) as $field => $config) {
                 $virtual = $config['targetColumn'] ?? null;
                 $column = $columns[$virtual ?? $field] ?? null;
+                $fileTree = 'fileTree' === ($config['inputType'] ?? null);
+                // record:update schreibt eingetragene Felder binär (HIDDEN_FILE_EVAL); nach einem Widgetwechsel bleiben solche
+                // Altwerte stehen, deshalb immer auch binär suchen.
+                $hiddenFile = \in_array($field, $listed, true);
 
-                // Freigeschaltete Dateifelder schreibt record:update immer binär (HIDDEN_FILE_EVAL), auch bei eval.binary=false.
-                // Mit inputType (veralteter oder falscher Eintrag) speichert das Widget selbst, evtl. als Text: wie ohne Eintrag.
-                $hiddenFile = !isset($config['inputType']) && \in_array($field, $this->hiddenFileFields[$table] ?? [], true);
-
-                if (null === $column || ('fileTree' !== ($config['inputType'] ?? null) && !$hiddenFile)) {
+                if (null === $column || (!$fileTree && !$hiddenFile)) {
                     continue;
                 }
 
                 $type = $column->getType();
+                $text = $fileTree && false === ($config['eval']['binary'] ?? null);
 
                 if (null !== $virtual) {
                     // Virtuelles Feld (5.7): UUID-Text im JSON der Zielspalte, dem Feld zugeordnet.
                     $verify = static fn (string $value, string $needle): bool => \in_array($needle, (array) ((json_decode($value, true) ?: [])[$field] ?? []), true);
                     array_push($found, ...$this->locate($table, $virtual, $uuids, false, $truncated, 50, (string) $field, $verify));
-                } elseif (!$hiddenFile && false === ($config['eval']['binary'] ?? null)) {
+
+                    continue;
+                }
+
+                if ($text) {
                     // eval.binary=false (5.7): UUID als Text gespeichert.
                     $equal = !($config['eval']['multiple'] ?? false) && $type instanceof StringType;
                     array_push($found, ...$this->locate($table, (string) $field, $uuids, $equal, $truncated, $equal ? 500 : 50));
-                } else {
+                }
+
+                if (!$text || $hiddenFile) {
                     $single = $type instanceof BinaryType && 16 === $column->getLength();
                     array_push($found, ...$this->locate($table, (string) $field, $binary, $single, $truncated, $single ? 500 : 50));
                 }
