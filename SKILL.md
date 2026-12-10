@@ -124,7 +124,8 @@ und IP-Adressen geschwärzt). Frontend prüfen: Seite abrufen; Contao invalidier
   allem Contao 5.7): den Menschen `contao:filesync <pfad>` ausführen lassen, nicht selbst Dateien ändern.
 - *Löschen ist endgültig, es gibt kein Undo.* Erst `file:usages`, dann `file:delete <pfad|uuid> --dry-run`, dann löschen. Exit 4:
   die Datei wird verwendet (die Antwort zählt je Tabelle): Verwender anpassen oder den Menschen fragen; `--force` nur auf dessen
-  ausdrückliche Anweisung. Ordner mit Inhalt brauchen `--recursive` (Recht f4); sonst Exit 2 bzw. 3.
+  ausdrückliche Anweisung. Ordner mit Inhalt brauchen `--recursive` (Recht f4); sonst Exit 2 bzw. 3. Verweise im Freitext
+  (`hints` in `file:usages`, etwa `{{file::…}}` im Text) sperren das Löschen nicht: bei Hinweisen den Menschen fragen.
 - Schreibbefehle für Dateien nie parallel; nach jedem Schreiben `file:get`/`file:list` und `log:list --operator=…` zur Kontrolle.
 
 **Anmeldungen (Booking, nur mit `inspiredminds/contao-event-registration`).** `booking:list <termin-id>` zeigt belegt,

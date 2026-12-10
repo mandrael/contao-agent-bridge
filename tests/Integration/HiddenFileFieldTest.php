@@ -24,6 +24,8 @@ class HiddenFileFieldTest extends IntegrationTestCase
 
     private bool $installed = false;
 
+    private bool $addedJson = false;
+
     /** @var list<string> SQL, das tearDown zuerst ausführt (Rechte des Testbenutzers zurück) */
     private array $restore = [];
 
@@ -71,7 +73,7 @@ class HiddenFileFieldTest extends IntegrationTestCase
         }
 
         if ($this->installed) {
-            $step(fn () => $this->sql('ALTER TABLE tl_news DROP COLUMN IF EXISTS acliHiddenPhoto, DROP COLUMN IF EXISTS acliTextPhoto, DROP COLUMN IF EXISTS acliWidgetPhoto, DROP COLUMN IF EXISTS acliGonePhoto'));
+            $step(fn () => $this->sql('ALTER TABLE tl_news DROP COLUMN IF EXISTS acliHiddenPhoto, DROP COLUMN IF EXISTS acliTextPhoto, DROP COLUMN IF EXISTS acliWidgetPhoto, DROP COLUMN IF EXISTS acliGonePhoto, DROP COLUMN IF EXISTS acliSqlTree, DROP COLUMN IF EXISTS acliBlobTree'.($this->addedJson ? ', DROP COLUMN IF EXISTS jsonData' : '')));
             $step(fn () => unlink($this->instanceDir().'/contao/dca/tl_news.php'));
             $step(fn () => rmdir($this->instanceDir().'/contao/dca'));
             $step(fn () => rmdir($this->instanceDir().'/contao'));
@@ -155,6 +157,27 @@ class HiddenFileFieldTest extends IntegrationTestCase
             $this->assertSame($free + 1, $this->references(self::INSIDE), $column.': a stale entry must not switch off the delete protection');
             $this->sql("UPDATE tl_news SET $column = NULL WHERE id = $id");
         }
+
+        // UUID-Text in Großschreibung (Import) und Feld mit sql trotz targetColumn zählen ebenso.
+        $this->sql("UPDATE tl_news SET acliTextPhoto = UPPER('$uuid') WHERE id = $id");
+        $this->assertSame($free + 1, $this->references(self::INSIDE), 'Upper-case UUID text');
+        $this->sql("UPDATE tl_news SET acliTextPhoto = NULL, acliSqlTree = UNHEX('".str_replace('-', '', $uuid)."') WHERE id = $id");
+        $this->assertSame($free + 1, $this->references(self::INSIDE), 'fileTree with sql and targetColumn');
+        $this->sql("UPDATE tl_news SET acliSqlTree = NULL WHERE id = $id");
+
+        // eval.binary=false mit blob-Spalte: Contao 5.3 speichert trotzdem binär (serialisierte Liste).
+        $this->sql("UPDATE tl_news SET acliBlobTree = UNHEX('".bin2hex(serialize([hex2bin(str_replace('-', '', $uuid))]))."') WHERE id = $id");
+        $this->assertSame($free + 1, $this->references(self::INSIDE), 'Binary list in a field with eval.binary=false');
+        $this->sql("UPDATE tl_news SET acliBlobTree = NULL WHERE id = $id");
+
+        // Contao 5.7: virtuelles Mehrfach-Dateifeld, Liste serialisiert im JSON (wie StringUtil::ensureStringUuids()).
+        if ($this->contao57()) {
+            $before = $this->sqlValue("SELECT IFNULL(HEX(jsonData), 'NULL') FROM tl_news WHERE id = $id");
+            $value = json_encode(['acliVirtualGallery' => serialize(['00000000-0000-4000-8000-000000000000', strtoupper($uuid)])]);
+            $this->sql("UPDATE tl_news SET jsonData = UNHEX('".bin2hex($value)."') WHERE id = $id");
+            $this->assertSame($free + 1, $this->references(self::INSIDE), 'Virtual multiple file field');
+            $this->sql('UPDATE tl_news SET jsonData = '.('NULL' === $before ? 'NULL' : "UNHEX('$before')")." WHERE id = $id");
+        }
         $cleared = $versions();
         $clearedVersion = (string) $this->sqlValue("SELECT MAX(version) FROM tl_version WHERE fromTable = 'tl_news' AND pid = $id");
         $this->ok(['agent:record:update', 'tl_news', $id, '--operator=it-editor'], ['acliHiddenPhoto' => $uuid]);
@@ -215,11 +238,17 @@ class HiddenFileFieldTest extends IntegrationTestCase
 
     private function install(): void
     {
-        $this->assertNull($this->sqlValue("SHOW COLUMNS FROM tl_news WHERE Field IN ('acliHiddenPhoto', 'acliTextPhoto', 'acliWidgetPhoto', 'acliGonePhoto')"), 'The test columns must not exist in tl_news before the test');
+        $this->assertNull($this->sqlValue("SHOW COLUMNS FROM tl_news WHERE Field IN ('acliHiddenPhoto', 'acliTextPhoto', 'acliWidgetPhoto', 'acliGonePhoto', 'acliSqlTree', 'acliBlobTree')"), 'The test columns must not exist in tl_news before the test');
         $this->assertDirectoryDoesNotExist($this->instanceDir().'/contao');
         // Erst nach dem Anlegen: tearDown entfernt die Spalten, darf aber keine fremden treffen.
-        $this->sql('ALTER TABLE tl_news ADD acliHiddenPhoto binary(16) NULL, ADD acliTextPhoto varchar(36) NULL, ADD acliWidgetPhoto binary(16) NULL, ADD acliGonePhoto binary(16) NULL');
+        $this->sql('ALTER TABLE tl_news ADD acliHiddenPhoto binary(16) NULL, ADD acliTextPhoto varchar(36) NULL, ADD acliWidgetPhoto binary(16) NULL, ADD acliGonePhoto binary(16) NULL, ADD acliSqlTree binary(16) NULL, ADD acliBlobTree blob NULL');
         $this->installed = true;
+
+        // Contao 5.7 (erkennbar an tl_content.jsonData): Zielspalte für das virtuelle Testfeld, falls tl_news sie nicht hat.
+        if ($this->contao57() && null === $this->sqlValue("SHOW COLUMNS FROM tl_news LIKE 'jsonData'")) {
+            $this->sql('ALTER TABLE tl_news ADD jsonData JSON NULL');
+            $this->addedJson = true;
+        }
         mkdir($this->instanceDir().'/contao/dca', 0755, true);
         copy(\dirname(__DIR__).'/live/hf-dca-tl_news.php', $this->instanceDir().'/contao/dca/tl_news.php');
         $this->clearCache();
@@ -235,6 +264,11 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $this->config = $original;
         file_put_contents($file, $text);
         $this->clearCache();
+    }
+
+    private function contao57(): bool
+    {
+        return null !== $this->sqlValue("SHOW COLUMNS FROM tl_content LIKE 'jsonData'");
     }
 
     private function clearCache(): void

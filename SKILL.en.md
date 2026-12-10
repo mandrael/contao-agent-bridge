@@ -123,7 +123,8 @@ without `--operator` runs without a user context; with an operator the backend u
   5.7): let the human run `contao:filesync <path>`; do not change files yourself.
 - *Deleting is final, there is no undo.* `file:usages` first, then `file:delete <path|uuid> --dry-run`, then delete. Exit 4: the
   file is in use (the response counts per table): adjust the users or ask the human; `--force` only on their explicit
-  instruction. Folders with content need `--recursive` (right f4); otherwise exit 2 or 3.
+  instruction. Folders with content need `--recursive` (right f4); otherwise exit 2 or 3. References in free text (`hints`
+  in `file:usages`, e.g. `{{file::…}}` in a text) do not block deletion: if there are hints, ask the human.
 - Never run file write commands in parallel; after every write check with `file:get`/`file:list` and `log:list --operator=…`.
 
 **Registrations (booking, only with `inspiredminds/contao-event-registration`).** `booking:list <event-id>` shows booked,

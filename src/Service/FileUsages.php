@@ -6,6 +6,7 @@ namespace Mandrael\ContaoAgentBridgeBundle\Service;
 
 use Contao\Controller;
 use Contao\DC_Table;
+use Contao\StringUtil;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Types\BinaryType;
@@ -155,7 +156,8 @@ class FileUsages
 
             // Eingetragene Felder auch ohne DCA-Eintrag: die Spalte kann nach dem Entfernen noch Verweise enthalten.
             foreach (($GLOBALS['TL_DCA'][$table]['fields'] ?? []) + array_fill_keys($listed, []) as $field => $config) {
-                $virtual = $config['targetColumn'] ?? null;
+                // Mit eigenem sql speichert Contao physisch, auch wenn targetColumn gesetzt ist (DcaExtractor).
+                $virtual = ($config['sql'] ?? null) ? null : ($config['targetColumn'] ?? null);
                 $column = $columns[$virtual ?? $field] ?? null;
                 $fileTree = 'fileTree' === ($config['inputType'] ?? null);
                 // record:update schreibt eingetragene Felder binär (HIDDEN_FILE_EVAL); nach einem Widgetwechsel bleiben solche
@@ -167,37 +169,46 @@ class FileUsages
                 }
 
                 $type = $column->getType();
-                $text = $fileTree && false === ($config['eval']['binary'] ?? null);
+                // Eingetragene Textspalten können UUID-Text aus einer früheren Fassung als fileTree mit eval.binary=false halten.
+                $textColumn = $type instanceof StringType || $type instanceof TextType;
+                $text = ($fileTree && false === ($config['eval']['binary'] ?? null)) || ($hiddenFile && $textColumn);
 
                 if (null !== $virtual) {
                     // Virtuelles Feld (5.7): UUID-Text im JSON der Zielspalte, dem Feld zugeordnet.
-                    $verify = static fn (string $value, string $needle): bool => \in_array($needle, (array) ((json_decode($value, true) ?: [])[$field] ?? []), true);
-                    array_push($found, ...$this->locate($table, $virtual, $uuids, false, $truncated, 50, (string) $field, $verify));
+                    // Mehrfachwerte stehen als serialisierter String im JSON (StringUtil::ensureStringUuids()).
+                    $verify = static function (string $value, string $needle) use ($field): bool {
+                        $data = (json_decode($value, true) ?: [])[$field] ?? [];
+                        $values = \is_string($data) ? StringUtil::deserialize($data, true) : (array) $data;
+
+                        return \in_array($needle, array_map(strtolower(...), array_filter($values, \is_string(...))), true);
+                    };
+                    array_push($found, ...$this->locate($table, $virtual, $uuids, false, $truncated, 50, (string) $field, $verify, true));
 
                     continue;
                 }
 
                 if ($text) {
-                    // eval.binary=false (5.7): UUID als Text gespeichert.
-                    $equal = !($config['eval']['multiple'] ?? false) && $type instanceof StringType;
-                    array_push($found, ...$this->locate($table, (string) $field, $uuids, $equal, $truncated, $equal ? 500 : 50));
+                    // eval.binary=false (5.7): UUID als Text gespeichert. Ohne Gleichheitssuche: nach einem Wechsel von Mehrfach- auf
+                    // Einfachauswahl kann die Spalte noch serialisierte Listen halten.
+                    array_push($found, ...$this->locate($table, (string) $field, $uuids, false, $truncated, 50, fold: true));
                 }
 
-                if (!$text || $hiddenFile) {
+                // Contao 5.3 kennt eval.binary nicht und speichert binär; eine Textspalte nähme Binärwerte nicht an.
+                if (!$text || $hiddenFile || !$textColumn) {
                     $single = $type instanceof BinaryType && 16 === $column->getLength();
                     array_push($found, ...$this->locate($table, (string) $field, $binary, $single, $truncated, $single ? 500 : 50));
                 }
             }
 
             if (isset($columns['rsce_data'])) {
-                $verify = $public ? static fn (string $value, string $needle): bool => str_contains((string) RecordReader::redactSecretJson($value), $needle) : null;
-                array_push($found, ...$this->locate($table, 'rsce_data', $uuids, false, $truncated, 50, null, $verify));
+                $verify = $public ? static fn (string $value, string $needle): bool => str_contains(strtolower((string) RecordReader::redactSecretJson($value)), $needle) : null;
+                array_push($found, ...$this->locate($table, 'rsce_data', $uuids, false, $truncated, 50, null, $verify, true));
             }
 
             // terminal42/contao-leads: Uploads einer Einsendung als UUID-Text in value (mehrere serialisiert); PurgeCron löscht
             // sie mit leadPurgeUploads selbst. Verwendung wie ein fileTree, auch für den Löschschutz.
             if (self::LEAD_UPLOADS === $table && isset($columns['value'])) {
-                array_push($found, ...$this->locate($table, 'value', $uuids, false, $truncated, 50));
+                array_push($found, ...$this->locate($table, 'value', $uuids, false, $truncated, 50, fold: true));
             }
 
             foreach ($found as [$id, $key, $field]) {
@@ -303,22 +314,24 @@ class FileUsages
      *
      * @return list<array{int, string, string}> Datensatz-ID, Schlüssel des Suchwerts, Feld
      */
-    private function locate(string $table, string $column, array $needles, bool $equal, bool &$truncated, int $chunk, string|null $field = null, \Closure|null $verify = null): array
+    private function locate(string $table, string $column, array $needles, bool $equal, bool &$truncated, int $chunk, string|null $field = null, \Closure|null $verify = null, bool $fold = false): array
     {
         $quote = $this->connection->quoteIdentifier(...);
+        // UUID-Text (Nadeln klein): Großschreibung aus Importen oder fremden Schreibern zählt mit.
+        $subject = $fold ? 'LOWER('.$quote($column).')' : $quote($column);
         $found = [];
 
         foreach (array_chunk($needles, $chunk, true) as $part) {
             $match = $equal
-                ? $quote($column).' IN ('.implode(', ', array_fill(0, \count($part), 'UNHEX(?)')).')'
-                : implode(' OR ', array_fill(0, \count($part), 'LOCATE(UNHEX(?), '.$quote($column).') > 0'));
+                ? $subject.' IN ('.implode(', ', array_fill(0, \count($part), 'UNHEX(?)')).')'
+                : implode(' OR ', array_fill(0, \count($part), 'LOCATE(UNHEX(?), '.$subject.') > 0'));
 
             $rows = $this->connection->fetchAllAssociative('SELECT id, '.$quote($column).' AS value FROM '.$quote($table).' WHERE '.$match.(null === $this->limit ? '' : ' LIMIT '.$this->limit), array_map(bin2hex(...), array_values($part)));
             $truncated = $truncated || $this->limit === \count($rows);
 
             foreach ($rows as $row) {
                 foreach ($part as $key => $needle) {
-                    if ($verify ? $verify((string) $row['value'], $needle) : str_contains((string) $row['value'], $needle)) {
+                    if ($verify ? $verify((string) $row['value'], $needle) : str_contains($fold ? strtolower((string) $row['value']) : (string) $row['value'], $needle)) {
                         $found[] = [(int) $row['id'], (string) $key, $field ?? $column];
                     }
                 }

@@ -9,3 +9,9 @@ $GLOBALS['TL_DCA']['tl_news']['fields']['acliTextPhoto'] = ['inputType' => 'file
 // Veralteter Eintrag nach einem Widgetwechsel: Spalte binary(16) mit Altwerten, inzwischen ein Textfeld. Ein weiterer
 // eingetragener Spaltenname (acliGonePhoto) steht in keiner DCA: Feld entfernt, Spalte geblieben.
 $GLOBALS['TL_DCA']['tl_news']['fields']['acliWidgetPhoto'] = ['inputType' => 'text', 'sql' => 'binary(16) NULL'];
+// Mit sql ist targetColumn wirkungslos (DcaExtractor): physische Spalte.
+$GLOBALS['TL_DCA']['tl_news']['fields']['acliSqlTree'] = ['inputType' => 'fileTree', 'targetColumn' => 'jsonData', 'eval' => ['fieldType' => 'radio'], 'sql' => 'binary(16) NULL'];
+// Contao 5.7: ohne sql ein virtuelles Feld in jsonData; Mehrfachwerte als serialisierter String (5.3: ohne Spalte, ignoriert).
+$GLOBALS['TL_DCA']['tl_news']['fields']['acliVirtualGallery'] = ['inputType' => 'fileTree', 'eval' => ['multiple' => true, 'fieldType' => 'checkbox', 'files' => true]];
+// eval.binary=false mit blob-Spalte: in 5.7 UUID-Text, in 5.3 (kennt die Einstellung nicht) binär.
+$GLOBALS['TL_DCA']['tl_news']['fields']['acliBlobTree'] = ['inputType' => 'fileTree', 'eval' => ['multiple' => true, 'fieldType' => 'checkbox', 'binary' => false], 'sql' => 'blob NULL'];
