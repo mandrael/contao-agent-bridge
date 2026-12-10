@@ -169,9 +169,9 @@ class FileUsages
                 }
 
                 $type = $column->getType();
-                // Eingetragene Textspalten können UUID-Text aus einer früheren Fassung als fileTree mit eval.binary=false halten.
                 $textColumn = $type instanceof StringType || $type instanceof TextType;
-                $text = ($fileTree && false === ($config['eval']['binary'] ?? null)) || ($hiddenFile && $textColumn);
+                // Eingetragene Spalten können UUID-Text aus einer früheren Fassung als fileTree mit eval.binary=false halten.
+                $text = ($fileTree && false === ($config['eval']['binary'] ?? null)) || $hiddenFile;
 
                 if (null !== $virtual) {
                     // Virtuelles Feld (5.7): UUID-Text im JSON der Zielspalte, dem Feld zugeordnet.
@@ -318,7 +318,8 @@ class FileUsages
     {
         $quote = $this->connection->quoteIdentifier(...);
         // UUID-Text (Nadeln klein): Großschreibung aus Importen oder fremden Schreibern zählt mit.
-        $subject = $fold ? 'LOWER('.$quote($column).')' : $quote($column);
+        // CONVERT: LOWER() ändert Binärstrings (BLOB, BINARY) nicht.
+        $subject = $fold ? 'LOWER(CONVERT('.$quote($column).' USING utf8mb4))' : $quote($column);
         $found = [];
 
         foreach (array_chunk($needles, $chunk, true) as $part) {

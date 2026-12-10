@@ -170,13 +170,18 @@ class HiddenFileFieldTest extends IntegrationTestCase
         $this->assertSame($free + 1, $this->references(self::INSIDE), 'Binary list in a field with eval.binary=false');
         $this->sql("UPDATE tl_news SET acliBlobTree = NULL WHERE id = $id");
 
+        // UUID-Text in Großschreibung in einer BLOB-Spalte (LOWER() allein ändert Binärstrings nicht).
+        $this->sql("UPDATE tl_news SET acliBlobTree = '".serialize([strtoupper($uuid)])."' WHERE id = $id");
+        $this->assertSame($free + 1, $this->references(self::INSIDE), 'Upper-case UUID text in a BLOB column');
+        $this->sql("UPDATE tl_news SET acliBlobTree = NULL WHERE id = $id");
+
         // Contao 5.7: virtuelles Mehrfach-Dateifeld, Liste serialisiert im JSON (wie StringUtil::ensureStringUuids()).
         if ($this->contao57()) {
             $before = $this->sqlValue("SELECT IFNULL(HEX(jsonData), 'NULL') FROM tl_news WHERE id = $id");
             $value = json_encode(['acliVirtualGallery' => serialize(['00000000-0000-4000-8000-000000000000', strtoupper($uuid)])]);
-            $this->sql("UPDATE tl_news SET jsonData = UNHEX('".bin2hex($value)."') WHERE id = $id");
+            $this->sql("UPDATE tl_news SET jsonData = CONVERT(UNHEX('".bin2hex($value)."') USING utf8mb4) WHERE id = $id");
             $this->assertSame($free + 1, $this->references(self::INSIDE), 'Virtual multiple file field');
-            $this->sql('UPDATE tl_news SET jsonData = '.('NULL' === $before ? 'NULL' : "UNHEX('$before')")." WHERE id = $id");
+            $this->sql('UPDATE tl_news SET jsonData = '.('NULL' === $before ? 'NULL' : "CONVERT(UNHEX('$before') USING utf8mb4)")." WHERE id = $id");
         }
         $cleared = $versions();
         $clearedVersion = (string) $this->sqlValue("SELECT MAX(version) FROM tl_version WHERE fromTable = 'tl_news' AND pid = $id");

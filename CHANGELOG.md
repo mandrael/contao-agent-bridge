@@ -51,7 +51,7 @@ Erste öffentliche Version. Behebt die Befunde eines Code-Reviews vom 22.10.2026
   `onsubmit_callback` läuft und die Mails zählt und verwirft. `tl_job` (Contao 5.7) zeigt Art, Status und Zeitpunkt, nicht `jobData`.
 
 ### Behoben
-- Löschschutz und `file:usages`: UUID-Text wird ohne Rücksicht auf Groß-/Kleinschreibung gefunden; virtuelle
+- Löschschutz und `file:usages`: UUID-Text in Dateifeldern wird ohne Rücksicht auf Groß-/Kleinschreibung gefunden; virtuelle
   Mehrfach-Dateifelder (Contao 5.7, Liste serialisiert im JSON) zählen; Felder mit `sql` und `targetColumn` werden wie in
   Contao in ihrer eigenen Spalte gesucht.
 - Schreibbefehle und Probeläufe lehnen Tabellen ohne Transaktionen (MyISAM, Aria) vor dem ersten Schreiben ab (Exit 3 `denied`);
